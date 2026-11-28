@@ -1501,6 +1501,9 @@ function renderOrders() {
   const list = (adminFilter === 'test' ? tests : real.filter(o => adminFilter === 'all' || o.status === adminFilter))
     /* Ayelet 19.11.26 - newest order first (by when it was ordered); an order still being saved counts as "now" */
     .sort((a, b) => orderedMs(b) - orderedMs(a));
+  /* Ayelet 29.11.26 - a date/participants number typed but not saved yet survives the list refreshing */
+  const typedNow = {}; document.querySelectorAll('#ordersList input[id^="date-"], #ordersList input[id^="people-"]').forEach(i => { if (i.value !== i.defaultValue) typedNow[i.id] = i.value; });
+  setTimeout(() => Object.entries(typedNow).forEach(([k, v]) => { const i = document.getElementById(k); if (i && i.value !== v) { i.value = v; i.classList.add('unsaved'); if (k.startsWith('date-')) window.adminDateTyped(k.slice(5)); } }), 0);
   const bulk = adminFilter === 'test' && tests.length ? `<p><button class="game-btn danger" type="button" onclick="window.adminDeleteAllTests()">🗑️ מחיקת כל משחקי הבדיקה (${tests.length})</button></p>` : '';
   document.getElementById('ordersList').innerHTML = bulk + (list.length ? `<div class="orders-wrap"><table class="orders-table"><thead><tr><th>הוזמן</th><th>תאריך המשחק</th><th>לקוח</th><th>טלפון</th><th>משתתפים</th><th>קופון</th><th>סכום</th><th>מצב</th><th><span class="sr-only">פרטים</span></th></tr></thead><tbody>${list.map(o => {
     const past = o.gameDate < today, open = adminOpenRows.has(o.id);
@@ -1544,7 +1547,8 @@ function orderCard(o) {
   let actions = '';
   if (o.status === 'pending') actions += `<button class="buy" type="button" onclick="window.adminApprove('${o.id}')">✅ התשלום התקבל — אישור ושליחת מייל ללקוח</button><button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול הזמנה</button>`;
   if (o.status === 'paid') actions += `<button class="game-btn" type="button" onclick="window.adminResendEmail('${o.id}')">📧 שליחת המייל שוב</button><button class="game-btn" type="button" onclick="window.adminNewPassword('${o.id}')">🔑 סיסמה חדשה ללקוח</button>`;
-  if (o.status !== 'cancelled') actions += `<span><input type="date" id="date-${o.id}" value="${esc(o.gameDate)}"> <button class="game-btn" type="button" onclick="window.adminChangeDate('${o.id}')">שינוי תאריך</button></span>`;
+  /* Ayelet 29.11.26 - the date box: a changed (unsaved) date is marked yellow + a clear "💾 save" button */
+  if (o.status !== 'cancelled') actions += `<span><input type="date" id="date-${o.id}" value="${esc(o.gameDate)}" aria-label="תאריך המשחק" oninput="window.adminDateTyped('${o.id}')" onchange="window.adminDateTyped('${o.id}')"> <button class="game-btn" id="datebtn-${o.id}" type="button" onclick="window.adminChangeDate('${o.id}')">💾 שמירת תאריך חדש</button><span class="warn" id="datehint-${o.id}" hidden> ← התאריך עוד לא נשמר — לוחצים ”💾 שמירת תאריך חדש”</span></span>`;
   if (o.status !== 'cancelled') actions += `<span><input type="number" id="people-${o.id}" min="${MIN_PARTICIPANTS}" max="${MAX_PARTICIPANTS}" value="${esc(o.participants)}" style="width:70px" aria-label="מספר משתתפים" title="אחרי שינוי — לוחצים ”שינוי מספר משתתפים“" oninput="this.classList.toggle('unsaved',this.value!==this.defaultValue)"> <button class="game-btn" type="button" onclick="window.adminChangePeople('${o.id}')">שינוי מספר משתתפים</button></span>`;
   /* Ayelet 16.11.26 - "one button that deletes the game's data" (window.adminDeleteGame decides what to delete) */
   if (o.status === 'paid' && !isTestOrder(o)) actions += `<button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול ההזמנה</button>`;
@@ -1912,7 +1916,7 @@ async function createJoinCode(gameId, gameDate, purchased) {
   return null; // לא נורא — מנהל המשחק יקבל קוד כשהוא פותח את המשחק
 }
 // מסך ”שולחים ללקוח את הפרטים” — אחרי אישור תשלום או אחרי סיסמה חדשה. מסודר לפי: מנהל המשחק · קוד לקבוצות · איך מפעילים
-async function showCred(o, password, title, opening, joinCode) {
+async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const credBox = document.getElementById('credBox');
   /* 11.11.26 - no game manager: the email has only the join link + how to play (no password) */
   const codePart = joinCode
@@ -1920,7 +1924,7 @@ async function showCred(o, password, title, opening, joinCode) {
     : `👥 קוד ההצטרפות יישלח אליכם בנפרד. לשאלות: ${SITE_URL}`;
   const text = `שלום ${o.buyerName}, ${opening}\n\n📅 יום המשחק: ${formatDateHe(o.gameDate)} — פתוח מ־6:00 בבוקר עד 1:00 בלילה.\n\n${codePart}\n\n🤖 אין מנהל משחק — כולם משחקים! אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק, מופיע בכל הטלפונים: מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.\n\nאיך משחקים ביום המשחק:\n1. מתחלקים לקבוצות של 3–4 משתתפים (לפחות 4 קבוצות; 5 אפשר, אבל עדיף עוד קבוצה). לכל קבוצה טלפון אחד.\n2. כל קבוצה פותחת את הקישור, כותבת שם לקבוצה וכמה משתתפים יש בה.\n3. מצטלמים, לוחצים ”מוכנים” — ואלקנה מתחיל כשכולם מוכנים.\n4. מגבירים את הקול בטלפון כדי לשמוע את אלקנה. 🔊\nלא צריך להכין שום דבר מראש.\n\n📶 לפני יום המשחק: בדקו שכל טלפון שישמש קבוצה מתאים למשחק (חשוב במיוחד בטלפונים מסוננים) — שלחו לכל המשפחה את הקישור הזה:\n${SITE_URL}?check\n\nשיהיה בהצלחה ושיהיה כיף!`;
   window.lastCredText = text;
-  const subject = 'פרטי הכניסה למשחק המשפחה';
+  const subject = subjectLine || 'פרטי הכניסה למשחק המשפחה';
   window.lastCred = { to: o.email, subject, text };
   const autoBtn = (await getEmailCfg()).serviceId ? '<button class="buy" type="button" onclick="window.autoSendCred(this)">📧 שליחה אוטומטית ללקוח עכשיו</button>' : '';
   credBox.innerHTML = `<div class="cred"><strong>${title}</strong>\n<strong>עכשיו שולחים ללקוח את הפרטים במייל:</strong>\n${esc(text)}
@@ -2011,22 +2015,39 @@ window.adminDeleteOrder = async function (id) {
     await batch.commit();
   } catch (e) { console.warn(e); alert('המחיקה נכשלה. ודאי שכללי האבטחה פורסמו, ונסי שוב.'); }
 };
+window.adminDateTyped = function (id) {
+  const i = document.getElementById('date-' + id), b = document.getElementById('datebtn-' + id), h = document.getElementById('datehint-' + id);
+  if (!i) return;
+  const changed = !!i.value && i.value !== i.defaultValue;
+  i.classList.toggle('unsaved', changed); if (b) b.classList.toggle('buy', changed); if (h) h.hidden = !changed;
+};
 window.adminChangeDate = async function (id) {
   const o = adminOrders.find(x => x.id === id), value = document.getElementById('date-' + id).value;
-  if (!o || !value || value === o.gameDate) return;
-  if (!confirm(`לשנות את תאריך המשחק של ${o.buyerName} ל־${formatDateHe(value)}?`)) return;
+  if (!o) return;
+  if (!value) { alert('בוחרים קודם תאריך בתיבת התאריך, ואז לוחצים ”💾 שמירת תאריך חדש”.'); return; }
+  if (value === o.gameDate) { alert(`התאריך ${formatDateHe(value)} כבר שמור בהזמנה.\nכדי לשנות: בוחרים תאריך אחר בתיבת התאריך, ואז לוחצים ”💾 שמירת תאריך חדש”.`); return; }
+  if (value < israelGameDay() && !confirm(`⚠ התאריך ${formatDateHe(value)} כבר עבר. בכל זאת לשמור אותו?`)) return;
+  if (!confirm(`לשנות את תאריך המשחק של ${o.buyerName} מ־${formatDateHe(o.gameDate)} ל־${formatDateHe(value)}?`)) return;
+  let jc = '';
   try {
     const batch = writeBatch(db);
-    batch.update(doc(db, 'gameOrders', id), { gameDate: value });
+    /* Ayelet 29.11.26 - a new date = the reminder email (2 days before) goes out again for the new date */
+    batch.update(doc(db, 'gameOrders', id), { gameDate: value, reminderSentAt: null });
     if (o.status === 'paid') {
       batch.update(doc(db, 'familyGames', o.gameId || id), { gameDate: value, accessFrom: Timestamp.fromDate(israelDayStart(value, GAME_OPEN_HOUR)), accessUntil: Timestamp.fromDate(israelDayEnd(value)) });
       // גם קוד ההצטרפות ”יודע” את התאריך — כדי שקבוצה שמנסה מוקדם תקבל את התאריך הנכון
       const g = await getDoc(doc(db, 'familyGames', o.gameId || id));
-      const jc = g.exists() && g.data().joinCode;
+      jc = (g.exists() && g.data().joinCode) || '';
       if (jc && (await getDoc(doc(db, 'gameCodes', jc))).exists()) batch.update(doc(db, 'gameCodes', jc), { gameDate: value });
     }
     await batch.commit();
-  } catch (e) { console.warn(e); alert('שינוי התאריך נכשל. נסי שוב.'); }
+  } catch (e) { console.warn(e); alert('שינוי התאריך נכשל. נסי שוב.'); return; }
+  /* Ayelet 29.11.26 - after a date change of a paid order: the customer gets the email again, with the new date */
+  if (o.status !== 'paid') { alert(`התאריך נשמר ✓ — ${formatDateHe(value)}`); return; }
+  if (!confirm(`התאריך נשמר ✓ — ${formatDateHe(value)}\n\nלשלוח עכשיו ל־${o.email} מייל עם התאריך החדש והקישור למשחק?`)) return;
+  await showCred({ ...o, gameDate: value }, '', `📧 המייל של ${esc(o.buyerName)} — תאריך חדש`, 'תאריך המשחק שלכם עודכן ✅', jc, 'תאריך המשחק עודכן — משחק המשפחה');
+  const b = document.getElementById('credBox').querySelector('button[onclick^="window.autoSendCred"]');
+  if (b) await window.autoSendCred(b);
 };
 // שינוי מספר המשתתפים (למשל הלקוח ביקש להוסיף ושילם על ההפרש). במשחק ששולם — גם המכסה במשחק עצמו (השרת אוכף לפיה)
 window.adminChangePeople = async function (id) {
