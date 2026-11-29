@@ -2682,7 +2682,7 @@ window.openJoin = function (code) {
       if (!cd.exists() || cd.data().gameId !== mineId) return;
       if (!(await getDoc(doc(db, 'familyGames', mineId, 'groups', user.uid))).exists()) return;
       const st = await getDoc(liveDoc(mineId, 'state'));
-      if (st.exists() && st.data().stage === 'final') return;
+      if (st.exists() && gameLongOver(st.data())) return;
       const f = document.getElementById('joinCode'); if (!f || !f.isConnected) return; /* she already left the form */
       startGroup(mineId);
     } catch (e) { console.warn('join resume', e); }
@@ -3422,13 +3422,20 @@ function hostListen(c) {
   c.hostQueue = []; c.hostSeen = null;
   /* "אלקנה מקליד…" - the server marks when the AI starts writing a line (like WhatsApp) */
   playUnsubs.push(onSnapshot(liveDoc(c.gameId, 'hostTyping'), s => { c.hostTypingAt = s.exists() ? tsMs(s.data().at) : 0; hostRender(c); }, () => { }));
-  playUnsubs.push(onSnapshot(query(collection(db, 'familyGames', c.gameId, 'host'), orderBy('seq', 'desc'), limit(12)), s => {
+  /* (29.11.26) 30 and not 12 - the finale of 13 groups is 16 lines */
+  playUnsubs.push(onSnapshot(query(collection(db, 'familyGames', c.gameId, 'host'), orderBy('seq', 'desc'), limit(30)), s => {
     const msgs = s.docs.map(d => d.data()).sort((a, b) => a.seq - b.seq);
     if (c.hostSeen === null) {
       /* opening the game (or after a refresh): show the last line; play it only if it is fresh */
       const last = msgs[msgs.length - 1];
       c.hostSeen = last ? last.seq : 0;
-      if (last) { c.hostNow = last; if (Date.now() - tsMs(last.at) < 20000 && last.seq > hostPlayedMax(c)) c.hostQueue.push(last); }
+      /* Ayelet 29.11.26 ("why doesn't Elkana talk right after the announcement again?"): a phone refreshed during the finale came back
+         to the announcement, but his words about the groups were already written before the refresh - so he stayed quiet.
+         Now his finale lines this phone did not play yet are queued (they still wait for the first place, like always) */
+      const FIN = ['finalIntro', 'finalGroup', 'thanks'];
+      const finLeft = msgs.filter(m => FIN.includes(m.moment) && m.seq > hostPlayedMax(c) && Date.now() - tsMs(m.at) < 30 * 60e3);
+      if (finLeft.length) { c.hostNow = last; c.hostQueue.push(...finLeft); }
+      else if (last) { c.hostNow = last; if (Date.now() - tsMs(last.at) < 20000 && last.seq > hostPlayedMax(c)) c.hostQueue.push(last); }
     } else msgs.filter(m => m.seq > c.hostSeen).forEach(m => { c.hostSeen = Math.max(c.hostSeen, m.seq); c.hostQueue.push(m); });
     hostPlayNext(c); hostRender(c);
   }, () => { }));
@@ -5169,7 +5176,7 @@ authReady.then(async user => {
     try {
       if (!(await getDoc(doc(db, 'familyGames', gameId, 'groups', user.uid))).exists()) return;
       const st = await getDoc(liveDoc(gameId, 'state'));
-      if (st.exists() && st.data().stage === 'final') { forgetGroupGame(); return; }
+      if (st.exists() && gameLongOver(st.data())) { forgetGroupGame(); return; }
       if (!window.inGroupGame()) startGroup(gameId);
       return;
     } catch (e) {
@@ -5182,6 +5189,14 @@ authReady.then(async user => {
     }
   }
 });
+/* Ayelet 29.11.26 (load test): a refresh during the winners' announcement threw the phone to the home page - it missed the winners
+   and Elkana's words about every group. Now the phone comes back to the game for 30 minutes after the announcement began;
+   only an older finished game is not opened again by itself */
+function gameLongOver(s) {
+  if (!s || s.stage !== 'final') return false;
+  const e = s.enteredAt, at = e && e.toMillis ? e.toMillis() : Number(e) || 0;
+  return !at || Date.now() - at > 30 * 60e3;
+}
 function forgetGroupGame() { try { localStorage.removeItem(GROUP_KEY); } catch (e) { } window.resumeGameId = null; const b = document.getElementById('resumeBox'); if (b) b.hidden = true; }
 /* Ayelet 11.11.26 - "I want to leave, and if I stopped in the middle - continue from where the game stopped":
    the game lives on the server, so this phone only needs to remember which game it is in.
@@ -5196,7 +5211,7 @@ window.showResume = async function () {
     const g = await getDoc(doc(db, 'familyGames', gameId, 'groups', user.uid));
     if (!g.exists()) { forgetGroupGame(); return; }
     const st = await getDoc(liveDoc(gameId, 'state'));
-    if (!st.exists() || st.data().stage === 'final') { forgetGroupGame(); return; }
+    if (!st.exists() || gameLongOver(st.data())) { forgetGroupGame(); return; }
     window.resumeGameId = gameId;
     box.innerHTML = `<button class="buy" type="button" style="width:100%;font-size:20px;margin:0 0 14px" onclick="window.resumeGame()">🎮 חזרה למשחק — קבוצת ${esc(g.data().name || '')}</button><p class="smallnote" style="margin:-8px 0 12px">המשחק ממשיך בדיוק מאיפה שהוא עכשיו.</p>`;
     box.hidden = false;
