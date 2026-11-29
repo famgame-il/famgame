@@ -993,7 +993,7 @@ function showBitInstructions(order,result){
  const linkPart=result.bitLink?`<div class="pay-opt"><strong>${phone?'אפשרות 1 — ':''}בקישור (פייבוקס)</strong><p><a class="buy" href="${escapeGameText(result.bitLink)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;font-size:20px">💳 לתשלום — ${t} ₪</a></p></div>`:'';
  const phonePart=phone?`<div class="pay-opt"><strong>${result.bitLink?'אפשרות 2 — ':''}בביט</strong><p>פותחים את אפליקציית ביט ומעבירים <strong>${t} ₪</strong> למספר ${phone}</p></div>`:'';
  const steps=(linkPart||phonePart)?linkPart+phonePart+note:`<p>פרטי התשלום יישלחו אליכם בהקדם.</p>${note}`;
- box.innerHTML=`<h3>✅ ההזמנה נקלטה! מספר הזמנה: ${result.code}</h3><p>נשאר רק לשלם <strong>${t} ₪</strong>:</p>${steps}${result.emailed?'<p>📧 שלחנו לכם מייל עם פרטי ההזמנה והתשלום.</p>':''}<p>🤝 פרטי הכניסה נשלחים אליכם במייל עד 24 שעות מהתשלום (בדרך כלל הרבה יותר מהר).</p><p>💬 יש שאלה? אני כאן בשבילכם — כתבו לי או התקשרו 😊</p><p data-contact></p><p>אחרי שנקבל את התשלום, נשלח שם משתמש וסיסמה לאימייל <strong dir="ltr">${escapeGameText(order.email)}</strong>.<br>המשחק יהיה פתוח ביום <strong>${formatDateHe(order.gameDate)}</strong> בלבד, מ־6:00 בבוקר עד 1:00 בלילה.</p><button type="button" class="game-btn" onclick="newOrder()">הזמנה נוספת</button>`;
+ box.innerHTML=`<h3>✅ ההזמנה נקלטה! מספר הזמנה: ${result.code}</h3><p>נשאר רק לשלם <strong>${t} ₪</strong>:</p>${steps}${result.emailed?'<p>📧 שלחנו לכם מייל עם פרטי ההזמנה והתשלום.</p>':''}<p>🤝 פרטי הכניסה נשלחים אליכם במייל עד 24 שעות מהתשלום (בדרך כלל הרבה יותר מהר).</p><p>📩 <strong>לא רואים את המייל? חפשו גם בספאם ובקידומי מכירות</strong>, ואם הוא שם — סמנו ”לא ספאם”. כך גם המייל עם הקישור למשחק והתזכורת יגיעו לתיבה הרגילה.</p><p>💬 יש שאלה? אני כאן בשבילכם — כתבו לי או התקשרו 😊</p><p data-contact></p><p>אחרי שנקבל את התשלום, נשלח שם משתמש וסיסמה לאימייל <strong dir="ltr">${escapeGameText(order.email)}</strong>.<br>המשחק יהיה פתוח ביום <strong>${formatDateHe(order.gameDate)}</strong> בלבד, מ־6:00 בבוקר עד 1:00 בלילה.</p><button type="button" class="game-btn" onclick="newOrder()">הזמנה נוספת</button>`;
  document.getElementById('orderForm').hidden=true;box.hidden=false;box.scrollIntoView({behavior:'smooth',block:'start'});
  if(window.fillContact)window.fillContact();
 }
@@ -1543,6 +1543,8 @@ function orderCard(o) {
   const couponInfo = o.coupon ? (percent ? `<span>🎟️ קופון ${esc(o.coupon)} (−${percent}%)</span>` : `<span class="warn">🎟️ קופון ${esc(o.coupon)} — ${usedElsewhere ? 'חד־פעמי שכבר נוצל בהזמנה אחרת (לא מגיעה הנחה)' : 'לא תקף'}</span>`) : '';
   const created = o.createdAt ? o.createdAt.toDate().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' }) : '';
   const mismatch = Number(o.total) !== total ? `<span class="warn">⚠ בטופס הוצג ללקוח ${esc(o.total)} ₪</span>` : '';
+  /* Ayelet 29.11.26 - the "you didn't finish ordering" email (server, unpaid.js) */
+  const nudged = o.unpaidEmailAt ? `<span>📧 נשלח מייל ”לא סיימת” (${o.unpaidEmailAt.toDate().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' })})${o.unpaidEmailOk === false ? ' <span class="warn">— לא הגיע</span>' : ''}</span>` : '';
   const wiped = o.dataDeletedAt ? `<span>🧹 נתוני המשחק נמחקו (${o.dataDeletedAt.toDate().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })})</span>` : '';
   let actions = '';
   if (o.status === 'pending') actions += `<button class="buy" type="button" onclick="window.adminApprove('${o.id}')">✅ התשלום התקבל — אישור ושליחת מייל ללקוח</button><button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול הזמנה</button>`;
@@ -1554,7 +1556,7 @@ function orderCard(o) {
   if (o.status === 'paid' && !isTestOrder(o)) actions += `<button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול ההזמנה</button>`;
   actions += `<button class="game-btn danger" type="button" onclick="window.adminDeleteGame('${o.id}')">🗑️ מחיקת נתוני המשחק</button>`;
   return `<div class="order ${esc(o.status)}"><div class="order-head"><span>הזמנה ${esc(o.code)} · ${esc(o.buyerName)}</span><span class="badge ${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span></div>
-    <div class="order-grid"><span>📅 תאריך המשחק: <b>${formatDateHe(o.gameDate)}</b></span><span>👥 ${esc(o.participants)} משתתפים</span><span>💰 לתשלום: <b>${total.toLocaleString('he-IL')} ₪</b> ${mismatch}</span><span>📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(formatPhone(o.phone))}</a></span><span>✉️ <span dir="ltr">${esc(o.email)}</span></span><span>🕒 הוזמן: ${created}</span>${couponInfo}${wiped}</div>
+    <div class="order-grid"><span>📅 תאריך המשחק: <b>${formatDateHe(o.gameDate)}</b></span><span>👥 ${esc(o.participants)} משתתפים</span><span>💰 לתשלום: <b>${total.toLocaleString('he-IL')} ₪</b> ${mismatch}</span><span>📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(formatPhone(o.phone))}</a></span><span>✉️ <span dir="ltr">${esc(o.email)}</span></span><span>🕒 הוזמן: ${created}</span>${couponInfo}${nudged}${wiped}</div>
     ${o.status === 'paid' ? `<div class="order-codes" id="jc-${esc(o.id)}" data-game="${esc(o.gameId || o.id)}">👥 קוד ההצטרפות למשתתפים: <span class="smallnote">טוענים…</span></div>` : ''}
     <div class="order-actions">${actions}</div></div>`;
 }
@@ -1920,7 +1922,7 @@ async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const credBox = document.getElementById('credBox');
   /* 11.11.26 - no game manager: the email has only the join link + how to play (no password) */
   const codePart = joinCode
-    ? `👥 הקישור למשחק — שלחו אותו לכל הקבוצות (למשל בוואטסאפ של המשפחה):\n${SITE_URL}#join=${joinCode}\nקוד ההצטרפות: ${joinCode} (אפשר גם להיכנס לאתר ← ”אני רוצה לשחק” ← להקליד את הקוד).`
+    ? `👥 הקישור למשחק — שלחו אותו לכל הקבוצות (למשל בוואטסאפ של המשפחה):\n${SITE_URL}#join=${joinCode}\nקוד ההצטרפות: ${joinCode} (אפשר גם להיכנס לאתר ← ”אני רוצה לשחק” ← להקליד את הקוד).\n⚠️ חשוב: לא נכנסים לקישור לפני הזמן! נכנסים רק ביום המשחק, כשכולם יחד ואחרי שהתחלקתם לקבוצות — כל הקבוצות באותו זמן.`
     : `👥 קוד ההצטרפות יישלח אליכם בנפרד. לשאלות: ${SITE_URL}`;
   const text = `שלום ${o.buyerName}, ${opening}\n\n📅 יום המשחק: ${formatDateHe(o.gameDate)} — פתוח מ־6:00 בבוקר עד 1:00 בלילה.\n\n${codePart}\n\n🤖 אין מנהל משחק — כולם משחקים! אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק, מופיע בכל הטלפונים: מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.\n\nאיך משחקים ביום המשחק:\n1. מתחלקים לקבוצות של 3–4 משתתפים (לפחות 4 קבוצות; 5 אפשר, אבל עדיף עוד קבוצה). לכל קבוצה טלפון אחד.\n2. כל קבוצה פותחת את הקישור, כותבת שם לקבוצה וכמה משתתפים יש בה.\n3. מצטלמים, לוחצים ”מוכנים” — ואלקנה מתחיל כשכולם מוכנים.\n4. מגבירים את הקול בטלפון כדי לשמוע את אלקנה. 🔊\nלא צריך להכין שום דבר מראש.\n\n📶 לפני יום המשחק: בדקו שכל טלפון שישמש קבוצה מתאים למשחק (חשוב במיוחד בטלפונים מסוננים) — שלחו לכל המשפחה את הקישור הזה:\n${SITE_URL}?check\n\nשיהיה בהצלחה ושיהיה כיף!`;
   window.lastCredText = text;
