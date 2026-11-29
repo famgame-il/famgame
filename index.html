@@ -327,6 +327,8 @@ input.unsaved{outline:3px solid #ff9800;background:#fff3e0}.date-words{margin:4p
 .now-box{background:#fff8e1;border:2px solid #ffc34b;border-radius:16px;padding:14px 16px;line-height:1.7}
 /* Ayelet 11.11.26 - Elkana on the group's phone: his pose + speech bubble; he "moves" while he talks */
 /* (Ayelet: "only his head, and the words as a speech bubble") - a round head + a bubble with a tail, stuck to the top while scrolling */
+/* Ayelet 29.11.26 - the projector screen: big letters, the groups in columns */
+.play-wrap.screen-wrap{max-width:1200px}.scr-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.scr-head h2{font-size:clamp(26px,4vw,48px);margin:0}.scr-clock{font-size:clamp(34px,6vw,76px);font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}.scr-host img{width:clamp(70px,9vw,130px)!important;height:clamp(70px,9vw,130px)!important}.scr-host .host-bubble{font-size:clamp(18px,2.4vw,32px);padding:10px 16px}.screen-wrap .group-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}.screen-wrap .group-item{font-size:clamp(16px,1.7vw,24px)}.screen-wrap h3{font-size:clamp(20px,2.4vw,32px)}.screen-wrap .cert-box{display:none}.fireworks{position:fixed;inset:0;z-index:9998;pointer-events:none}
 #nagish-host{top:auto!important;bottom:6px!important;margin-top:0!important;opacity:.85}#hostBox{position:sticky;top:0;z-index:20;padding-top:4px}#grpMain .timer-bar{position:sticky;top:var(--hostH,0px);z-index:15}.host-card{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px}.host-card img{width:66px;height:66px;object-fit:cover;object-position:50% 40%;border-radius:50%;border:3px solid #ffc34b;background:#fff;flex:none;transform-origin:50% 90%;box-shadow:0 2px 6px #0003}.host-bubble{position:relative;flex:1;background:#fff;border:2px solid #ffc34b;border-radius:16px;padding:7px 12px 7px 64px;font-size:16px;line-height:1.5;box-shadow:0 2px 6px #0002}.host-bubble::before{content:'';position:absolute;top:20px;right:-11px;border-style:solid;border-width:8px 0 8px 11px;border-color:transparent transparent transparent #ffc34b}.vid-overlay{position:fixed;inset:0;z-index:9999;background:#0b1630f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px}.vid-overlay video{width:100%;max-width:520px;max-height:68vh;border-radius:16px;background:#000}.vid-title{color:#fff;font-size:20px;font-weight:700;margin:0}.vid-bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.vid-next{font-size:24px!important;padding:16px 40px!important;animation:vidPop .5s ease-out}@keyframes vidPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}.host-typing{color:#6b7a8c;font-style:italic}.host-typing i{font-style:normal;animation:hostDot 1.2s infinite}.host-typing i:nth-child(2){animation-delay:.2s}.host-typing i:nth-child(3){animation-delay:.4s}@keyframes hostDot{0%,60%,100%{opacity:.2}30%{opacity:1}}.host-tools{position:absolute;left:6px;top:50%;transform:translateY(-50%);display:flex;gap:4px}.host-tools button{width:28px;height:28px;border-radius:50%;border:1px solid #e5d3a0;background:#fff8e1;font-size:14px;cursor:pointer;padding:0}.host-tools button:disabled{opacity:.5}.host-card.host-idle{align-items:center;margin:2px 0 6px}.host-card.host-idle img{width:42px;height:42px;border-width:2px}.host-card.host-idle .host-tools{position:static;transform:none}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){.host-card.talking img{animation:hostTalk .55s ease-in-out infinite alternate}@keyframes hostTalk{0%{transform:translateY(0) rotate(-2deg) scale(1)}100%{transform:translateY(-4px) rotate(2deg) scale(1.05)}}}.err-row{background:#fff;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px;line-height:1.5;box-shadow:0 1px 4px #0001;word-break:break-word}.now-compact{padding:10px 14px}.now-cur{margin:4px 0 0;font-size:18px;font-weight:700;background:#ffeeb0;border-radius:10px;padding:6px 10px}.now-more{margin-top:6px;font-size:14px}.now-more summary{cursor:pointer;color:#5b6b80}.now-more ol{margin:6px 0 0}.now-box ol{margin:6px 0 0;padding-inline-start:24px}.now-box li{margin:4px 0}.now-box li.done{color:#6b7a8c}.now-box li.cur{font-weight:900;background:#ffeeb5;border-radius:8px;padding:2px 6px}.start-big{font-size:26px!important;padding:20px!important;width:100%;margin-top:10px}
 .join-code{font-size:34px;letter-spacing:6px;direction:ltr;display:inline-block}
@@ -467,6 +469,7 @@ input.unsaved{outline:3px solid #ff9800;background:#fff3e0}.date-words{margin:4p
 <article class="info"><strong>⏱️ כ־40–50 דקות</strong>זה משך המשחק כולו — מההצטרפות ועד ההכרזה על המנצחים. עם הרבה משתתפים שלב 3 (ההקלטות) לוקח קצת יותר.</article>
 <article class="info"><strong>🔢 קוד הצטרפות</strong>מי שרכש מקבל במייל קישור עם קוד בן 6 ספרות ושולח אותו לכל הקבוצות. כל הקבוצות נכנסות עם אותו קוד — והן במשחק.</article>
 <article class="info"><strong>🔀 כל קבוצה בטלפון שלה — ומשחקים עם כולם</strong>האתר מערבב בין כל הקבוצות: בשלב 1 ובשלב 3 כל קבוצה מקבלת את התמונות וההקלטות של הקבוצות האחרות — אף פעם לא של עצמה.</article>
+<article class="info"><strong>📺 יש מקרן? אפשר גם בגדול (לא חובה)</strong>במשפחה גדולה אפשר לחבר מחשב למקרן ולפתוח בו את ”מסך המקרן” — כולם רואים בגדול את אלקנה ואת הסרטונים שלו, את השלב, את השעון, מי כבר סיים, את הניקוד ואת ההכרזה על המנצחים. המסך לא משחק ולא נחשב קבוצה. הקישור למקרן מגיע במייל יחד עם קוד המשחק.</article>
 </div>
 <div class="notneed"><h3>ומה לא צריך? 🙌</h3><div class="nn-cube" aria-hidden="true"><div class="nn-box" id="nnBox"><div class="nn-face nn-front">❌ הכנה מראש</div><div class="nn-face nn-bottom"></div></div></div>
 <ul class="nn-sr"></ul></div>
@@ -510,7 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <details><summary>ומה אם משהו נתקע?</summary><p>לא נתקע 🙂 לכל שלב יש שעון, והשרת מעביר הלאה גם אם קבוצה לא סיימה. ויש בכל טלפון כפתור ”המשחק תקוע?” — אם רוב הקבוצות לוחצות, ממשיכים.</p></details>
 <details><summary>כל קבוצה משחקת לבד בטלפון שלה?</summary><p>כל קבוצה משחקת מהטלפון שלה — אבל כולם משחקים יחד. האתר מערבב בין כל הקבוצות: בשלב 1 כל קבוצה מזהה תמונות של בני משפחה מהקבוצות האחרות, ובשלב 3 שומעת הקלטות של הקבוצות האחרות. קבוצה אף פעם לא מקבלת את התמונות או ההקלטות של עצמה. בשלב 2 כל הקבוצות מקבלות את אותן תמונות ושאלות, ובסוף משווים בין כולן.</p></details>
 <details><summary>כמה זמן לוקח המשחק?</summary><p>בערך 40–50 דקות: הצטרפות וצילום (5–10 דקות), שלב 1 — מי זה במשפחה (2–5 דקות), שלב 2 — מה ראיתם? (עד 6 דקות), שלב 3 — מי אמר את זה (10–20 דקות, תלוי במספר המשתתפים), וההכרזה על המנצחים.</p></details>
-<details><summary>האם חייבים מקרן?</summary><p>לא. כל קבוצה רואה ושומעת את אלקנה (דמות AI) בטלפון שלה.</p></details>
+<details><summary>האם חייבים מקרן?</summary><p>לא. כל קבוצה רואה ושומעת את אלקנה (דמות AI) בטלפון שלה.</p><p>📺 יש לכם מקרן? אפשר לפתוח במחשב שמחובר אליו ”מסך למקרן”: הקישור של המשחק, רק שבמקום <span dir="ltr">#join=</span> כותבים <span dir="ltr">#screen=</span> (למשל <span dir="ltr">getfamgame.com/#screen=123456</span>). המסך לא משחק — הוא מראה לכולם בגדול את אלקנה, השלב, השעון, מי סיים והניקוד.</p></details>
 <details><summary>אילו תמונות צריך לצלם?</summary><p>רק בשלב 1: כל משתתף מצטלם בטלפון של הקבוצה — פנים מקרוב — כשהמשחק מבקש. מישהו מהקבוצה מצלם אותו (או סלפי). בשלב 2 התמונות מגיעות מהאתר — לא מצלמים כלום. בשלב 3 לא מצלמים, רק מקליטים.</p></details>
 <details><summary>מה עושים בשלב 2?</summary><p>מקבלים מהאתר תמונה מלאה בפרטים, ומתחתיה שאלות עליה — אחת בכל פעם, עם 4 תשובות לבחירה. למשל: ”מה השעה בשעון?” או ”למי יש יום הולדת היום?”. כל פרט קטן חשוב, ומי שעונה נכון ויותר זריז מקבל יותר נקודות. גם ילדים נהנים מאוד מהשלב הזה 🔍</p></details>
 <details><summary>צריך אינטרנט? זה עובד בטלפון מסונן?</summary><p>כן, צריך אינטרנט: כל טלפון של קבוצה צריך קליטה טובה — וויי־פיי או גלישה. <strong>המשחק נבדק גם במכשירים מסוננים</strong>, אבל כל סינון קצת שונה — לכן כדאי לבדוק מראש כל טלפון שישמש קבוצה. במייל ההזמנה מגיע קישור לבדיקה קצרה — שולחים אותו לכל המשפחה (למשל בוואטסאפ), וכל אחד פותח אותו בטלפון שלו. אם משהו חסום, הבדיקה תגיד בדיוק אילו כתובות לבקש מחברת הסינון לפתוח.</p></details><details><summary>כמה משתתפים אפשר?</summary><p>בין 12 ל־100 משתתפים לאירוע (לפחות 4 קבוצות — הכי כיף 3–4 בכל קבוצה), לפי המספר שרכשתם. כמה שיותר משתתפים — המשחק יותר מעניין, ולכן מומלץ להזמין את כל המשפחה. כשהמכסה מתמלאת, אי־אפשר להוסיף עוד משתתפים או קבוצות.</p></details>
@@ -1031,6 +1034,8 @@ function routeFromHash(){
  if(!aiTest.hidden){aiTest.hidden=true;document.getElementById('startScreen').hidden=false;}
  if(location.hash==='#admin'){closeModal();closeGameAccess();document.getElementById('startScreen').hidden=true;document.getElementById('siteContent').hidden=true;admin.hidden=false;if(window.renderAdmin)window.renderAdmin();}
  else if(location.hash.startsWith('#join=')){if(window.openJoin)window.openJoin(location.hash.slice(6));}
+ /* Ayelet 29.11.26 - the projector screen */
+ else if(location.hash.startsWith('#screen')){if(window.openScreen)window.openScreen(location.hash.slice(8));}
  else if(!admin.hidden){admin.hidden=true;document.getElementById('startScreen').hidden=false;}
 }
 window.addEventListener('hashchange',routeFromHash);routeFromHash();
@@ -1285,7 +1290,7 @@ async function createOrderLogin(email) {
 // ---------- ניקוי אוטומטי: יום אחרי המשחק נמחק כל תוכן המשחק (תמונות, שמות, קבוצות, תשובות) ----------
 // ההזמנות עצמן נשארות (רישום תשלומים). הניקוי רץ לבד, ברקע, בכל פעם שהאתר נפתח במכשיר שמחובר כמנהלת — ועוד פעם בשעה כל עוד הוא פתוח.
 // (עד הניקוי התוכן ממילא נעול: אחרי יום המשחק כללי האבטחה לא מאפשרים לאף אחד חוץ מהמנהלת לקרוא אותו)
-const GAME_SUBCOLLECTIONS = ['players', 'groups', 'assignments', 'answers', 'assoc', 'recordings', 'whoAssign', 'whoAnswers', 'live', 'host', 'prize'];
+const GAME_SUBCOLLECTIONS = ['players', 'groups', 'assignments', 'answers', 'assoc', 'recordings', 'whoAssign', 'whoAnswers', 'live', 'host', 'prize', 'screens'];
 async function autoCleanupIfAdmin() {
   const u = auth.currentUser; if (!u || u.isAnonymous) return;
   try { if ((await getDoc(doc(db, 'admins', u.uid))).exists()) await cleanupOldGames(); } catch (e) { console.warn(e); }
@@ -1922,7 +1927,7 @@ async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const credBox = document.getElementById('credBox');
   /* 11.11.26 - no game manager: the email has only the join link + how to play (no password) */
   const codePart = joinCode
-    ? `👥 הקישור למשחק — שלחו אותו לכל הקבוצות (למשל בוואטסאפ של המשפחה):\n${SITE_URL}#join=${joinCode}\nקוד ההצטרפות: ${joinCode} (אפשר גם להיכנס לאתר ← ”אני רוצה לשחק” ← להקליד את הקוד).\n⚠️ חשוב: לא נכנסים לקישור לפני הזמן! נכנסים רק ביום המשחק, כשכולם יחד ואחרי שהתחלקתם לקבוצות — כל הקבוצות באותו זמן.`
+    ? `👥 הקישור למשחק — שלחו אותו לכל הקבוצות (למשל בוואטסאפ של המשפחה):\n${SITE_URL}#join=${joinCode}\nקוד ההצטרפות: ${joinCode} (אפשר גם להיכנס לאתר ← ”אני רוצה לשחק” ← להקליד את הקוד).\n⚠️ חשוב: לא נכנסים לקישור לפני הזמן! נכנסים רק ביום המשחק, כשכולם יחד ואחרי שהתחלקתם לקבוצות — כל הקבוצות באותו זמן.\n\n📺 משחקים בקבוצה גדולה ויש לכם מקרן? אפשר לחבר אליו מחשב ולפתוח בו את ”מסך המקרן” — הוא מראה לכולם בגדול את אלקנה, את השלב, את השעון, מי כבר סיים ואת הניקוד (המסך לא משחק ולא נחשב קבוצה):\n${SITE_URL}#screen=${joinCode}`
     : `👥 קוד ההצטרפות יישלח אליכם בנפרד. לשאלות: ${SITE_URL}`;
   const text = `שלום ${o.buyerName}, ${opening}\n\n📅 יום המשחק: ${formatDateHe(o.gameDate)} — פתוח מ־6:00 בבוקר עד 1:00 בלילה.\n\n${codePart}\n\n🤖 אין מנהל משחק — כולם משחקים! אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק, מופיע בכל הטלפונים: מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.\n\nאיך משחקים ביום המשחק:\n1. מתחלקים לקבוצות של 3–4 משתתפים (לפחות 4 קבוצות; 5 אפשר, אבל עדיף עוד קבוצה). לכל קבוצה טלפון אחד.\n2. כל קבוצה פותחת את הקישור, כותבת שם לקבוצה וכמה משתתפים יש בה.\n3. מצטלמים, לוחצים ”מוכנים” — ואלקנה מתחיל כשכולם מוכנים.\n4. מגבירים את הקול בטלפון כדי לשמוע את אלקנה. 🔊\nלא צריך להכין שום דבר מראש.\n\n📶 לפני יום המשחק: בדקו שכל טלפון שישמש קבוצה מתאים למשחק (חשוב במיוחד בטלפונים מסוננים) — שלחו לכל המשפחה את הקישור הזה:\n${SITE_URL}?check\n\nשיהיה בהצלחה ושיהיה כיף!`;
   window.lastCredText = text;
@@ -2106,9 +2111,9 @@ function showPlay(html) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 window.leavePlay = function () {
-  whoStopAll(); stopPlay(); groupCtx = null; managerCtx = null;
+  whoStopAll(); stopPlay(); groupCtx = null; managerCtx = null; screenCtx = null; const sv = document.getElementById('scrVid'); if (sv) sv.remove(); try { if (window.__hostAudio && !window.__hostAudio.paused) window.__hostAudio.pause(); } catch (e) { }
   document.getElementById('playScreen').hidden = true; document.getElementById('siteContent').hidden = false;
-  if (location.hash.startsWith('#join=')) history.replaceState(history.state, '', location.pathname);
+  if (location.hash.startsWith('#join=') || location.hash.startsWith('#screen')) history.replaceState(history.state, '', location.pathname);
 };
 // אם המסך לא נטען תוך 12 שניות — הודעה ידידותית במקום ”טוענים…” בלי סוף (בדרך כלל: סינון אינטרנט או קליטה חלשה)
 function loadWatchdog(ctx, elId) {
@@ -2324,6 +2329,88 @@ function playDrumroll() {
   const cg = ctx.createGain(); cg.gain.setValueAtTime(0.9, at); cg.gain.exponentialRampToValueAtTime(0.001, at + 1.5);
   cs.connect(cf); cf.connect(cg); cg.connect(out); cs.start(at); cs.stop(at + 1.6);
 }
+/* Ayelet 29.11.26 ("when 3rd and 2nd place come there is no sound - not drums, but something exciting too"): a short "whoosh"
+   up + a bright bell chord, like a medal being revealed. 2nd place a bit higher and longer than 3rd - the excitement grows toward the drums */
+function playPlaceReveal(second) {
+  const ctx = audioCtx(); if (!ctx) return;
+  const t0 = ctx.currentTime + 0.03;
+  const out = ctx.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 4;
+  const master = ctx.createGain(); master.gain.value = 0.38; out.connect(master); master.connect(ctx.destination);
+  /* the whoosh: noise that sweeps up (in the range a phone plays loud) */
+  const len = 0.45, b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ns = ctx.createBufferSource(); ns.buffer = b;
+  const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 1.2; nf.frequency.setValueAtTime(600, t0); nf.frequency.exponentialRampToValueAtTime(4000, t0 + len);
+  const ng = ctx.createGain(); ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.5, t0 + len * 0.8); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  ns.connect(nf); nf.connect(ng); ng.connect(out); ns.start(t0); ns.stop(t0 + len);
+  /* the bells: a quick rising arpeggio that lands on a ringing chord (sine + a soft overtone = a bell) */
+  const at = t0 + len - 0.05, base = second ? 1.26 : 1; /* 2nd place - a third higher */
+  const notes = second ? [523, 659, 784, 1047] : [523, 659, 784];
+  const bell = (f, s, dur, v) => [[1, v], [2.76, v * 0.25]].forEach(([mul, vol]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * base * mul;
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+    o.connect(g); g.connect(out); o.start(s); o.stop(s + dur + 0.05);
+  });
+  notes.forEach((f, i) => bell(f, at + i * 0.07, 0.5, 0.5));
+  const ring = at + notes.length * 0.07;
+  [523, 659, 784].forEach(f => bell(f * 2, ring, second ? 1.6 : 1.2, 0.35));
+}
+/* Ayelet 29.11.26 ("add fireworks with sounds"): when the winners appear - 4 bursts over the whole screen (about 3 s), each with a
+   whistle up, a bang and a crackle. Drawn on a canvas that does not catch touches and is removed at the end; nothing to load */
+function playFireworks() {
+  const ctx = audioCtx();
+  const BURSTS = [[0.15, 0.3, 0.35], [0.7, 0.72, 0.28], [1.3, 0.5, 0.22], [1.9, 0.25, 0.3]]; /* [when (s), x, y] as part of the screen */
+  if (ctx) {
+    const out = ctx.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 5;
+    const master = ctx.createGain(); master.gain.value = 0.4; out.connect(master); master.connect(ctx.destination);
+    const noise = secs => { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * secs), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+    const bangBuf = noise(0.6), tick = noise(0.02);
+    BURSTS.forEach(([when], i) => {
+      const t0 = ctx.currentTime + 0.05 + when - 0.45;
+      /* the whistle going up */
+      const w = ctx.createOscillator(), wg = ctx.createGain(); w.type = 'sine';
+      w.frequency.setValueAtTime(700 + i * 60, t0); w.frequency.exponentialRampToValueAtTime(1900 + i * 80, t0 + 0.42);
+      wg.gain.setValueAtTime(0.0001, t0); wg.gain.exponentialRampToValueAtTime(0.12, t0 + 0.05); wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.44);
+      w.connect(wg); wg.connect(out); w.start(t0); w.stop(t0 + 0.46);
+      /* the bang: a short noise burst + a low thump */
+      const at = t0 + 0.45, s = ctx.createBufferSource(); s.buffer = bangBuf;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(3000, at); f.frequency.exponentialRampToValueAtTime(300, at + 0.5);
+      const g = ctx.createGain(); g.gain.setValueAtTime(1, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.55);
+      s.connect(f); f.connect(g); g.connect(out); s.start(at); s.stop(at + 0.6);
+      const th = ctx.createOscillator(), tg = ctx.createGain(); th.type = 'sine'; th.frequency.setValueAtTime(140, at); th.frequency.exponentialRampToValueAtTime(55, at + 0.3);
+      tg.gain.setValueAtTime(0.8, at); tg.gain.exponentialRampToValueAtTime(0.001, at + 0.35); th.connect(tg); tg.connect(out); th.start(at); th.stop(at + 0.4);
+      /* the crackle: many tiny sparks */
+      for (let k = 0; k < 22; k++) {
+        const ct = at + 0.15 + Math.random() * 0.7, cs = ctx.createBufferSource(); cs.buffer = tick;
+        const cf = ctx.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 3000;
+        const cg = ctx.createGain(); cg.gain.setValueAtTime(0.25 + Math.random() * 0.3, ct); cg.gain.exponentialRampToValueAtTime(0.001, ct + 0.02);
+        cs.connect(cf); cf.connect(cg); cg.connect(out); cs.start(ct); cs.stop(ct + 0.025);
+      }
+    });
+  }
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'); cv.className = 'fireworks'; document.body.appendChild(cv);
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, g2 = cv.getContext('2d'), parts = [], start = performance.now();
+  const COLORS = ['#ffd54a', '#ff5252', '#29b6f6', '#66bb6a', '#ab47bc', '#ff9800', '#ec407a'];
+  /* the size grows with the screen (a phone and a projector both see it well) */
+  const R = Math.max(3.5, Math.min(W, H) / 110), SP = Math.max(1, Math.min(W, H) / 380);
+  BURSTS.forEach(([when, x, y]) => setTimeout(() => {
+    const col = COLORS[Math.floor(Math.random() * COLORS.length)], col2 = COLORS[Math.floor(Math.random() * COLORS.length)], n = 90;
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, v = (2.5 + Math.random() * 4.5) * SP; parts.push({ x: x * W, y: y * H, px: x * W, py: y * H, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col: i % 3 ? col : col2 }); }
+  }, when * 1000));
+  const step = now => {
+    g2.clearRect(0, 0, W, H);
+    parts.forEach(p => { p.px = p.x; p.py = p.y; p.x += p.vx; p.y += p.vy; p.vy += 0.06 * SP; p.vx *= 0.985; p.vy *= 0.985; p.life -= 0.011;
+      if (p.life > 0) {
+        g2.globalAlpha = Math.max(0, p.life);
+        /* a short tail + a glowing spark */
+        g2.strokeStyle = p.col; g2.lineWidth = R * 0.7; g2.beginPath(); g2.moveTo(p.px - p.vx * 2, p.py - p.vy * 2); g2.lineTo(p.x, p.y); g2.stroke();
+        g2.shadowColor = p.col; g2.shadowBlur = R * 2; g2.fillStyle = p.col; g2.beginPath(); g2.arc(p.x, p.y, R, 0, Math.PI * 2); g2.fill(); g2.shadowBlur = 0;
+      } });
+    if (now - start < 4200) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
+}
 document.addEventListener('animationstart', e => {
   const el = e.target, cue = el && el.dataset && el.dataset.cue; if (!cue || e.animationName !== 'finIn') return;
   const k = cue + '|' + el.dataset.k; if (fxPlayed.has(k)) return; fxPlayed.add(k);
@@ -2331,8 +2418,9 @@ document.addEventListener('animationstart', e => {
      the prize recording are gone - Elkana talks a breath after the winners appear. The prize recording (only on the winners' phone)
      plays AFTER his last line ("thanks"), so the two voices never meet (25.11.26) - or at the latest 90 s later */
   if (cue === 'prize') { window.__prizeDue = true; setTimeout(() => { if (window.__prizeDue) window.prizePlay(); }, 90000); return; }
-  if (cue === 'win') window.__finHoldUntil = Date.now() + 1500;
-  try { if (cue === 'drum') playDrumroll(); else playNotes(SOUND_FINALE); } catch (er) { }
+  /* (29.11.26) the fireworks last ~2.6 s - Elkana starts right after them (was 1.5 s) */
+  if (cue === 'win') { window.__finHoldUntil = Date.now() + 2800; try { playFireworks(); } catch (er) { } }
+  try { if (cue === 'drum') playDrumroll(); else if (cue === 'place3' || cue === 'place2') playPlaceReveal(cue === 'place2'); else playNotes(SOUND_FINALE); } catch (er) { }
 });
 /* Race board after stages 1 and 2: total points so far, bars that grow, arrows for who went up, and a headline from Elkana.
    After stage 3 it is NOT shown - who won the whole game stays a secret until the big announcement. */
@@ -2375,7 +2463,7 @@ function finaleHtml(results, myId, key, extra /* (25.11.26) "what really was" - 
   let t = 0.6, places = '';
   [2, 1].forEach(p => {
     const g = rows.filter(r => tops.indexOf(r.total) === p); if (!g.length) return;
-    places += `<p class="fin-place" style="animation-delay:${fxD(key, t)}">${MEDALS[p]} מקום ${PLACE_NAMES[p]}: <strong>${g.map(w => 'קבוצת ' + esc(w.name)).join(' ו')}</strong> — ${tops[p]} נקודות</p>`; t += 1.8;
+    places += `<p class="fin-place" style="animation-delay:${fxD(key, t)}"${fxCue(key, t, p === 2 ? 'place3' : 'place2')}>${MEDALS[p]} מקום ${PLACE_NAMES[p]}: <strong>${g.map(w => 'קבוצת ' + esc(w.name)).join(' ו')}</strong> — ${tops[p]} נקודות</p>`; t += 1.8;
   });
   const drumAt = t, winAt = t + 2.6;
   return `<div class="finale">${places}<p class="fin-drum" style="animation-delay:${fxD(key, drumAt)}"${fxCue(key, drumAt, 'drum')}>🥁 ובמקום הראשון…</p>`
@@ -2671,7 +2759,7 @@ window.openJoin = function (code) {
   const c = /^\d{6}$/.test(code || '') ? code : '';
   /* (27.11.26) a new version of the site was uploaded while this page was open - take it before joining */
   if ((window.__siteVer || {}).isNew) { location.hash = '#join=' + c; location.reload(); return; }
-  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3–4 (עד 5). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form>${CONN_CHECK_HTML}</div>`);
+  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3–4 (עד 5). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form><p class="smallnote" style="text-align:center;margin-top:10px">📺 יש מקרן? <a href="#screen=${c}" onclick="event.preventDefault();window.openScreen('${c}')">פותחים במחשב שלהם ”מסך למקרן”</a> — הוא לא קבוצה, רק מראה לכולם את ההתקדמות בגדול.</p>${CONN_CHECK_HTML}</div>`);
   /* Ayelet 28.11.26 ("I had to join again"): this phone is already a group in the game of this code (the link opened again, or a
      refresh with the link) - straight back to the group, no form */
   if (c) authReady.then(async user => {
@@ -4626,7 +4714,8 @@ function whoProblem(recs) {
 // אם לקבוצה כלשהי יש פחות הקלטות של אחרים בשאלה — כולן מקבלות את המספר הקטן הזה. שאלה שיוצא בה 0 — מדלגים עליה.
 function whoBuildPlan(m) {
   const recs = whoRecList(m), used = {}, sets = Object.fromEntries(m.groups.map(gr => [gr.id, []])), key = {}, questions = [], pitch = {};
-  const pitchOf = rid => pitch[rid] || (pitch[rid] = Math.random() < 0.5 ? Math.round((1.10 + Math.random() * 0.06) * 100) / 100 : Math.round((0.88 + Math.random() * 0.04) * 100) / 100);
+  /* (29.11.26) the same range as the server: Ayelet's choice ב/ז */
+  const pitchOf = rid => pitch[rid] || (pitch[rid] = Math.random() < 0.5 ? Math.round((1.09 + Math.random() * 0.02) * 100) / 100 : Math.round((0.88 + Math.random() * 0.02) * 100) / 100);
   /* Ayelet 28.11.26 - one recording per question for every group, never a person the group already heard (same as the server) */
   /* (28.11.26, later) 2 per question; new people first, never a person heard in the question just before (same as the server) */
   const lastPos = Object.fromEntries(m.groups.map(gr => [gr.id, {}]));
@@ -5167,7 +5256,7 @@ function whoGuessGroupTick() {
 
 // טלפון של קבוצה שרוענן באמצע המשחק — חוזר ישר למסך הקבוצה. משחק שכבר הסתיים (הכרזה על המנצחים) — לא חוזרים אליו לבד
 authReady.then(async user => {
-  if (!user || !user.isAnonymous || location.hash === '#admin' || location.hash === '#ai-test' || /[?&]ai-test\b/.test(location.search) || location.hash === '#check' || /[?&]check\b/.test(location.search) || location.hash.startsWith('#join=')) return;
+  if (!user || !user.isAnonymous || location.hash === '#admin' || location.hash === '#ai-test' || /[?&]ai-test\b/.test(location.search) || location.hash === '#check' || /[?&]check\b/.test(location.search) || location.hash.startsWith('#join=') || location.hash.startsWith('#screen')) return;
   let gameId = null; try { gameId = localStorage.getItem(GROUP_KEY); } catch (e) { }
   if (!gameId) return;
   /* (26.11.26 night test, weak internet): the check failed once ("offline") and the phone stayed on the home page with no way back.
@@ -5231,7 +5320,147 @@ window.exitGroupGame = function (thenJoin) {
   leavePlay();
   if (thenJoin) window.openJoin(''); else showStartScreen();
 };
+/* ---------- 📺 Ayelet 29.11.26 - the projector screen ("אולי ניתן אופציה למקרן — קוד שמראה רק את ההתקדמות"):
+   getfamgame.com/#screen=<join code>, opened on the computer connected to the projector. It is NOT a group and never plays:
+   it shows only what everybody shares - the stage, the clock, Elkana's words, the progress board, the scores and the winners.
+   Never answers, recordings or photos. Its login registers in familyGames/{id}/screens/{uid}; the rules let it read only that.
+   Elkana's voice is off on the projector (every group phone already says it - two voices together echo); one button turns it on */
+let screenCtx = null;
+const SCREEN_TITLES = { photos: '📸 מצטרפים ומצטלמים', eyes: '👀 שלב 1 — של מי העיניים?', eyesDone: '🏆 תוצאות שלב 1', assocIntro: '🖼️ שלב 2', assoc: '🖼️ שלב 2', assocCheck: '🖼️ שלב 2 — בודקים', assocDone: '🏆 תוצאות שלב 2', whoIntro: '🎙️ שלב 3', whoRecord: '🎙️ שלב 3 — מקליטים', whoGuess: '🎧 שלב 3 — מנחשים מי אמר', whoDone: '🏆 תוצאות שלב 3', final: '🏆 ההכרזה הגדולה!' };
+function screenEndMs(st) {
+  if (!st) return 0;
+  if (st.stage === 'eyes') return eyesEndMs(st);
+  if (st.stage === 'assoc') return st.see ? seeEndMs(st) : assocEndMs(st);
+  if (st.stage === 'whoRecord') return whoRecEndMs(st);
+  if (st.stage === 'whoGuess') return whoEndMs(st);
+  return 0;
+}
+window.openScreen = async function (code) {
+  code = String(code || '').replace(/\D/g, '').slice(0, 6);
+  if (code && screenCtx && screenCtx.code === code && document.querySelector('.screen-wrap')) return; /* already open */
+  stopPlay(); groupCtx = null; screenCtx = null;
+  if (!/^\d{6}$/.test(code)) {
+    showPlay(`<div class="play-wrap screen-wrap"><h2>📺 מסך למקרן</h2><p>מסך גדול שמראה לכל המשפחה את ההתקדמות של המשחק — אלקנה, השלב, השעון והניקוד. הוא לא קבוצה ולא משחק.</p><form class="game-form" onsubmit="event.preventDefault();window.openScreen(document.getElementById('scrCode').value)"><label>קוד המשחק (6 ספרות)<input id="scrCode" inputmode="numeric" maxlength="6" required placeholder="קוד בן 6 ספרות"></label><button class="buy" type="submit">📺 פתיחת המסך</button><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form></div>`);
+    return;
+  }
+  showPlay(`<div class="play-wrap screen-wrap"><h2>📺 מסך למקרן</h2><p id="scrMsg">מתחברים למשחק…</p></div>`);
+  const msg = () => document.getElementById('scrMsg');
+  try {
+    if (!auth.currentUser) await signInAnonymously(auth);
+    const uid = auth.currentUser.uid;
+    const cd = await getDoc(doc(db, 'gameCodes', code));
+    if (!cd.exists()) { msg().textContent = 'לא נמצא משחק עם הקוד הזה. בדקו את 6 הספרות.'; return; }
+    const gameId = cd.data().gameId, gameDate = cd.data().gameDate;
+    if (gameDate && gameDate !== israelGameDay()) { msg().textContent = gameDate > israelGameDay() ? `הקוד נכון ✓ — המשחק נפתח רק ביום ${formatDateHe(gameDate)}, מ־6:00 בבוקר.` : `המשחק הזה היה ביום ${formatDateHe(gameDate)} וכבר הסתיים.`; return; }
+    const me = doc(db, 'familyGames', gameId, 'screens', uid);
+    if (!(await getDoc(me).catch(() => null) || { exists: () => false }).exists()) await setDoc(me, { at: serverTimestamp() });
+    const c = screenCtx = { gameId, code, state: null, allGroups: [], results: null, host: [], sound: false, played: 0, uid: null };
+    if (location.hash !== '#screen=' + code) history.replaceState(history.state, '', '#screen=' + code);
+    const r = () => { if (screenCtx === c) renderScreen(); };
+    playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), s => { c.state = s.exists() ? s.data() : null; screenVideo(c); if (c.hostLoaded) screenSpeak(c); r(); }, e => { console.warn('screen state', e); msg() && (msg().textContent = 'לא הצלחנו להתחבר למשחק. רעננו את הדף.'); }));
+    playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'groups'), s => { c.allGroups = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.index || 0) - (b.index || 0)); r(); }, () => { }));
+    playUnsubs.push(onSnapshot(liveDoc(gameId, 'results'), s => { c.results = s.exists() ? s.data() : null; r(); }, () => { }));
+    playUnsubs.push(onSnapshot(query(collection(db, 'familyGames', gameId, 'host'), orderBy('seq', 'desc'), limit(30)), s => {
+      const first = !c.hostLoaded; c.hostLoaded = true;
+      c.host = s.docs.map(d => d.data()).sort((a, b) => a.seq - b.seq);
+      const last = c.host[c.host.length - 1];
+      /* opening the screen: only new lines - except the finale, whose lines may all be written already */
+      if (first) { const fin = c.host.find(m => ['finalIntro', 'finalGroup', 'thanks'].includes(m.moment) && Date.now() - tsMs(m.at) < 10 * 60e3); c.played = fin ? fin.seq - 1 : (last ? last.seq : 0); }
+      screenSpeak(c); r();
+    }, () => { }));
+    clearInterval(window.__scrTimer); window.__scrTimer = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrTimer); const el = document.getElementById('scrClock'); if (el) { const end = screenEndMs(c.state); el.textContent = end ? fmtClock(end - Date.now()) : ''; } }, 500);
+  } catch (e) { console.warn('openScreen', e); if (msg()) msg().textContent = 'לא הצלחנו להתחבר למשחק. בדקו את האינטרנט ורעננו את הדף.'; }
+};
+window.screenSound = function () {
+  const c = screenCtx; if (!c) return;
+  c.sound = !c.sound;
+  if (c.sound) { try { const a = hostAudio(); a.src = silentWav(); a.play().catch(() => { }); } catch (e) { } }
+  else { try { hostAudio().pause(); } catch (e) { } }
+  renderScreen();
+};
+/* Ayelet 29.11.26 ("add the videos - if it is the same pace it is fine with sound"): Elkana's videos that ALL the groups see at the
+   same moment (the server moves everyone together) play on the projector too, big and with sound: the stage-2 video, the stage-3 video
+   and the winners' video. The opening video is not shown - every group sees it when it joins, each at another time */
+const SCREEN_VIDEOS = { assocIntro: 'elkana-stage2.mp4', whoIntro: 'elkana-stage3.mp4', final: 'elkana-winners.mp4' };
+function screenVideo(c) {
+  const st = c.state, src = st && SCREEN_VIDEOS[st.stage];
+  if (!src || c.vidDone === st.stage) return;
+  c.vidDone = st.stage;
+  /* opened in the middle of the stage (more than a minute and a half after it began) - no video, straight to the stage */
+  if (Date.now() - tsMs(st.enteredAt) > 90000) return;
+  c.vidOn = true;
+  const ov = document.createElement('div'); ov.className = 'vid-overlay'; ov.id = 'scrVid';
+  ov.innerHTML = `<p class="vid-title">${st.stage === 'final' ? '🏆 ההכרזה הגדולה!' : '🎬 אלקנה מסביר'}</p><video src="${src}" autoplay playsinline style="max-width:min(1000px,96vw);max-height:80vh"></video><div class="vid-bar"><button class="game-btn" type="button" id="scrVidSound" hidden>🔊 להפעלת הקול</button><button class="game-btn" type="button" id="scrVidSkip">⏭️ דילוג</button></div>`;
+  document.body.appendChild(ov);
+  const v = ov.querySelector('video');
+  const done = () => { if (!c.vidOn) return; c.vidOn = false; c.vidEndAt = Date.now(); ov.remove(); screenSpeak(c); renderScreen(); };
+  v.onended = done; v.onerror = done; ov.querySelector('#scrVidSkip').onclick = done;
+  const snd = ov.querySelector('#scrVidSound'); snd.onclick = () => { v.muted = false; snd.hidden = true; v.play().catch(() => { }); };
+  /* with sound if the computer allows it; otherwise muted + a button (a browser plays sound only after one click on the page) */
+  v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(done); });
+  setTimeout(done, 120000); /* never stuck */
+}
+/* Elkana on the projector: his lines one after the other, in big letters - each stays as long as he says it (with the voice on)
+   or as long as it takes to read it (voice off). In the finale they start after the first place is on the screen, like on the phones */
+function screenSpeak(c) {
+  if (c.speaking || screenCtx !== c) return;
+  const m = c.host.find(x => x.seq > c.played && x.moment !== 'finalWinners');
+  if (!m) return;
+  if (hostStale({ state: c.state }, m)) {
+    /* a line newer than the stage on the screen - the new stage is on its way (the lines can arrive a moment before it): wait for it */
+    if (c.state && tsMs(m.at) > tsMs(c.state.enteredAt) + 1000 && Date.now() - tsMs(m.at) < 20000) return;
+    c.played = m.seq; return screenSpeak(c);
+  }
+  if (c.vidOn) return; /* never over a video - it calls again when it ends */
+  if (c.state && c.state.stage === 'final') {
+    if (!c.finalAt) c.finalAt = Date.now();
+    /* after the winners' video: the drums + third, second, first place (~7 s); without a video ~14 s from the announcement */
+    /* (29.11.26) + the fireworks (~3 s) after the first place */
+    const wait = (c.vidEndAt && c.vidEndAt >= c.finalAt ? c.vidEndAt + 10000 : c.finalAt + 16000) - Date.now();
+    if (wait > 0) { clearTimeout(c.finWait); c.finWait = setTimeout(() => screenSpeak(c), wait); return; }
+  }
+  c.played = m.seq; c.speaking = true; c.speakNow = m; renderScreen();
+  const next = () => { if (!c.speaking) return; c.speaking = false; c.speakNow = null; screenSpeak(c); renderScreen(); };
+  const readMs = Math.max(4500, String(m.text || '').length * 85);
+  if (c.sound && m.audio) {
+    const a = hostAudio(); a.src = m.audio; a.onended = a.onerror = next;
+    a.play().catch(() => setTimeout(next, readMs));
+  } else setTimeout(next, readMs);
+}
+function renderScreen() {
+  const c = screenCtx, wrap = document.querySelector('.screen-wrap'); if (!c || !wrap) return;
+  const st = c.state;
+  if (!st) { wrap.innerHTML = '<h2>📺 מסך למקרן</h2><p>מחכים למשחק…</p>'; return; }
+  const gone = st.gone || {}, groups = c.allGroups.filter(g => !gone[g.id]);
+  /* only a line of the stage on the screen now (a line of the stage before is not left hanging) */
+  const shown = c.speakNow || c.host.filter(m => m.seq <= c.played && !hostStale({ state: st }, m)).slice(-1)[0];
+  const who = shown && shown.moment === 'finalGroup' && shown.gid ? (groups.find(g => g.id === shown.gid) || {}).name : '';
+  const pose = shown && HOST_POSES.includes(shown.pose) ? shown.pose : 'welcome';
+  const elk = shown ? `<div class="host-card scr-host"><img src="h-${pose}.jpg" alt="אלקנה החשמונאי" onerror="this.onerror=null;this.src='e-${pose}.jpg'"><div class="host-bubble"><b class="host-name">🕎 אלקנה</b>${who ? `<strong>קבוצת ${esc(who)}:</strong> ` : ''}<span class="host-text">${esc(shown.text || '')}</span></div></div>` : '';
+  const end = screenEndMs(st);
+  const head = `<div class="scr-head"><h2>${SCREEN_TITLES[st.stage] || '🎉 משחק המשפחה'}</h2><span class="scr-clock" id="scrClock">${end ? fmtClock(end - Date.now()) : ''}</span></div>`;
+  const sound = `<button class="game-btn scr-sound" type="button" onclick="window.screenSound()">${c.sound ? '🔇 להשתיק את אלקנה במקרן' : '🔊 קול של אלקנה גם מהמקרן'}</button>`;
+  let body = '';
+  if (st.stage === 'final') body = finaleHtml(c.results, null);
+  else if (st.stage === 'eyesDone' && c.results && c.results.stage1) body = scoreboard(c.results.stage1, '🏆 טבלת הניקוד — שלב 1');
+  else if (st.stage === 'assocDone' && c.results && c.results.stage2) body = scoreboard(c.results.stage2, '🏆 טבלת הניקוד — שלב 2');
+  else if (st.stage === 'whoDone' && c.results && c.results.stage3) body = scoreboard(c.results.stage3, '🏆 טבלת הניקוד — שלב 3');
+  else body = groupsStatusHtml({ state: st, allGroups: groups, uid: null, assignment: null })
+    || `<div class="info"><h3>👥 ${groups.length === 1 ? 'קבוצה אחת במשחק' : groups.length + ' קבוצות במשחק'}</h3><div class="group-list">${groups.map(g => `<div class="group-item"><span>${esc(g.name)}</span></div>`).join('')}</div></div>`;
+  if (st.stage === 'photos' && !groups.length) body = `<div class="info" style="text-align:center"><h3>מחכים שהקבוצות יצטרפו</h3><p style="font-size:24px">כל קבוצה פותחת בטלפון שלה את הקישור:<br><strong dir="ltr">${esc(SITE_URL)}#join=${esc(c.code)}</strong></p></div>`;
+  /* every part is re-drawn only when it changed - so the winners' animation never restarts when Elkana says a new line */
+  if (!wrap.querySelector('#scrBody')) wrap.innerHTML = '<div id="scrHead"></div><div id="scrElk"></div><div id="scrBody"></div><div id="scrFoot"></div>';
+  const put = (id, html) => { const el = document.getElementById(id); if (el.__h !== html) { el.innerHTML = html; el.__h = html; } };
+  /* a browser plays sound only after one click on the page - one big button, once */
+  const unlock = window.__hostUnlocked ? '' : '<button class="buy" type="button" style="width:100%;font-size:22px;margin:0 0 10px" onclick="setTimeout(window.screenRender,300)">🔊 לחצו כאן פעם אחת — כדי שהסרטונים של אלקנה יתנגנו במקרן עם קול</button>';
+  put('scrHead', unlock + head.replace(/(<span class="scr-clock" id="scrClock">)[^<]*/, '$1'));
+  put('scrElk', elk); put('scrBody', body);
+  put('scrFoot', `<div class="order-actions" style="justify-content:center;margin-top:16px">${sound}<button class="game-btn" type="button" onclick="leavePlay()">← יציאה</button></div>`);
+  const ck = document.getElementById('scrClock'); if (ck) ck.textContent = end ? fmtClock(end - Date.now()) : '';
+}
 if (location.hash.startsWith('#join=')) window.openJoin(location.hash.slice(6));
+window.screenRender = () => renderScreen();
+if (location.hash.startsWith('#screen=')) window.openScreen(location.hash.slice(8));
 if (location.hash === '#admin') window.renderAdmin();
 </script>
 <script>
