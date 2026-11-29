@@ -2480,8 +2480,15 @@ function certBtnHtml(rows, tops, myId, winAt, after /* (25.11.26) the "מה בא
   /* Ayelet 18.11.26 - first place wins a (joking) family vacation + a real 50% voucher: they send the photo on WhatsApp and get a personal one-time code */
   /* (18.11.26, Ayelet: "do not show the text of what he says - only while he says it") - Elkana says it in his voice (elkana-prize.mp3)
      a moment after the winners are revealed, the words appear one line at a time as he speaks, and the prize box opens only after he finishes */
-  const talk = myId && place === 0 ? `<div class="prize-talk" id="prizeTalk" style="animation-delay:${(winAt || 0) + 3}s" data-cue="prize" data-k="g"><img src="./how-elkana-cheer.webp" class="prize-elk" alt="" width="96" height="94"><div class="prize-bubble" id="prizeCap">🎁 כשאלקנה מסיים — יש לו משהו מיוחד בשבילכם!</div><button class="game-btn" id="prizePlay" type="button" onclick="window.prizePlay()" hidden>▶ לשמוע את אלקנה</button></div>` : '';
-  const prize = myId && place === 0 ? talk + `<div class="prize-box" id="prizeBox"${window.__prizeDone ? '' : ' hidden'}><p class="prize-h">🎁 הפרס שלכם!</p><p>🏖️ <strong>זכיתם בחופשה משפחתית!</strong> עכשיו רק תגידו לאבא שייקח אתכם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 50% הנחה למשחק הבא — בחנוכה או בכל משחק אחר, עלינו!</strong></p><div id="prizeCodeBox">${prizeCodeHtml(r.name)}</div></div>` : '';
+  /* Ayelet 29.11.26 ("the win comes only to the winners - 'הפרס שלכם'. I want everyone to see it - all the phones, all the groups see the
+     prize and what the winners see"): every group's phone gets Elkana's prize talk (the same voice, the same moment - after his last
+     line) and the prize box - for the other groups it says whose prize it is. The personal discount code stays ONLY on the winners'
+     phone (the server lets only them read it) */
+  const win = place === 0;
+  const winNames = rows.filter(x => tops.indexOf(x.total) === 0).map(w => 'קבוצת ' + esc(w.name)).join(' ו');
+  const talk = myId ? `<div class="prize-talk" id="prizeTalk" style="animation-delay:${(winAt || 0) + 3}s" data-cue="prize" data-k="g" data-win="${win ? 1 : 0}" data-who="${winNames}"><img src="./how-elkana-cheer.webp" class="prize-elk" alt="" width="96" height="94"><div class="prize-bubble" id="prizeCap">${win ? '🎁 כשאלקנה מסיים — יש לו משהו מיוחד בשבילכם!' : `🎁 כשאלקנה מסיים — הוא מכריז על הפרס של ${winNames}!`}</div><button class="game-btn" id="prizePlay" type="button" onclick="window.prizePlay()" hidden>▶ לשמוע את אלקנה</button></div>` : '';
+  const prize = myId && win ? talk + `<div class="prize-box" id="prizeBox"${window.__prizeDone ? '' : ' hidden'}><p class="prize-h">🎁 הפרס שלכם!</p><p>🏖️ <strong>זכיתם בחופשה משפחתית!</strong> עכשיו רק תגידו לאבא שייקח אתכם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 50% הנחה למשחק הבא — בחנוכה או בכל משחק אחר, עלינו!</strong></p><div id="prizeCodeBox">${prizeCodeHtml(r.name)}</div></div>`
+    : myId ? talk + `<div class="prize-box" id="prizeBox"${window.__prizeDone ? '' : ' hidden'}><p class="prize-h">🎁 הפרס של ${winNames}!</p><p>🏖️ <strong>חופשה משפחתית!</strong> רק צריך לשכנע את אבא שייקח אותם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 50% הנחה למשחק הבא!</strong></p><p><strong>כל הכבוד למנצחים! 👏</strong></p></div>` : '';
   if (myId && place === 0) setTimeout(() => window.loadPrizeCode(r.name), 0);
   return `${prize}${selfie}${after || ''}<div class="cert-box"><button class="${myId ? 'game-btn' : 'buy'}" type="button" onclick="window.shareCert(this)">🏅 ${place === 0 ? 'תעודת ניצחון' : 'תעודה'} לשיתוף בוואטסאפ</button>${myId ? '' : `<p class="smallnote">התעודה של הקבוצה המנצחת — אפשר לשלוח לה.</p>`}<div id="certOut"></div></div>`;
 }
@@ -2524,8 +2531,10 @@ window.prizePlay = function () {
   const showBox = () => { window.__prizeDone = true; const b = document.getElementById('prizeBox'); if (b) b.hidden = false; };
   const a = window.__prizeAudio || (window.__prizeAudio = new Audio('./elkana-prize.mp3?v=2'));
   try { hostAudio().pause(); } catch (e) { } /* never two of Elkana's voices together */
-  a.ontimeupdate = () => { const c = document.getElementById('prizeCap'); let t = ''; PRIZE_CAPS.forEach(([s, x]) => { if (a.currentTime >= s) t = x; }); if (c && t && c.textContent !== t) c.textContent = t; };
-  a.onended = () => { const c = document.getElementById('prizeCap'), b2 = document.getElementById('prizePlay'), t2 = document.getElementById('prizeTalk'); if (c) c.textContent = '🎁 הפרס שלכם — כאן למטה 👇'; if (b2) { b2.hidden = false; b2.textContent = '🔁 לשמוע שוב'; } if (t2) t2.classList.remove('talking'); showBox(); };
+  /* (29.11.26) on the other groups' phones Elkana talks to the winners - the first line says to whom */
+  const mineWin = talk.dataset.win !== '0', who = talk.dataset.who || 'המנצחים';
+  a.ontimeupdate = () => { const c = document.getElementById('prizeCap'); let t = ''; PRIZE_CAPS.forEach(([s, x], i) => { if (a.currentTime >= s) t = !mineWin && i === 0 ? `וואו! ${who} — זכיתם!!! 🎉` : x; }); if (c && t && c.textContent !== t) c.textContent = t; };
+  a.onended = () => { const c = document.getElementById('prizeCap'), b2 = document.getElementById('prizePlay'), t2 = document.getElementById('prizeTalk'); if (c) c.textContent = mineWin ? '🎁 הפרס שלכם — כאן למטה 👇' : '🎁 הפרס של המנצחים — כאן למטה 👇'; if (b2) { b2.hidden = false; b2.textContent = '🔁 לשמוע שוב'; } if (t2) t2.classList.remove('talking'); showBox(); };
   btn.hidden = true; talk.classList.add('talking');
   try { a.currentTime = 0; } catch (e) { }
   a.muted = false;
@@ -4311,6 +4320,99 @@ const SEE_PICS = [
   ] },
 ];
 const SEE_LIST = SEE_PICS.flatMap((p, pi) => p.qs.map(([q, a], qi) => ({ pi, qi, q, a })));
+/* Ayelet 29.11.26 ("don't change picture 1, but make floor 3 lit - people miss it. The filter already approved the picture, so it must stay
+   the same file with the same name - only draw over it"): the phone loads the same approved file (s2-entrance.jpg?v=2), draws it on a
+   canvas, lights the hallway wall around "קומה 3" and writes "קומה 3" again over it clearly, and shows that as a data URL - no new
+   file is downloaded. If drawing fails - the original picture as it is.
+   Also (the same test game: "picture 2 did not come - a white square, on a phone with no filter"). Ayelet: "it must NOT refresh and must
+   not move or break anything else - only if the picture did not come, try it ONE more time, and then a button people can press".
+   So: only the picture itself is loaded again - never the page, never the game, nothing is written to the server, no other screen part
+   changes. Every picture: one load + at most ONE automatic retry (also not again on every screen update), then the button
+   "🔄 התמונה לא נטענה" which loads only that picture again. Everything is inside try/catch - a problem here can never stop the game */
+/* (a minute later, with a picture of it: "just here - as if it has a light") = the "קומה 3" plate on the floors board near the mailboxes
+   (1068-1148 x 287-327 in the 1536 px picture): the plate glows as if lit from behind, the letters stay as they are */
+const SEE_LIGHT = { 0: { x0: 1068, y0: 287, x1: 1148, y1: 327, base: 1536 } };
+const seeReady = {}, seeBusy = {}, seeFailed = {};
+function seeSrc(pi) { return seeReady[pi] || SEE_PICS[pi].src; }
+function seeSwap(pi) {
+  try {
+    /* only the <img> of this picture (on the screen / in the big view) gets the ready picture - nothing else on the screen is touched */
+    document.querySelectorAll(`img[data-see-pi="${pi}"]`).forEach(el => {
+      const broken = el.complete && !el.naturalWidth; /* it failed before - the picture is here now, show it */
+      if (el.getAttribute('src') !== seeReady[pi]) el.src = seeReady[pi];
+      else if (broken) { el.removeAttribute('src'); el.src = seeReady[pi]; }
+    });
+    const rb = document.getElementById('seeReload'); if (rb && document.querySelector(`#seePic img[data-see-pi="${pi}"]`)) rb.hidden = true;
+  } catch (e) { console.warn(e); }
+}
+function seeShowReload(pi) {
+  try { const rb = document.getElementById('seeReload'); if (rb && document.querySelector(`#seePic img[data-see-pi="${pi}"]`)) rb.hidden = false; } catch (e) { }
+}
+function seeLight(im, L) {
+  const k = im.naturalWidth / L.base, cv = document.createElement('canvas');
+  cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+  const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+  const x0 = L.x0 * k, y0 = L.y0 * k, w = (L.x1 - L.x0) * k, h = (L.y1 - L.y0) * k, cx = x0 + w / 2, cy = y0 + h / 2;
+  /* 1. a soft warm halo around the plate (light coming out from behind it) */
+  g.save(); g.globalCompositeOperation = 'screen';
+  const halo = g.createRadialGradient(cx, cy, h * .4, cx, cy, w * .95);
+  halo.addColorStop(0, 'rgba(255,215,120,.75)'); halo.addColorStop(.5, 'rgba(255,190,90,.3)'); halo.addColorStop(1, 'rgba(255,180,80,0)');
+  g.fillStyle = halo; g.fillRect(cx - w, cy - w, 2 * w, 2 * w); g.restore();
+  /* 2. the plate itself back from the picture (so the letters are exactly the same), then lit: light parts glow warm-white,
+        the black letters stay black (overlay keeps the dark) */
+  g.drawImage(im, x0, y0, w, h, x0, y0, w, h);
+  g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+  g.globalCompositeOperation = 'overlay'; g.fillStyle = 'rgba(255,236,170,.95)'; g.fillRect(x0, y0, w, h);
+  g.globalCompositeOperation = 'soft-light';
+  const glow = g.createRadialGradient(cx, cy, 2, cx, cy, w * .6);
+  glow.addColorStop(0, 'rgba(255,255,240,1)'); glow.addColorStop(1, 'rgba(255,230,160,.5)');
+  g.fillStyle = glow; g.fillRect(x0, y0, w, h); g.restore();
+  /* 3. a thin bright rim, like the light leaking at the edges */
+  g.save(); g.shadowColor = 'rgba(255,210,110,1)'; g.shadowBlur = 14 * k; g.strokeStyle = 'rgba(255,225,150,.9)'; g.lineWidth = 2 * k;
+  g.strokeRect(x0 - 1 * k, y0 - 1 * k, w + 2 * k, h + 2 * k); g.restore();
+  return cv.toDataURL('image/jpeg', .9);
+}
+/* loads ONE picture in the background (an Image object - not the page): one load + at most one automatic retry after 2 s.
+   After that it gives up quietly (seeFailed) and only the button can try again. Called again on screen updates it does nothing */
+function seeLoadPic(pi) {
+  try {
+    const p = SEE_PICS[pi];
+    if (!p || seeReady[pi] || seeBusy[pi] || seeFailed[pi]) return;
+    seeBusy[pi] = true;
+    let tries = 0;
+    const go = () => {
+      try {
+        const im = new Image();
+        im.onload = () => {
+          let out = p.src;
+          if (SEE_LIGHT[pi]) { try { out = seeLight(im, SEE_LIGHT[pi]); } catch (e) { console.warn(e); out = p.src; } }
+          seeReady[pi] = out; seeBusy[pi] = false; seeSwap(pi);
+        };
+        im.onerror = () => {
+          if (++tries <= 1) { setTimeout(go, 2000); return; } /* one retry only */
+          seeBusy[pi] = false; seeFailed[pi] = true; seeShowReload(pi);
+        };
+        im.src = p.src;
+      } catch (e) { seeBusy[pi] = false; seeFailed[pi] = true; }
+    };
+    go();
+  } catch (e) { console.warn(e); }
+}
+function seePreload() { SEE_PICS.forEach((p, pi) => seeLoadPic(pi)); }
+/* the picture on the screen did not show: no automatic tries of its own (the background load above already does its one retry) -
+   only when that one also failed, the button appears */
+window.seeImgErr = function (el) {
+  try { const pi = Number(el.dataset.seePi); if (seeFailed[pi]) seeShowReload(pi); else seeLoadPic(pi); } catch (e) { }
+};
+/* the button: loads only this picture again (one more try, the same address) - nothing else moves */
+window.seeImgRetry = function () {
+  try {
+    const el = document.querySelector('#seePic img[data-see-pi]'); if (!el) return;
+    const pi = Number(el.dataset.seePi);
+    const rb = document.getElementById('seeReload'); if (rb) rb.hidden = true;
+    seeFailed[pi] = false; seeBusy[pi] = false; seeLoadPic(pi);
+  } catch (e) { console.warn(e); }
+};
 function seeEndMs(st) { return st && st.assocStartedAt ? st.assocStartedAt.toMillis() + (st.assocSeconds || SEE_SECS) * 1000 : 0; }
 /* (25.11.26) the clock of the picture the group is on: from when it reached it (c.see.picAt[pi]), never after the stage clock */
 function seePicEndMs(c) {
@@ -4446,7 +4548,16 @@ function openDreidel(c) {
 function closeDreidel(c) {
   const ov = document.getElementById('dreidelOv'); if (ov) ov.remove();
   dzWhirrStop();
-  if (c && c.see) { c.see.spun = true; seeSaveLocal(c); }
+  /* Ayelet 29.11.26 (test game 929656: "on picture 3 the stage ended for us and for another group before we answered, and the clock
+     showed there was time"): the picture's 3.5 minutes started when the group reached the picture - WITH the dreidel screen in front
+     of it (in the test ~1 minute of spinning), so they had only ~2.5 minutes. Now the bonus picture's clock starts when the dreidel
+     closes (once - the first time) */
+  if (c && c.see) {
+    const s = c.see, first = !s.spun;
+    s.spun = true;
+    try { if (first && s.pos < SEE_LIST.length && SEE_LIST[s.pos].pi === SEE_BONUS_PIC) { s.picAt = s.picAt || {}; s.picAt[SEE_BONUS_PIC] = Date.now(); } } catch (e) { }
+    seeSaveLocal(c);
+  }
 }
 const seeLocalKey = c => 'famSee_' + c.gameId + '_' + c.uid;
 function seeSaveLocal(c) { try { localStorage.setItem(seeLocalKey(c), JSON.stringify(c.see)); } catch (e) { } }
@@ -4468,7 +4579,7 @@ function renderGroupSee(main) {
   const c = groupCtx, st = c.state, a = c.assoc || {};
   if (st.stage === 'assocIntro') {
     c.seeBuilt = null;
-    SEE_PICS.forEach(p => { const im = new Image(); im.src = p.src; }); // טוענים מראש — כדי שהתמונה תופיע מיד כשהשלב מתחיל
+    seePreload(); // טוענים מראש — כדי שהתמונה תופיע מיד כשהשלב מתחיל
     videoGate(main, c, 's2', ['elkana-stage2.mp4'], 'e-instructions.jpg', 'אלקנה מסביר את שלב 2 🔊', stageHeadline(2) + LEARN_TITLE + nowBox('שלב 2 — מה ראיתם? 🔍', [
       '3 תמונות מלאות בפרטים — כל הקבוצות מקבלות את אותן תמונות.',
       'התמונה נשארת למעלה. 👆 לחיצה עליה מגדילה אותה — ככה רואים כל פרט קטן.',
@@ -4483,6 +4594,7 @@ function renderGroupSee(main) {
   // השלב פעיל: בונים את המסך פעם אחת (כדי שהתמונה לא תהבהב), ואז רק מחליפים את השאלה
   const key = st.assocStartedAt ? st.assocStartedAt.toMillis() : null;
   if (!key) { main.innerHTML = '<p>מתחילים…</p>'; return; }
+  seePreload();
   seeLoad(c, key);
   if (c.seeBuilt === key && document.getElementById('seeQ')) return;
   c.seeBuilt = key; c.seeOver = false;
@@ -4498,7 +4610,7 @@ function renderSeeStep(scroll) {
     picBox.innerHTML = ''; picBox.dataset.pi = '';
     /* (27.11.26 test) after the last question the clock counts to the end of the whole stage - say so (it said "per picture") */
     const of = document.querySelector('#grpMain .timer-bar .timer-of'); if (of) of.textContent = 'עד סוף שלב 2 (אם לא כל הקבוצות מסיימות קודם)';
-    box.innerHTML = '<div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>✅ סיימתם את כל השאלות!</strong></p><p style="margin:6px 0 0">מחכים לשאר הקבוצות (או לסוף השעון) — ואז רואים מי ראה הכי טוב 🏆</p></div>';
+    box.innerHTML = `<div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>${s.timeUp ? '⏰ נגמר הזמן לתמונה האחרונה — סיימתם את שלב 2!' : '✅ סיימתם את כל השאלות!'}</strong></p><p style="margin:6px 0 0">מחכים לשאר הקבוצות (או לסוף השעון) — ואז רואים מי ראה הכי טוב 🏆</p></div>`;
     if (s.pos >= SEE_LIST.length && !c.group.seeDone && !c.seeDoneSent) { c.seeDoneSent = true; updateGroupDoc(c, { seeDone: true, seeDoneAt: serverTimestamp() }).catch(e => { console.warn(e); c.seeDoneSent = false; }); }
     return;
   }
@@ -4511,7 +4623,8 @@ function renderSeeStep(scroll) {
     if (it.pi === SEE_BONUS_PIC && !s.spun) openDreidel(c);
     picBox.innerHTML = `<p class="see-pic-title"><strong>🖼️ תמונה ${it.pi + 1} מתוך ${SEE_PICS.length}</strong></p>
       ${it.pi === SEE_BONUS_PIC ? `<p class="dreidel-badge">🎁 בונוס סביבון: <strong>${DREIDEL[dr]}׳ — ${DREIDEL_TEXT[dr]}</strong> (ב־4 השאלות הראשונות)</p>` : ''}
-      <button type="button" class="see-pic" onclick="window.seeZoom()" aria-label="הגדלת התמונה"><img src="${pic.src}" alt="${esc(pic.alt)}"></button>
+      <button type="button" class="see-pic" onclick="window.seeZoom()" aria-label="הגדלת התמונה"><img src="${seeSrc(it.pi)}" alt="${esc(pic.alt)}" data-see-pi="${it.pi}" onerror="window.seeImgErr(this)"></button>
+      <p class="smallnote see-reload" id="seeReload" hidden><button type="button" class="buy" onclick="window.seeImgRetry()">🔄 התמונה לא נטענה — לחצו לטעינה מחדש</button></p>
       <p class="smallnote see-zoom-hint">👆 לחצו על התמונה כדי להגדיל</p>`;
     if (scroll !== false && s.pos) scrollTop();
   }
@@ -4560,9 +4673,12 @@ function seeTick(st) {
   const s = c && c.see;
   if (c && s && !c.seeOver && left <= 0 && s.pos < SEE_LIST.length && document.getElementById('seeQ') && !document.getElementById('dreidelOv')) {
     const pi = SEE_LIST[s.pos].pi; let n = s.pos; while (n < SEE_LIST.length && SEE_LIST[n].pi === pi) n++;
+    /* (29.11.26) the last picture's time ended - say so (before it showed "סיימתם את כל השאלות" as if they had answered everything) */
+    if (n >= SEE_LIST.length) s.timeUp = true;
     s.pos = n; c.seeSave = null; seeSaveLocal(c); seeZoomClose();
     if (n < SEE_LIST.length) groupProgress(c, 'seeN', n);
     if (n < SEE_LIST.length) flashCard(['⏰', 'הזמן לתמונה נגמר!', `ממשיכים לתמונה ${SEE_LIST[n].pi + 1} מתוך ${SEE_PICS.length}`], 'pink');
+    else flashCard(['⏰', 'הזמן לתמונה נגמר!', 'סיימתם את שלב 2'], 'pink');
     renderSeeStep();
   }
 }
@@ -4573,7 +4689,7 @@ window.seeZoom = function () {
   seeZoomClose();
   const ov = document.createElement('div'); ov.id = 'seeZoom'; ov.className = 'see-zoom'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'התמונה בגדול');
   ov.dir = 'ltr'; // simple scroll numbers for keeping the center when zooming (the buttons bar stays right-to-left)
-  ov.innerHTML = `<div class="see-zoom-bar" dir="rtl"><button type="button" onclick="window.seeZoomBy(1)" aria-label="הגדלה">➕</button><button type="button" onclick="window.seeZoomBy(-1)" aria-label="הקטנה">➖</button><button type="button" onclick="window.seeZoomClose()">✕ סגירה — חזרה לשאלה</button></div><img src="${pic.src}" alt="${esc(pic.alt)}" ondblclick="window.seeZoomBy(0)">`;
+  ov.innerHTML = `<div class="see-zoom-bar" dir="rtl"><button type="button" onclick="window.seeZoomBy(1)" aria-label="הגדלה">➕</button><button type="button" onclick="window.seeZoomBy(-1)" aria-label="הקטנה">➖</button><button type="button" onclick="window.seeZoomClose()">✕ סגירה — חזרה לשאלה</button></div><img src="${seeSrc(SEE_LIST[s.pos].pi)}" alt="${esc(pic.alt)}" data-see-pi="${SEE_LIST[s.pos].pi}" ondblclick="window.seeZoomBy(0)">`;
   ov.style.setProperty('--z', '1');
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   ov.querySelector('.see-zoom-bar button:last-child').focus();
@@ -4721,12 +4837,13 @@ function whoBuildPlan(m) {
   const lastPos = Object.fromEntries(m.groups.map(gr => [gr.id, {}]));
   WHO_SAID_QUESTIONS.forEach((_, q) => {
     const all = recs.filter(r => r.q === q), pos = questions.length;
-    const candsOf = gr => all.filter(r => r.gid !== gr.id && lastPos[gr.id][r.pid] !== pos - 1);
+    /* (29.11.26, like the server) 3 per question even in a small game; someone from the question just before only if nobody else */
+    const candsOf = gr => all.filter(r => r.gid !== gr.id);
     const n = m.groups.length ? Math.min(3, ...m.groups.map(gr => candsOf(gr).length)) : 0; /* (28.11.26) 3 per question, like the server */
     if (n < 1) return;
     shuffle(m.groups.slice()).forEach(gr => {
-      const isNew = r => lastPos[gr.id][r.pid] === undefined;
-      const sel = shuffle(candsOf(gr)).sort((a, b) => (isNew(b) - isNew(a)) || ((used[a.pid] || 0) - (used[b.pid] || 0))).slice(0, n);
+      const isNew = r => lastPos[gr.id][r.pid] === undefined, notJust = r => lastPos[gr.id][r.pid] !== pos - 1;
+      const sel = shuffle(candsOf(gr)).sort((a, b) => (isNew(b) - isNew(a)) || (notJust(b) - notJust(a)) || ((used[a.pid] || 0) - (used[b.pid] || 0))).slice(0, n);
       sel.forEach(r => { used[r.pid] = (used[r.pid] || 0) + 1; lastPos[gr.id][r.pid] = pos; key[r.rid] = r.name; });
       sets[gr.id].push(...sel.map(r => ({ rid: r.rid, q, pitch: pitchOf(r.rid) })));
     });
