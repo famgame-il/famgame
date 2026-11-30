@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טיפים לחתן — משחק לשבע ברכות</title>
+<meta name="description" content="משחק מצחיק לשבע ברכות: עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה. כל אחד בטלפון שלו, החתן מנחה על המקרן — צחוק לכל המשפחה.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#1f2a4a;--navy2:#2c3b66;--gold:#c9a54c;--gold2:#e8d29a;--cream:#fdf8ee;--ink:#2a2a35;--muted:#6b6b7b;--wa:#25d366}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:'Rubik',Arial,sans-serif;color:var(--ink);background:var(--cream);line-height:1.6}
+  img{display:block;max-width:100%}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  .btn{display:inline-block;font:inherit;font-weight:800;font-size:20px;padding:15px 34px;border-radius:40px;text-decoration:none;border:0;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn.gold{background:linear-gradient(180deg,#ecd08a,var(--gold));color:var(--navy);box-shadow:0 8px 22px rgba(201,165,76,.45)}
+  .btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)}
+  .btn.wa{background:var(--wa);color:#fff;box-shadow:0 8px 20px rgba(37,211,102,.35)}
+  h2{font-size:36px;color:var(--navy);margin:0 0 10px;text-align:center}
+  .lead{font-size:19px;color:var(--muted);text-align:center;margin:0 auto 40px;max-width:680px}
+  section{padding:80px 0}
+  .dark{background:radial-gradient(circle at 50% 0%,#3a4f8a 0%,var(--navy) 60%,#141c33 100%);color:#fff}
+  .dark h2{color:#fff}.dark .lead{color:#c8d0e6}
+  .goldbg{background:linear-gradient(160deg,#f6e7bf 0%,#ecd497 55%,#e2c374 100%)}
+  .goldbg .lead{color:#5a4a22}
+
+  /* ---- פתיחה ---- */
+  .hero{background:radial-gradient(circle at 70% 0%,#3a4f8a 0%,var(--navy) 55%,#141c33 100%);color:#fff;padding:60px 0 80px;position:relative;overflow:hidden}
+  .hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 80%,rgba(201,165,76,.18),transparent 45%)}
+  .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;position:relative}
+  .tag{display:inline-block;background:rgba(232,210,154,.15);border:1px solid rgba(232,210,154,.5);color:var(--gold2);border-radius:30px;padding:5px 16px;font-size:15px;margin-bottom:16px}
+  .hero h1{font-size:62px;line-height:1.05;margin:0 0 14px;font-weight:800}
+  .hero h1 span{color:var(--gold2)}
+  .hero p{font-size:21px;color:#dfe4f2;margin:0 0 28px;max-width:540px}
+  .hero .ctas{display:flex;gap:14px;flex-wrap:wrap}
+  .facts{display:flex;gap:22px;margin-top:30px;flex-wrap:wrap;color:#c8d0e6;font-size:16px}
+  .facts b{color:#fff;font-size:22px;display:block}
+  .vidbox{position:relative;border-radius:28px;overflow:hidden;border:5px solid var(--gold);box-shadow:0 25px 60px rgba(0,0,0,.5);background:#000;aspect-ratio:1/1}
+  .vidbox video{width:100%;height:100%;object-fit:cover;display:block}
+  .vidbox .play{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;padding-top:16px;background:transparent;border:0;cursor:pointer;color:#fff;font:inherit}
+  .vidbox .play span{background:var(--gold);color:var(--navy);border-radius:40px;padding:12px 26px;font-weight:800;font-size:19px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .vidcap{text-align:center;color:var(--gold2);font-size:15px;margin-top:10px}
+
+  /* ---- הרעיון ---- */
+  .sides{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .side{border-radius:26px;padding:28px;text-align:center;background:var(--navy);color:#fff;box-shadow:0 14px 30px rgba(31,42,74,.3);border:3px solid rgba(255,255,255,.35)}
+  .side .who{font-size:28px;font-weight:800;color:var(--gold2)}
+  .side .arrow{font-size:20px;color:#fff;font-weight:700;margin:4px 0 16px}
+  .side .q{background:var(--cream);color:var(--ink);border-radius:16px;padding:14px 16px;font-size:18px;margin-bottom:12px}
+  .side .note{color:#c8d0e6;font-size:16px}
+
+  /* ---- גלגלת ---- */
+  .reel{overflow:hidden;position:relative;direction:ltr;padding:20px 0;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+  .strip{display:flex;gap:18px;width:max-content;animation:roll 28s linear infinite}
+  .strip img{width:150px;height:150px;border-radius:22px;border:4px solid var(--gold);object-fit:cover;background:#f8f5f0;flex:none}
+  @keyframes roll{to{transform:translateX(-50%)}}
+  .phones{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;margin-top:40px}
+  .phone{width:270px;background:#0c0f1c;border-radius:36px;padding:12px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+  .screen{background:var(--cream);border-radius:26px;padding:16px 14px;color:var(--ink);min-height:430px;direction:rtl}
+  .screen .hostrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .screen .hostrow img{width:52px;height:52px;border-radius:14px;object-fit:cover;object-position:50% 12%;border:2px solid var(--gold)}
+  .screen .bub{background:#fff;border:2px solid var(--navy);border-radius:14px;padding:6px 10px;font-size:13.5px;line-height:1.35}
+  .screen .nm{color:var(--gold);font-weight:800;text-align:center;font-size:16px}
+  .screen .qq{color:var(--navy);font-weight:700;text-align:center;font-size:15px;margin:4px 0 10px}
+  .screen .bigst{width:130px;height:130px;margin:6px auto 10px;border-radius:18px;border:4px solid var(--gold);object-fit:cover;box-shadow:0 8px 18px rgba(201,165,76,.5)}
+  .screen .ta{background:#fff;border:2px solid #d9cfb5;border-radius:12px;padding:10px;font-size:14px;min-height:60px}
+  .screen .sb{background:linear-gradient(180deg,#e2c271,var(--gold));color:var(--navy);text-align:center;font-weight:800;border-radius:12px;padding:10px;margin-top:10px}
+  .screen .ans{background:#fff;border:2px solid #eee3c8;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;gap:8px;align-items:center;font-size:13.5px}
+  .screen .ans img{width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none}
+  .screen .stars{display:flex;gap:4px;margin:-2px 0 10px}
+  .screen .stars span{flex:1;text-align:center;font-size:11.5px;border:2px solid #e5dcc4;border-radius:8px;padding:3px 0;background:#fffdf6}
+  .screen .stars span.on{background:var(--gold);border-color:var(--gold);font-weight:800}
+  .screen .place{background:linear-gradient(180deg,#fff3c9,#f1d98d);border:3px solid var(--gold);border-radius:14px;text-align:center;padding:10px;font-weight:800;color:var(--navy);margin-top:8px}
+  .phcap{text-align:center;color:var(--gold2);margin-top:12px;font-weight:700}
+
+  /* ---- מה צריך / למה ---- */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:var(--cream);border-radius:22px;padding:26px;border:3px solid #fff;box-shadow:0 10px 24px rgba(120,90,20,.18)}
+  .card .ic{font-size:38px}
+  .card h3{margin:6px 0;color:var(--navy);font-size:21px}
+  .card p{margin:0;color:var(--muted)}
+  .why{background:#fff}
+  .why ul{list-style:none;padding:0;margin:0 auto;max-width:760px;display:grid;gap:14px}
+  .why li{background:var(--cream);border-radius:16px;padding:16px 20px;font-size:18px;border-right:6px solid var(--gold)}
+
+  /* ---- שאלות ---- */
+  .faq{max-width:800px;margin:0 auto}
+  details{background:#fff;border-radius:16px;border:2px solid #eee3c8;padding:16px 20px;margin-bottom:12px}
+  summary{font-weight:700;color:var(--navy);font-size:18px;cursor:pointer}
+  details p{margin:10px 0 0;color:var(--muted)}
+
+  /* ---- רכישה ---- */
+  .buy .wrap{max-width:860px}
+  .me{display:flex;gap:22px;align-items:center;background:rgba(255,255,255,.07);border:2px solid rgba(232,210,154,.4);border-radius:24px;padding:22px;margin-bottom:26px}
+  .me img{width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:50% 12%;border:4px solid var(--gold);flex:none}
+  .me p{margin:0 0 12px;color:#dfe4f2;font-size:17.5px}
+  .price{background:linear-gradient(180deg,#fff3c9,#f1d98d);color:var(--navy);border-radius:24px;padding:22px;text-align:center;border:3px solid var(--gold);margin-bottom:26px}
+  .price .n{font-size:58px;font-weight:800;line-height:1}
+  .price .s{font-size:18px;margin-top:6px}
+  .form{background:var(--cream);color:var(--ink);border-radius:24px;padding:26px}
+  .form h3{margin:0 0 14px;color:var(--navy);font-size:24px;text-align:center}
+  .form label{display:block;font-weight:700;color:var(--navy);margin:14px 0 6px}
+  .form input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid #d9cfb5;background:#fff}
+  .form input:focus{outline:none;border-color:var(--gold)}
+  .crow{display:flex;gap:10px}
+  .crow input{flex:1}
+  .crow button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:0 18px;background:var(--navy);color:#fff;cursor:pointer}
+  .cmsg{font-size:15px;margin-top:6px;min-height:20px;color:#2e8b57}
+  .err{color:#c0392b;font-size:15px;min-height:20px;margin-top:10px;text-align:center}
+  .safe{font-size:15px;color:var(--muted);text-align:center;margin-top:12px}
+  .contact{text-align:center;color:#c8d0e6;margin-top:22px;font-size:16px}
+  .contact a{color:var(--gold2)}
+  footer{background:#141c33;color:#8d95ad;text-align:center;padding:24px;font-size:14px}
+
+  @media (max-width:900px){
+    .hero .wrap{grid-template-columns:1fr}
+    .hero h1{font-size:44px}
+    .grid3,.sides{grid-template-columns:1fr}
+    section{padding:56px 0}
+    h2{font-size:28px}
+    .me{flex-direction:column;text-align:center}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== פתיחה ===================== -->
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="tag">🎉 משחק לשבע ברכות</span>
+      <h1>טיפים <span>לחתן</span></h1>
+      <p>החתן חדש בתחום, והוא צריך טיפים מכם!<br>
+         <b>עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה.</b> כל אחד משחק מהטלפון שלו, והחתן מנחה מהמקרן. צחוק מובטח לכל המשפחה.</p>
+      <div class="ctas">
+        <a class="btn gold" href="#buy">יאללה, מתחילים! 🎊</a>
+        <a class="btn ghost" href="#idea">מה זה המשחק?</a>
+      </div>
+      <div class="facts">
+        <div><b>📱 בטלפון</b>כל אחד משלו</div>
+        <div><b>⏱️ כ־40 דקות</b>של צחוק</div>
+        <div><b>✨ בלי הכנה</b>נכנסים ומשחקים</div>
+      </div>
+    </div>
+    <div>
+      <div class="vidbox">
+        <video id="v" src="sheva-groom-intro.mp4" poster="sheva-groom-welcome.jpg" playsinline muted loop autoplay></video>
+        <button class="play" id="pl"><span>🔊 לשמוע את החתן</span></button>
+      </div>
+      <div class="vidcap">החתן מברך את כולם ומסביר את המשחק</div>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== הרעיון ===================== -->
+<section class="goldbg" id="idea">
+  <div class="wrap">
+    <h2>הרעיון: מחליפים תפקידים 🔄</h2>
+    <p class="lead">כל צד מקבל שאלות מהחיים של הצד השני, וצריך לענות כמו שהוא היה עונה. אחר כך הצד השני שופט.</p>
+    <div class="sides">
+      <div class="side">
+        <div class="who">עזרת נשים 🤵</div>
+        <div class="arrow">עונות בתפקיד החתן</div>
+        <div class="q">היא שואלת: "שמת לב שמשהו השתנה בי היום?", ואין לך מושג מה. מה עונים?</div>
+        <div class="note">ומקבלות אימוג'ים של החתן</div>
+      </div>
+      <div class="side">
+        <div class="who">עזרת גברים 💐</div>
+        <div class="arrow">עונים בתפקיד הכלה</div>
+        <div class="q">"אל תעשי כלום, אני אשטוף כלים!", ואחרי שעה הכול בדיוק אותו דבר. מה עונים?</div>
+        <div class="note">ומקבלים אימוג'ים של הכלה</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== הגלגלת + טלפונים ===================== -->
+<section class="dark">
+  <div class="wrap">
+    <h2>האימוג'ים רצים... ונעצרים! 🎰</h2>
+    <p class="lead">בכל שאלה מסתובבת גלגלת עם טיק־טיק־טיק. על האימוג'י שנעצר עונים, וככה כל תשובה יוצאת מצחיקה יותר.</p>
+  </div>
+  <div class="reel"><div class="strip" id="strip"></div></div>
+  <div class="wrap">
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="hostrow"><img src="sheva-groom-point.jpg" alt=""><div class="bub">שירה, תורך! תני לי טיפ שאפשר לנסות כבר הערב 😉</div></div>
+          <div class="nm">שירה, מה הטיפ שלך על:</div>
+          <div class="qq">כשהיא פותחת את הארון ואומרת "אין לי מה ללבוש"</div>
+          <img class="bigst" src="sheva-g-noidea.jpg" alt="">
+          <div class="ta">"נו באמת, אז בואי נלך לקנות משהו חדש... אחרי בין הזמנים" 😅</div>
+          <div class="sb">שליחה ✔</div>
+        </div></div>
+        <div class="phcap">✍️ עונים לפי האימוג'י</div>
+      </div>
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="hostrow"><img src="sheva-groom-think.jpg" alt=""><div class="bub">תדרגי ביושר. חתן חדש סומך עלייך!</div></div>
+          <div class="qq">⭐ כמה כוכבים מגיע לכל תשובה?</div>
+          <div class="ans"><img src="sheva-g-shoos.jpg" alt="">"את נראית מדהים, אבל הבגד הזה... שוס!"</div>
+          <div class="stars"><span class="on">5⭐</span><span>4⭐</span><span>3⭐</span><span>2⭐</span><span>1⭐</span></div>
+          <div class="ans"><img src="sheva-g-oyvey.jpg" alt="">"אוי וויי, שוב? הארון מלא!"</div>
+          <div class="stars"><span>5⭐</span><span>4⭐</span><span>3⭐</span><span class="on">2⭐</span><span>1⭐</span></div>
+          <div class="ans"><img src="sheva-g-idea.jpg" alt="">"יש לי רעיון: קחי מהארון שלי!"</div>
+          <div class="stars"><span>5⭐</span><span class="on">4⭐</span><span>3⭐</span><span>2⭐</span><span>1⭐</span></div>
+        </div></div>
+        <div class="phcap">⭐ שופטים בלי שמות</div>
+      </div>
+      <div>
+        <div class="phone"><div class="screen" style="text-align:center">
+          <div class="hostrow"><img src="sheva-groom-trophy.jpg" alt=""><div class="bub">🥁 רגע של מתח... אפילו מתחת לחופה לא הייתי כל כך לחוץ!</div></div>
+          <img src="sheva-groom-yay.jpg" alt="" style="width:150px;height:150px;object-fit:cover;object-position:50% 12%;border-radius:20px;border:4px solid var(--gold);margin:10px auto">
+          <div class="place">🏆 נותנת הטיפים של הערב:<br>שירה · 4.6⭐</div>
+          <div class="place" style="background:#fff;font-weight:700">🥈 מוישי · 4.3⭐</div>
+        </div></div>
+        <div class="phcap">🏆 תוצאות על המקרן ובכל טלפון</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== מה צריך ===================== -->
+<section class="goldbg">
+  <div class="wrap">
+    <h2>מה צריך כדי לשחק?</h2>
+    <p class="lead">כמעט כלום. כל מה שצריך כבר נמצא באולם או בבית.</p>
+    <div class="grid3">
+      <div class="card"><div class="ic">📽️</div><h3>מקרן או מסך גדול</h3><p>מחשב שמחובר למקרן הוא מנהל המשחק. עליו רואים את החתן, את השאלות ואת התוצאות.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>טלפון לכל משתתף</h3><p>נכנסים בלחיצה, בלי להתקין שום אפליקציה. כל אחד עונה מהמקום שלו.</p></div>
+      <div class="card"><div class="ic">👥</div><h3>משתתפים לשני הצדדים</h3><p>עזרת נשים בצד של החתן, ועזרת גברים בצד של הכלה. כמה שיותר משתתפים, יותר צחוק!</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== למה ===================== -->
+<section class="why">
+  <div class="wrap">
+    <h2>למה כולם אוהבים את זה? 💛</h2>
+    <p class="lead">&nbsp;</p>
+    <ul>
+      <li>😂 <b>צחוק אמיתי</b>: לראות איך עזרת גברים עונה כמו כלה... שווה כל רגע.</li>
+      <li>🕍 <b>מתאים לציבור החרדי</b>: עזרת גברים ועזרת נשים, תוכן צנוע, וקצת יידיש ("אוי וויי", "געוואלד", "שוס").</li>
+      <li>🤝 <b>כולם משתתפים</b>: מהסבתא ועד הבחור הישיבה, כולם עונים ביחד, ואף אחד לא מחכה לתור שלו.</li>
+      <li>🎁 <b>טיפים אמיתיים לזוג</b>: "הטיפ של הערב" נשאר לחתן ולכלה למזכרת.</li>
+      <li>✨ <b>בלי הכנה ובלי מנחה</b>: החתן המצויר מנחה הכול. לוחצים "מתחילים", והמשחק זז לבד.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== שאלות נפוצות ===================== -->
+<section>
+  <div class="wrap">
+    <h2>שאלות נפוצות</h2>
+    <p class="lead">&nbsp;</p>
+    <div class="faq">
+      <details><summary>כמה משתתפים יכולים לשחק?</summary><p>מכמה בני משפחה ועד שולחן מלא. צריך לפחות משתתף אחד מעזרת גברים ומשתתפת אחת מעזרת נשים.</p></details>
+      <details><summary>מה אם מישהו מגיע באיחור?</summary><p>אחרי שלוחצים "כולם פה? מתחילים!" יש עוד 10 שניות, ועד אז אפשר להיכנס.</p></details>
+      <details><summary>מה אם אין מקרן?</summary><p>אפשר גם מחשב נייד או טאבלט שמניחים באמצע השולחן. העיקר שכולם יראו אותו.</p></details>
+      <details><summary>האם צריך להוריד אפליקציה?</summary><p>לא. נכנסים מהדפדפן בטלפון, כותבים שם, ומשחקים.</p></details>
+      <details><summary>מי רואה מה כתבתי?</summary><p>התשובות מוצגות בלי שמות. רק בסוף מגלים מי נתן את הטיפים הכי טובים.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== רכישה ===================== -->
+<section class="dark buy" id="buy">
+  <div class="wrap">
+    <h2>החתן מחכה לטיפים שלכם! 🎉</h2>
+    <p class="lead">הופכים את שבע הברכות לערב שכולם יזכרו.</p>
+
+    <div class="me">
+      <img src="sheva-groom-cheer.jpg" alt="החתן">
+      <div>
+        <p><b style="color:#fff">היי, אני איילת ❤️</b><br>
+        אחרי שהמשחק המשפחתי שלי לחנוכה הצליח כל כך, בניתי בעזרת AI גם משחק מיוחד לשבע ברכות: מצחיק, צנוע, ובלי שום הכנה מראש.
+        רוצים פרטים, או שנוח לכם לדבר לפני שמזמינים? כתבו לי בוואטסאפ 😊</p>
+        <a class="btn wa" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%20%D7%90%D7%99%D7%99%D7%9C%D7%AA%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A9%D7%9E%D7%95%D7%A2%20%D7%A2%D7%9C%20%D7%94%D7%9E%D7%A9%D7%97%D7%A7%20%D7%9C%D7%A9%D7%91%D7%A2%20%D7%91%D7%A8%D7%9B%D7%95%D7%AA" target="_blank" rel="noopener">💬 לכתוב לאיילת בוואטסאפ</a>
+      </div>
+    </div>
+
+    <div class="price">
+      <div class="n">200 ₪</div>
+      <div class="s">למשחק אחד לערב שבע ברכות · כולל החתן המנחה, כל השאלות והאימוג'ים</div>
+    </div>
+
+    <div class="form">
+      <h3>🛒 הזמנת המשחק</h3>
+      <label for="d">תאריך השבע ברכות</label>
+      <input id="d" type="date">
+      <label for="nm">שם המזמין/ה</label>
+      <input id="nm" type="text" autocomplete="name">
+      <label for="ph">טלפון נייד</label>
+      <input id="ph" type="tel" autocomplete="tel" dir="ltr" placeholder="05X-XXXXXXX">
+      <label for="em">אימייל לקבלת פרטי הכניסה</label>
+      <input id="em" type="email" autocomplete="email" dir="ltr">
+      <label for="cp">קוד קופון (אם יש)</label>
+      <div class="crow"><input id="cp" type="text" maxlength="30" autocomplete="off" placeholder="קוד הנחה"><button type="button" id="cpb">הפעלת הקופון</button></div>
+      <div class="cmsg" id="cmsg"></div>
+      <div class="err" id="err"></div>
+      <div style="text-align:center;margin-top:8px"><button class="btn gold" id="send" type="button">שליחת ההזמנה בוואטסאפ 💬</button></div>
+      <div class="safe">🤝 אחרי שליחת ההזמנה איילת חוזרת אליכם עם פרטי התשלום (ביט), ואחרי התשלום פרטי הכניסה מגיעים אליכם.</div>
+    </div>
+    <div class="contact">לכל שאלה או בירור: 📞 <a href="tel:0548920993">054-8920993</a> · ✉️ <a href="mailto:allclick2027@gmail.com">allclick2027@gmail.com</a></div>
+  </div>
+</section>
+<footer>טיפים לחתן · משחק לשבע ברכות</footer>
+
+<script>
+// הגלגלת: אימוג'ים של החתן רצים בלי סוף
+const ST = ['g-shoos','g-oyvey','g-idea','g-love','g-noidea','g-shock','g-oyoyoy','g-think','g-dance','g-crymoved','g-recheck','g-eatfirst','g-lost','g-mayihye','g-nowords','g-afraid'];
+document.getElementById('strip').innerHTML = ST.concat(ST).map(s => `<img src="sheva-${s}.jpg" alt="">`).join('');
+// הסרטון מתנגן בלי קול; בלחיצה — מההתחלה עם קול
+const v = document.getElementById('v'), pl = document.getElementById('pl');
+pl.onclick = () => { v.muted = false; v.loop = false; v.currentTime = 0; v.play(); pl.style.display = 'none'; };
+v.onended = () => { v.muted = true; v.loop = true; v.play(); pl.style.display = ''; };
+
+/* הזמנה: אין עדיין שרת למשחק הזה, אז ההזמנה נשלחת כהודעת וואטסאפ מוכנה לאיילת.
+   הקופון נבדק אצל איילת (במשחק המשפחה הבדיקה נעשית בשרת). */
+const $ = id => document.getElementById(id);
+$('cpb').onclick = () => {
+  const c = $('cp').value.trim();
+  $('cmsg').textContent = c ? `✔ הקופון ${c} יצורף להזמנה, וההנחה תעודכן כשאיילת תאשר אותה.` : 'כתבו קוד קופון ואז לחצו "הפעלת הקופון"';
+};
+$('send').onclick = () => {
+  const d = $('d').value, nm = $('nm').value.trim(), ph = $('ph').value.trim(), em = $('em').value.trim(), cp = $('cp').value.trim();
+  if (!d || !nm || !ph || !em) { $('err').textContent = 'צריך למלא תאריך, שם, טלפון ואימייל'; return; }
+  if (!/^\S+@\S+\.\S+$/.test(em)) { $('err').textContent = 'האימייל לא נראה תקין'; return; }
+  $('err').textContent = '';
+  const [y, m, dd] = d.split('-');
+  const msg = `היי איילת, אני רוצה להזמין את המשחק לשבע ברכות 🎉\nתאריך: ${dd}/${m}/${y}\nשם: ${nm}\nטלפון: ${ph}\nאימייל: ${em}` + (cp ? `\nקוד קופון: ${cp}` : '') + `\nמחיר: 200 ₪`;
+  window.open('https://wa.me/972548920993?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+};
+</script>
+</body>
+</html>
