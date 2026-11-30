@@ -296,10 +296,10 @@
     <div class="me">
       <img src="sheva-groom-cheer.jpg" alt="החתן">
       <div>
-        <p><b style="color:#fff">היי, אני איילת ❤️</b><br>
-        אחרי כמה משחקים מוצלחים שאנשים מאוד נהנו מהם, הרבה ביקשו ממני משהו מיוחד גם לשבע ברכות. אז בניתי בעזרת AI משחק לשבע ברכות: מצחיק, צנוע, ובלי שום הכנה מראש.
-        רוצים פרטים, או שנוח לכם לדבר לפני שמזמינים? כתבו לי בוואטסאפ 😊</p>
-        <a class="btn wa" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%20%D7%90%D7%99%D7%99%D7%9C%D7%AA%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A9%D7%9E%D7%95%D7%A2%20%D7%A2%D7%9C%20%D7%94%D7%9E%D7%A9%D7%97%D7%A7%20%D7%9C%D7%A9%D7%91%D7%A2%20%D7%91%D7%A8%D7%9B%D7%95%D7%AA" target="_blank" rel="noopener">💬 לכתוב לאיילת בוואטסאפ</a>
+        <p><b style="color:#fff">שלום מהכל בקליק ❤️</b><br>
+        אחרי כמה משחקים מוצלחים שאנשים מאוד נהנו מהם, הרבה ביקשו מאיתנו משהו מיוחד גם לשבע ברכות. אז בנינו בעזרת AI משחק לשבע ברכות: מצחיק, צנוע, ובלי שום הכנה מראש.
+        רוצים פרטים, או שנוח לכם לדבר לפני שמזמינים? כתבו לנו בוואטסאפ 😊</p>
+        <a class="btn wa" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A9%D7%9E%D7%95%D7%A2%20%D7%A2%D7%9C%20%D7%94%D7%9E%D7%A9%D7%97%D7%A7%20%D7%9C%D7%A9%D7%91%D7%A2%20%D7%91%D7%A8%D7%9B%D7%95%D7%AA" target="_blank" rel="noopener">💬 לכתוב לנו בוואטסאפ</a>
       </div>
     </div>
 
@@ -331,7 +331,7 @@
       <div class="cmsg" id="cmsg"></div>
       <div class="err" id="err"></div>
       <div style="text-align:center;margin-top:8px"><button class="btn gold" id="send" type="button">🛒 לרכישה: שליחת ההזמנה</button></div>
-      <div class="safe">🤝 אחרי שליחת ההזמנה איילת חוזרת אליכם עם פרטי התשלום (ביט), ואחרי התשלום פרטי הכניסה מגיעים אליכם.</div>
+      <div class="safe">🤝 אחרי שליחת ההזמנה נחזור אליכם עם פרטי התשלום (ביט), ואחרי התשלום פרטי הכניסה מגיעים אליכם.</div>
     </div>
     <div class="contact">לכל שאלה או בירור: 📞 <a href="tel:0548920993">054-8920993</a> · ✉️ <a href="mailto:allclick2027@gmail.com">allclick2027@gmail.com</a></div>
   </div>
@@ -348,11 +348,11 @@ const v = document.getElementById('v'), pl = document.getElementById('pl');
 pl.onclick = () => { v.muted = false; v.loop = false; v.currentTime = 0; v.play(); pl.style.display = 'none'; };
 v.onended = () => { v.muted = true; v.loop = true; v.play(); pl.style.display = ''; };
 
-/* הזמנה: אין עדיין שרת למשחק הזה, אז ההזמנה נשלחת כהודעת וואטסאפ מוכנה לאיילת.
-   הקופון נבדק אצל איילת (במשחק המשפחה הבדיקה נעשית בשרת). */
+/* הזמנה: אין עדיין שרת למשחק הזה, אז ההזמנה נשלחת כהודעת וואטסאפ מוכנה.
+   הקופון נבדק ידנית (במשחק המשפחה הבדיקה נעשית בשרת). */
 const $ = id => document.getElementById(id);
 if ('IntersectionObserver' in window) new IntersectionObserver(es => $('bf').classList.toggle('hide', es[0].isIntersecting), {threshold: 0.15}).observe($('buy'));
-const LAUNCH = 'SHEVA10';      // !!!איילת: מבצע השקה — 10% הנחה, 200 ₪ → 180 ₪
+const LAUNCH = 'SHEVA10';      // !!! מבצע השקה — 10% הנחה, 200 ₪ → 180 ₪
 let price = 200;
 $('cpb').onclick = () => {
   const c = $('cp').value.trim().toUpperCase();
@@ -362,7 +362,7 @@ $('cpb').onclick = () => {
     $('cmsg').textContent = '🎉 הקופון הופעל! 10% הנחה, המחיר עכשיו 180 ₪';
   } else {
     price = 200;
-    $('cmsg').textContent = `✔ הקופון ${c} יצורף להזמנה, וההנחה תעודכן כשאיילת תאשר אותה.`;
+    $('cmsg').textContent = `✔ הקופון ${c} יצורף להזמנה, וההנחה תעודכן כשנאשר אותה.`;
   }
 };
 $('send').onclick = () => {
@@ -371,7 +371,7 @@ $('send').onclick = () => {
   if (!/^\S+@\S+\.\S+$/.test(em)) { $('err').textContent = 'האימייל לא נראה תקין'; return; }
   $('err').textContent = '';
   const [y, m, dd] = d.split('-');
-  const msg = `היי איילת, אני רוצה להזמין את המשחק לשבע ברכות 🎉\nתאריך: ${dd}/${m}/${y}\nשם: ${nm}\nטלפון: ${ph}\nאימייל: ${em}` + (cp ? `\nקוד קופון: ${cp}` : '') + `\nמחיר: ${price} ₪`;
+  const msg = `היי, אני רוצה להזמין את המשחק לשבע ברכות 🎉\nתאריך: ${dd}/${m}/${y}\nשם: ${nm}\nטלפון: ${ph}\nאימייל: ${em}` + (cp ? `\nקוד קופון: ${cp}` : '') + `\nמחיר: ${price} ₪`;
   window.open('https://wa.me/972548920993?text=' + encodeURIComponent(msg), '_blank', 'noopener');
 };
 </script>
