@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>טיפים לחתן — משחק לשבע ברכות</title>
+<title>טיפים לזוג הצעיר — משחק לשבע ברכות</title>
 <meta name="description" content="משחק מצחיק לשבע ברכות: עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה. כל אחד בטלפון שלו, החתן מנחה על המקרן — צחוק לכל המשפחה.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -99,6 +99,9 @@
   .price{background:linear-gradient(180deg,#fff3c9,#f1d98d);color:var(--navy);border-radius:24px;padding:22px;text-align:center;border:3px solid var(--gold);margin-bottom:26px}
   .price .n{font-size:58px;font-weight:800;line-height:1}
   .price .s{font-size:18px;margin-top:6px}
+  .price .launch{margin-top:14px;background:var(--navy);color:#fff;border-radius:16px;padding:12px 14px;font-size:17px}
+  .price .code{background:var(--gold2);color:var(--navy);border-radius:8px;padding:1px 10px;letter-spacing:1px;direction:ltr;display:inline-block}
+  .price .old{text-decoration:line-through;opacity:.5;font-size:34px;margin-right:12px}
   .form{background:var(--cream);color:var(--ink);border-radius:24px;padding:26px}
   .form h3{margin:0 0 14px;color:var(--navy);font-size:24px;text-align:center}
   .form label{display:block;font-weight:700;color:var(--navy);margin:14px 0 6px}
@@ -112,6 +115,10 @@
   .safe{font-size:15px;color:var(--muted);text-align:center;margin-top:12px}
   .contact{text-align:center;color:#c8d0e6;margin-top:22px;font-size:16px}
   .contact a{color:var(--gold2)}
+  /* כפתור רכישה שתמיד נראה בפינה (נעלם כשכבר נמצאים בחלק הרכישה) */
+  .buyfloat{position:fixed;bottom:18px;left:18px;z-index:50;background:linear-gradient(180deg,#ecd08a,var(--gold));color:var(--navy);font-weight:800;font-size:19px;
+    padding:13px 24px;border-radius:40px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35);border:3px solid #fff;transition:opacity .3s,transform .3s}
+  .buyfloat.hide{opacity:0;transform:translateY(20px);pointer-events:none}
   footer{background:#141c33;color:#8d95ad;text-align:center;padding:24px;font-size:14px}
 
   @media (max-width:900px){
@@ -131,11 +138,11 @@
   <div class="wrap">
     <div>
       <span class="tag">🎉 משחק לשבע ברכות</span>
-      <h1>טיפים <span>לחתן</span></h1>
-      <p>החתן חדש בתחום, והוא צריך טיפים מכם!<br>
+      <h1>טיפים <span>לזוג הצעיר</span></h1>
+      <p>הזוג הצעיר חדש בתחום, והם צריכים טיפים מכם!<br>
          <b>עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה.</b> כל אחד משחק מהטלפון שלו, והחתן מנחה מהמקרן. צחוק מובטח לכל המשפחה.</p>
       <div class="ctas">
-        <a class="btn gold" href="#buy">יאללה, מתחילים! 🎊</a>
+        <a class="btn gold" href="#buy">🛒 לרכישת המשחק</a>
         <a class="btn ghost" href="#idea">מה זה המשחק?</a>
       </div>
       <div class="facts">
@@ -275,19 +282,20 @@
       <img src="sheva-groom-cheer.jpg" alt="החתן">
       <div>
         <p><b style="color:#fff">היי, אני איילת ❤️</b><br>
-        אחרי שהמשחק המשפחתי שלי לחנוכה הצליח כל כך, בניתי בעזרת AI גם משחק מיוחד לשבע ברכות: מצחיק, צנוע, ובלי שום הכנה מראש.
+        אחרי כמה משחקים מוצלחים שאנשים מאוד נהנו מהם, הרבה ביקשו ממני משהו מיוחד גם לשבע ברכות. אז בניתי בעזרת AI משחק לשבע ברכות: מצחיק, צנוע, ובלי שום הכנה מראש.
         רוצים פרטים, או שנוח לכם לדבר לפני שמזמינים? כתבו לי בוואטסאפ 😊</p>
         <a class="btn wa" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%20%D7%90%D7%99%D7%99%D7%9C%D7%AA%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A9%D7%9E%D7%95%D7%A2%20%D7%A2%D7%9C%20%D7%94%D7%9E%D7%A9%D7%97%D7%A7%20%D7%9C%D7%A9%D7%91%D7%A2%20%D7%91%D7%A8%D7%9B%D7%95%D7%AA" target="_blank" rel="noopener">💬 לכתוב לאיילת בוואטסאפ</a>
       </div>
     </div>
 
     <div class="price">
-      <div class="n">200 ₪</div>
+      <div class="n" id="pr"><bdi>180 ₪</bdi> <span class="old"><bdi>200 ₪</bdi></span></div>
       <div class="s">למשחק אחד לערב שבע ברכות · כולל החתן המנחה, כל השאלות והאימוג'ים</div>
+      <div class="launch">🎁 <b>מבצע השקה, כי המשחק חדש!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b>180 ₪</b></div>
     </div>
 
     <div class="form">
-      <h3>🛒 הזמנת המשחק</h3>
+      <h3>🛒 רכישת המשחק</h3>
       <label for="d">תאריך השבע ברכות</label>
       <input id="d" type="date">
       <label for="nm">שם המזמין/ה</label>
@@ -300,13 +308,14 @@
       <div class="crow"><input id="cp" type="text" maxlength="30" autocomplete="off" placeholder="קוד הנחה"><button type="button" id="cpb">הפעלת הקופון</button></div>
       <div class="cmsg" id="cmsg"></div>
       <div class="err" id="err"></div>
-      <div style="text-align:center;margin-top:8px"><button class="btn gold" id="send" type="button">שליחת ההזמנה בוואטסאפ 💬</button></div>
+      <div style="text-align:center;margin-top:8px"><button class="btn gold" id="send" type="button">🛒 לרכישה: שליחת ההזמנה</button></div>
       <div class="safe">🤝 אחרי שליחת ההזמנה איילת חוזרת אליכם עם פרטי התשלום (ביט), ואחרי התשלום פרטי הכניסה מגיעים אליכם.</div>
     </div>
     <div class="contact">לכל שאלה או בירור: 📞 <a href="tel:0548920993">054-8920993</a> · ✉️ <a href="mailto:allclick2027@gmail.com">allclick2027@gmail.com</a></div>
   </div>
 </section>
-<footer>טיפים לחתן · משחק לשבע ברכות</footer>
+<footer>טיפים לזוג הצעיר · משחק לשבע ברכות</footer>
+<a class="buyfloat" id="bf" href="#buy">🛒 לרכישה</a>
 
 <script>
 // הגלגלת: אימוג'ים של החתן רצים בלי סוף
@@ -320,9 +329,19 @@ v.onended = () => { v.muted = true; v.loop = true; v.play(); pl.style.display = 
 /* הזמנה: אין עדיין שרת למשחק הזה, אז ההזמנה נשלחת כהודעת וואטסאפ מוכנה לאיילת.
    הקופון נבדק אצל איילת (במשחק המשפחה הבדיקה נעשית בשרת). */
 const $ = id => document.getElementById(id);
+if ('IntersectionObserver' in window) new IntersectionObserver(es => $('bf').classList.toggle('hide', es[0].isIntersecting), {threshold: 0.15}).observe($('buy'));
+const LAUNCH = 'SHEVA10';      // !!!איילת: מבצע השקה — 10% הנחה, 200 ₪ → 180 ₪
+let price = 200;
 $('cpb').onclick = () => {
-  const c = $('cp').value.trim();
-  $('cmsg').textContent = c ? `✔ הקופון ${c} יצורף להזמנה, וההנחה תעודכן כשאיילת תאשר אותה.` : 'כתבו קוד קופון ואז לחצו "הפעלת הקופון"';
+  const c = $('cp').value.trim().toUpperCase();
+  if (!c) { $('cmsg').textContent = 'כתבו קוד קופון ואז לחצו "הפעלת הקופון"'; return; }
+  if (c === LAUNCH) {
+    price = 180; $('pr').innerHTML = '<bdi>180 ₪</bdi> <span class="old"><bdi>200 ₪</bdi></span>';
+    $('cmsg').textContent = '🎉 הקופון הופעל! 10% הנחה, המחיר עכשיו 180 ₪';
+  } else {
+    price = 200;
+    $('cmsg').textContent = `✔ הקופון ${c} יצורף להזמנה, וההנחה תעודכן כשאיילת תאשר אותה.`;
+  }
 };
 $('send').onclick = () => {
   const d = $('d').value, nm = $('nm').value.trim(), ph = $('ph').value.trim(), em = $('em').value.trim(), cp = $('cp').value.trim();
@@ -330,7 +349,7 @@ $('send').onclick = () => {
   if (!/^\S+@\S+\.\S+$/.test(em)) { $('err').textContent = 'האימייל לא נראה תקין'; return; }
   $('err').textContent = '';
   const [y, m, dd] = d.split('-');
-  const msg = `היי איילת, אני רוצה להזמין את המשחק לשבע ברכות 🎉\nתאריך: ${dd}/${m}/${y}\nשם: ${nm}\nטלפון: ${ph}\nאימייל: ${em}` + (cp ? `\nקוד קופון: ${cp}` : '') + `\nמחיר: 200 ₪`;
+  const msg = `היי איילת, אני רוצה להזמין את המשחק לשבע ברכות 🎉\nתאריך: ${dd}/${m}/${y}\nשם: ${nm}\nטלפון: ${ph}\nאימייל: ${em}` + (cp ? `\nקוד קופון: ${cp}` : '') + `\nמחיר: ${price} ₪`;
   window.open('https://wa.me/972548920993?text=' + encodeURIComponent(msg), '_blank', 'noopener');
 };
 </script>
