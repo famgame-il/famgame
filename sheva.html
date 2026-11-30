@@ -40,12 +40,11 @@
 /* Ayelet 30.11.26 - soft golden lines that keep flowing behind the dark sections */
 .hero,.dark{position:relative;overflow:hidden}
 .hero>*,.dark>*{position:relative;z-index:1}
-.hero:after,.dark:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.9;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600' viewBox='0 0 1200 600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23c9a54c' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f1d98d'/%3E%3Cstop offset='1' stop-color='%23c9a54c' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath stroke-width='3.2' d='M0 170C150 90 300 90 450 170S750 250 900 170 1050 90 1200 170'/%3E%3Cpath stroke-width='2' d='M0 200C150 130 300 130 450 200S750 270 900 200 1050 130 1200 200'/%3E%3Cpath stroke-width='4' d='M0 430C200 340 400 340 600 430S1000 520 1200 430'/%3E%3Cpath stroke-width='1.8' d='M0 465C200 385 400 385 600 465S1000 545 1200 465'/%3E%3C/g%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600' viewBox='0 0 900 600'%3E%3Cg fill='none' stroke='%23e8d29a' stroke-opacity='.6' stroke-linecap='round'%3E%3Cpath stroke-width='2.6' d='M0 300C112 230 225 230 337 300S562 370 675 300 787 230 900 300'/%3E%3Cpath stroke-width='1.8' d='M0 80C150 30 300 30 450 80S750 130 900 80'/%3E%3Cpath stroke-width='1.8' d='M0 540C150 490 300 490 450 540S750 590 900 540'/%3E%3C/g%3E%3C/svg%3E");
-  background-size:1200px 100%,900px 100%;background-repeat:repeat-x;
-  animation:goldFlow 26s linear infinite}
-@keyframes goldFlow{from{background-position:0 0,0 0}to{background-position:-1200px 0,900px 0}}
+.hero:after,.dark:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.45;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600' viewBox='0 0 1200 600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23c9a54c' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f1d98d'/%3E%3Cstop offset='1' stop-color='%23c9a54c' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath stroke-width='2' d='M0 450C200 360 400 360 600 450S1000 540 1200 450'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:1200px 100%;background-repeat:repeat-x;
+  animation:goldFlow 30s linear infinite}
+@keyframes goldFlow{from{background-position:0 0}to{background-position:-1200px 0}}
 @media (prefers-reduced-motion:reduce){.hero:after,.dark:after{animation:none}}
   .hero p{font-size:21px;color:#dfe4f2;margin:0 0 28px;max-width:540px}
   .hero .ctas{display:flex;gap:14px;flex-wrap:wrap}
