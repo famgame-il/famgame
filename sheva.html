@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>טיפים לזוג הצעיר — משחק לשבע ברכות</title>
-<meta name="description" content="משחק מצחיק לשבע ברכות: עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה. כל אחד בטלפון שלו, החתן מנחה על המקרן — צחוק לכל המשפחה.">
+<meta name="description" content="משחק מצחיק לשבע ברכות: עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה. כל אחד בטלפון שלו, חתן AI מצויר מנחה על המקרן — צחוק לכל המשפחה.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--navy:#1f2a4a;--navy2:#2c3b66;--gold:#c9a54c;--gold2:#e8d29a;--cream:#fdf8ee;--ink:#2a2a35;--muted:#6b6b7b;--wa:#25d366}
+  :root{--navy:#17140e;--navy2:#2b2417;--gold:#c9a54c;--gold2:#e8d29a;--cream:#fdf8ee;--ink:#2a2a35;--muted:#6b6b7b;--wa:#25d366}
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{margin:0;font-family:'Rubik',Arial,sans-serif;color:var(--ink);background:var(--cream);line-height:1.6}
@@ -21,18 +21,32 @@
   h2{font-size:36px;color:var(--navy);margin:0 0 10px;text-align:center}
   .lead{font-size:19px;color:var(--muted);text-align:center;margin:0 auto 40px;max-width:680px}
   section{padding:80px 0}
-  .dark{background:radial-gradient(circle at 50% 0%,#3a4f8a 0%,var(--navy) 60%,#141c33 100%);color:#fff}
+  .dark{background:radial-gradient(circle at 50% 0%,#3d3220 0%,var(--navy) 60%,#080706 100%);color:#fff}
   .dark h2{color:#fff}.dark .lead{color:#c8d0e6}
   .goldbg{background:linear-gradient(160deg,#f6e7bf 0%,#ecd497 55%,#e2c374 100%)}
   .goldbg .lead{color:#5a4a22}
 
   /* ---- פתיחה ---- */
-  .hero{background:radial-gradient(circle at 70% 0%,#3a4f8a 0%,var(--navy) 55%,#141c33 100%);color:#fff;padding:60px 0 80px;position:relative;overflow:hidden}
+  .hero{background:radial-gradient(circle at 70% 0%,#3d3220 0%,var(--navy) 55%,#080706 100%);color:#fff;padding:60px 0 80px;position:relative;overflow:hidden}
   .hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 80%,rgba(201,165,76,.18),transparent 45%)}
   .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;position:relative}
   .tag{display:inline-block;background:rgba(232,210,154,.15);border:1px solid rgba(232,210,154,.5);color:var(--gold2);border-radius:30px;padding:5px 16px;font-size:15px;margin-bottom:16px}
   .hero h1{font-size:62px;line-height:1.05;margin:0 0 14px;font-weight:800}
   .hero h1 span{color:var(--gold2)}
+.hero .intro b{color:var(--gold2)}
+.nettip{background:rgba(232,210,154,.08);border:2px solid rgba(232,210,154,.45);border-radius:22px;padding:20px;margin-bottom:26px;text-align:center}
+.nettip>b{color:var(--gold2);font-size:21px}
+.nettip p{margin:8px 0 16px;font-size:17px}
+/* Ayelet 30.11.26 - soft golden lines that keep flowing behind the dark sections */
+.hero,.dark{position:relative;overflow:hidden}
+.hero>*,.dark>*{position:relative;z-index:1}
+.hero:after,.dark:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.9;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600' viewBox='0 0 1200 600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23c9a54c' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f1d98d'/%3E%3Cstop offset='1' stop-color='%23c9a54c' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath stroke-width='3.2' d='M0 170C150 90 300 90 450 170S750 250 900 170 1050 90 1200 170'/%3E%3Cpath stroke-width='2' d='M0 200C150 130 300 130 450 200S750 270 900 200 1050 130 1200 200'/%3E%3Cpath stroke-width='4' d='M0 430C200 340 400 340 600 430S1000 520 1200 430'/%3E%3Cpath stroke-width='1.8' d='M0 465C200 385 400 385 600 465S1000 545 1200 465'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600' viewBox='0 0 900 600'%3E%3Cg fill='none' stroke='%23e8d29a' stroke-opacity='.6' stroke-linecap='round'%3E%3Cpath stroke-width='2.6' d='M0 300C112 230 225 230 337 300S562 370 675 300 787 230 900 300'/%3E%3Cpath stroke-width='1.8' d='M0 80C150 30 300 30 450 80S750 130 900 80'/%3E%3Cpath stroke-width='1.8' d='M0 540C150 490 300 490 450 540S750 590 900 540'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:1200px 100%,900px 100%;background-repeat:repeat-x;
+  animation:goldFlow 26s linear infinite}
+@keyframes goldFlow{from{background-position:0 0,0 0}to{background-position:-1200px 0,900px 0}}
+@media (prefers-reduced-motion:reduce){.hero:after,.dark:after{animation:none}}
   .hero p{font-size:21px;color:#dfe4f2;margin:0 0 28px;max-width:540px}
   .hero .ctas{display:flex;gap:14px;flex-wrap:wrap}
   .facts{display:flex;gap:22px;margin-top:30px;flex-wrap:wrap;color:#c8d0e6;font-size:16px}
@@ -119,7 +133,7 @@
   .buyfloat{position:fixed;bottom:18px;left:18px;z-index:50;background:linear-gradient(180deg,#ecd08a,var(--gold));color:var(--navy);font-weight:800;font-size:19px;
     padding:13px 24px;border-radius:40px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35);border:3px solid #fff;transition:opacity .3s,transform .3s}
   .buyfloat.hide{opacity:0;transform:translateY(20px);pointer-events:none}
-  footer{background:#141c33;color:#8d95ad;text-align:center;padding:24px;font-size:14px}
+  footer{background:#080706;color:#8d95ad;text-align:center;padding:24px;font-size:14px}
 
   @media (max-width:900px){
     .hero .wrap{grid-template-columns:1fr}
@@ -139,8 +153,10 @@
     <div>
       <span class="tag">🎉 משחק לשבע ברכות</span>
       <h1>טיפים <span>לזוג הצעיר</span></h1>
-      <p>הזוג הצעיר חדש בתחום, והם צריכים טיפים מכם!<br>
-         <b>עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה.</b> כל אחד משחק מהטלפון שלו, והחתן מנחה מהמקרן. צחוק מובטח לכל המשפחה.</p>
+      <p class="intro">הזוג הצעיר רק התחיל את החיים המשותפים, ואתם, עם כל הניסיון, נותנים להם טיפים.
+         אבל יש טוויסט: <b>עזרת נשים עונות בתפקיד החתן, ועזרת גברים עונים בתפקיד הכלה.</b>
+         אחר כך כל צד נותן כוכבים לטיפים של הצד השני, ומכריזים על הטיפים הכי שווים.
+         כל אחד משחק מהטלפון שלו, וחתן AI מצויר מנחה הכול מהמקרן.</p>
       <div class="ctas">
         <a class="btn gold" href="#buy">🛒 לרכישת המשחק</a>
         <a class="btn ghost" href="#idea">מה זה המשחק?</a>
@@ -154,9 +170,9 @@
     <div>
       <div class="vidbox">
         <video id="v" src="sheva-groom-intro.mp4" poster="sheva-groom-welcome.jpg" playsinline muted loop autoplay></video>
-        <button class="play" id="pl"><span>🔊 לשמוע את החתן</span></button>
+        <button class="play" id="pl"><span>🔊 לשמוע את חתן ה־AI</span></button>
       </div>
-      <div class="vidcap">החתן מברך את כולם ומסביר את המשחק</div>
+      <div class="vidcap">חתן ה־AI מברך את כולם ומסביר את המשחק</div>
     </div>
   </div>
 </header>
@@ -235,7 +251,7 @@
     <h2>מה צריך כדי לשחק?</h2>
     <p class="lead">כמעט כלום. כל מה שצריך כבר נמצא באולם או בבית.</p>
     <div class="grid3">
-      <div class="card"><div class="ic">📽️</div><h3>מקרן או מסך גדול</h3><p>מחשב שמחובר למקרן הוא מנהל המשחק. עליו רואים את החתן, את השאלות ואת התוצאות.</p></div>
+      <div class="card"><div class="ic">📽️</div><h3>מקרן או מסך גדול</h3><p>מחשב שמחובר למקרן הוא מנהל המשחק. עליו רואים את חתן ה־AI המנחה, את השאלות ואת התוצאות.</p></div>
       <div class="card"><div class="ic">📱</div><h3>טלפון לכל משתתף</h3><p>נכנסים בלחיצה, בלי להתקין שום אפליקציה. כל אחד עונה מהמקום שלו.</p></div>
       <div class="card"><div class="ic">👥</div><h3>משתתפים לשני הצדדים</h3><p>עזרת נשים בצד של החתן, ועזרת גברים בצד של הכלה. כמה שיותר משתתפים, יותר צחוק!</p></div>
     </div>
@@ -252,7 +268,7 @@
       <li>🕍 <b>מתאים לציבור החרדי</b>: עזרת גברים ועזרת נשים, תוכן צנוע, וקצת יידיש ("אוי וויי", "געוואלד", "שוס").</li>
       <li>🤝 <b>כולם משתתפים</b>: מהסבתא ועד הבחור הישיבה, כולם עונים ביחד, ואף אחד לא מחכה לתור שלו.</li>
       <li>🎁 <b>טיפים אמיתיים לזוג</b>: "הטיפ של הערב" נשאר לחתן ולכלה למזכרת.</li>
-      <li>✨ <b>בלי הכנה ובלי מנחה</b>: החתן המצויר מנחה הכול. לוחצים "מתחילים", והמשחק זז לבד.</li>
+      <li>✨ <b>בלי הכנה ובלי מנחה</b>: חתן AI מצויר מנחה הכול. לוחצים "מתחילים", והמשחק זז לבד.</li>
     </ul>
   </div>
 </section>
@@ -290,8 +306,15 @@
 
     <div class="price">
       <div class="n" id="pr"><bdi>180 ₪</bdi> <span class="old"><bdi>200 ₪</bdi></span></div>
-      <div class="s">למשחק אחד לערב שבע ברכות · כולל החתן המנחה, כל השאלות והאימוג'ים</div>
+      <div class="s">למשחק אחד לערב שבע ברכות · כולל חתן ה־AI המנחה, כל השאלות והאימוג'ים</div>
       <div class="launch">🎁 <b>מבצע השקה, כי המשחק חדש!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b>180 ₪</b></div>
+    </div>
+
+    <!-- Ayelet 30.11.26 - internet filters: same phone check as the family game (same server) -->
+    <div class="nettip">
+      <b>📶 צריך אינטרנט בכל טלפון</b>
+      <p>המשחק עובד דרך האינטרנט, ולכן כל טלפון צריך קליטה טובה (וויי־פיי או גלישה). <b>המשחק נבדק גם במכשירים מסוננים</b>, אבל כל סינון קצת שונה, ולכן כדאי לבדוק מראש את הטלפונים לפני ההזמנה. שלחו את קישור הבדיקה לכל מי שישתתף.</p>
+      <a class="btn gold" href="./#check" target="_blank" rel="noopener">🔌 בדיקה שהטלפון מתאים למשחק</a>
     </div>
 
     <div class="form">
