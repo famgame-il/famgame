@@ -3481,18 +3481,48 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
      pressed"): the winners' video ends on EVERY phone (and the projector) at the same moment by the server's clock - when the final
      stage began + the video's length - and the announcement opens by itself. A phone that started it late (or restarted it for the
      sound) is cut a little, so all of them reveal the places together */
-  if (key === 'final' && !replay && c.state && tsMs(c.state.enteredAt)) {
-    const sched = () => { const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 14.3; setTimeout(finish, Math.max(300, tsMs(c.state.enteredAt) + d * 1000 - srvNow() + 300)); };
+  /* (01.12.26, Ayelet: "after the eyes Elkana's video started - not exactly together, a small second, but not spot on") - the videos
+     everybody watches together (stage 2, stage 3, the winners) start on every phone and the projector at the same server moment
+     (sharedVideoAt); a phone that is late jumps to the right second in the video */
+  const syncAt = replay ? 0 : sharedVideoAt(c.state);
+  if (key === 'final' && !replay && syncAt) {
+    const sched = () => { const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 14.3; setTimeout(finish, Math.max(300, syncAt + d * 1000 - srvNow() + 300)); };
     if (v.readyState >= 1) sched(); else v.addEventListener('loadedmetadata', sched, { once: true });
   }
   /* with sound if the phone allows it (any tap before does); otherwise silent + a big "sound" button */
-  v.play().catch(() => {
+  const startPlay = () => v.play().catch(() => {
     v.muted = true;
     v.play().then(() => {
       const b = ov.querySelector('#vidSound'); b.hidden = false;
-      b.onclick = () => { v.muted = false; v.currentTime = 0; v.play().catch(() => { }); b.hidden = true; };
+      /* in a shared video the sound button does not restart it (it would fall behind everybody) */
+      b.onclick = () => { v.muted = false; if (!syncAt) v.currentTime = 0; v.play().catch(() => { }); b.hidden = true; };
     }).catch(() => { const b = ov.querySelector('#vidSound'); b.hidden = false; b.textContent = '▶ לחצו לנגן'; b.onclick = () => { v.muted = false; v.play().catch(() => { }); b.hidden = true; }; });
   });
+  if (syncAt) syncVideoStart(v, syncAt, startPlay, finish); else startPlay();
+}
+/* (01.12.26) the shared videos: the moment they start on all screens = the stage began + 1.5 s (time for every device to load);
+   0 = not a shared video, or the stage began long ago (a phone that came back later sees it from the start, alone) */
+const SHARED_VIDEO_STAGES = ['assocIntro', 'whoIntro', 'final'], SHARED_VIDEO_LEAD = 1500;
+function sharedVideoAt(st) {
+  if (!st || !SHARED_VIDEO_STAGES.includes(st.stage) || !tsMs(st.enteredAt)) return 0;
+  /* safety: the device does not know the server's time yet -> no syncing, the video simply plays (as before) */
+  if (!SRV.samples || !SRV.samples.length) return 0;
+  const at = tsMs(st.enteredAt) + SHARED_VIDEO_LEAD;
+  return srvNow() - at < 60000 ? at : 0;
+}
+/* start v at the server moment `at`: wait for it, or (late) jump to the right second; after its end - done() */
+function syncVideoStart(v, at, play, done) {
+  const go = () => {
+    const off = (srvNow() - at) / 1000;
+    /* safety: never wait more than a moment (a strange clock) - then it simply plays */
+    if (off < -3) return play();
+    if (off < -0.05) return setTimeout(go, -off * 1000);
+    const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+    if (d && off >= d - 0.3) return done();
+    if (off > 0.25) { try { v.currentTime = off; } catch (e) { } }
+    play();
+  };
+  if (v.readyState >= 1) go(); else { v.addEventListener('loadedmetadata', go, { once: true }); setTimeout(() => { if (v.paused && v.readyState < 1) play(); }, 6000); }
 }
 /* the video was closed (or never came) - show the explanation that waited behind it */
 function videoGateOpen() {
@@ -5803,7 +5833,7 @@ function screenVideo(c) {
   if (Date.now() - tsMs(st.enteredAt) > 90000) return;
   c.vidOn = true;
   const ov = document.createElement('div'); ov.className = 'vid-overlay'; ov.id = 'scrVid';
-  ov.innerHTML = `<p class="vid-title">${st.stage === 'final' ? '🏆 ההכרזה הגדולה!' : '🎬 אלקנה מסביר'}</p><video src="${src}" autoplay playsinline style="max-width:min(1000px,96vw);max-height:80vh"></video><div class="vid-bar"><button class="game-btn" type="button" id="scrVidSound" hidden>🔊 להפעלת הקול</button><button class="game-btn" type="button" id="scrVidSkip">⏭️ דילוג</button></div>`;
+  ov.innerHTML = `<p class="vid-title">${st.stage === 'final' ? '🏆 ההכרזה הגדולה!' : '🎬 אלקנה מסביר'}</p><video src="${src}" playsinline preload="auto" style="max-width:min(1000px,96vw);max-height:80vh"></video><div class="vid-bar"><button class="game-btn" type="button" id="scrVidSound" hidden>🔊 להפעלת הקול</button><button class="game-btn" type="button" id="scrVidSkip">⏭️ דילוג</button></div>`;
   document.body.appendChild(ov);
   const v = ov.querySelector('video');
   const done = () => { if (!c.vidOn) return; c.vidOn = false; c.vidEndAt = Date.now(); ov.remove(); screenSpeak(c); renderScreen();
@@ -5812,11 +5842,14 @@ function screenVideo(c) {
   v.onended = done; v.onerror = done; ov.querySelector('#scrVidSkip').onclick = done;
   const snd = ov.querySelector('#scrVidSound'); snd.onclick = () => { v.muted = false; snd.hidden = true; v.play().catch(() => { }); };
   /* with sound if the computer allows it; otherwise muted + a button (a browser plays sound only after one click on the page) */
-  v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(done); });
+  const startPlay = () => v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(done); });
+  /* (01.12.26) the shared videos start here at the same server moment as on the phones (sharedVideoAt) */
+  const syncAt = sharedVideoAt(st);
+  if (syncAt) syncVideoStart(v, syncAt, startPlay, done); else startPlay();
   setTimeout(done, 120000); /* never stuck */
-  /* (01.12.26) the winners' video ends here at the same server moment as on the phones (the final stage began + its length) */
-  if (st.stage === 'final' && tsMs(st.enteredAt)) {
-    const sched = () => { const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 14.3; setTimeout(done, Math.max(300, tsMs(st.enteredAt) + d * 1000 - srvNow() + 300)); };
+  /* (01.12.26) the winners' video ends here at the same server moment as on the phones (its start + its length) */
+  if (st.stage === 'final' && syncAt) {
+    const sched = () => { const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 14.3; setTimeout(done, Math.max(300, syncAt + d * 1000 - srvNow() + 300)); };
     if (v.readyState >= 1) sched(); else v.addEventListener('loadedmetadata', sched, { once: true });
   }
 }
@@ -5843,7 +5876,9 @@ function screenSpeak(c) {
   const next = () => { if (!c.speaking) return; c.speaking = false; c.speakNow = null;
     /* (01.12.26) after his last word ("thanks") - the winners' prize on the projector too, like on every phone */
     if (m.moment === 'thanks' && c.state && c.state.stage === 'final') setTimeout(() => screenPrize(c), 800);
-    screenSpeak(c); renderScreen(); };
+    /* (01.12.26, Ayelet: "the prize was not in step with the phone") - the phones wait 0.6 s between his lines; the projector did not,
+       so it ran ahead a little more with every line. The same 0.6 s here */
+    renderScreen(); setTimeout(() => screenSpeak(c), 600); };
   const readMs = Math.max(4500, String(m.text || '').length * 85);
   /* (01.12.26, watching the test game: with the projector's sound off it timed his lines by reading length and ran ahead of the phones -
      the prize came while the phones still heard him) - his recorded voice plays MUTED when the sound is off, only to keep the same timing
@@ -5855,6 +5890,21 @@ function screenSpeak(c) {
     a.onended = a.onerror = fin; setTimeout(fin, Math.max(readMs, 20000) + 15000); /* never stuck */
     a.play().catch(() => setTimeout(fin, readMs));
   } else setTimeout(next, readMs);
+  /* (01.12.26, Ayelet: "on the projector the text comes all at once, not written slowly like on the phone") - typed letter by letter
+     at the pace of his voice (the same rule as the phone: by how much of the recording played; without a recording 2 letters / 45 ms) */
+  clearInterval(c.typeTimer); c.typedN = 0;
+  const full = String(m.text || ''), t0 = Date.now();
+  c.typeTimer = setInterval(() => {
+    if (c.speakNow !== m) return clearInterval(c.typeTimer);
+    const au = m.audio ? hostAudio() : null;
+    let n;
+    if (au && au.duration > 0 && isFinite(au.duration) && au.currentTime > 0) n = Math.ceil(full.length * Math.min(1, au.currentTime / (au.duration * 0.9)));
+    else if (au && Date.now() - t0 < 2500) return; /* the voice did not start yet */
+    else n = (c.typedN || 0) + 2;
+    c.typedN = Math.min(full.length, Math.max(c.typedN || 0, n));
+    const el = document.querySelector('#scrElk .host-text'); if (el) el.textContent = full.slice(0, c.typedN);
+    if (c.typedN >= full.length) clearInterval(c.typeTimer);
+  }, 45);
 }
 /* Ayelet 01.12.26 ("why doesn't the projector show Elkana's 'וואו, זכיתם' with the 50% prize? every phone sees it - the projector too.
    Of course only after Elkana finishes talking, like on the phone" - the selfie is not needed): after his last line the projector shows
@@ -5902,24 +5952,34 @@ function screenRecStop(c) { try { if (c.whoAudio) c.whoAudio.pause(); } catch (e
 function screenRecPlay(c, url, rate, until, times) {
   try {
     screenRecStop(c);
-    const a = c.whoAudio = new Audio(url);
+    /* (01.12.26, Ayelet on her computer: "it shows 'מתנגן עכשיו' and I hear nothing") - some browsers play by themselves only an audio
+       player that a click "opened" - so every recording plays in ONE player, opened by the first click on the projector page */
+    const tok = c.recTok = (c.recTok || 0) + 1; /* one player for all - a token tells which recording is the current one */
+    const a = c.whoAudio = screenRecAudio(); a.onended = a.onerror = a.onloadedmetadata = null; a.muted = false; a.src = url;
     a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
     a.defaultPlaybackRate = rate; a.playbackRate = rate; a.onloadedmetadata = () => { a.playbackRate = rate; };
     c.whoAudioOn = true; renderScreen();
     a.onended = () => {
-      if (c.whoAudio !== a) return;
+      if (c.recTok !== tok || c.whoAudio !== a) return;
       c.whoAudioOn = false; renderScreen();
       /* a short recording - once more (if there is time for it before the next one) */
       const len = (isFinite(a.duration) ? a.duration : 8) * 1000 / rate;
-      if (times < 1 && Date.now() + 1500 + len + 2000 < until) setTimeout(() => { if (screenCtx === c && c.whoAudio === a) screenRecPlay(c, url, rate, until, times + 1); }, 1500);
+      if (times < 1 && Date.now() + 1500 + len + 2000 < until) setTimeout(() => { if (screenCtx === c && c.recTok === tok && c.whoAudio === a) screenRecPlay(c, url, rate, until, times + 1); }, 1500);
     };
-    a.onerror = () => { if (c.whoAudio === a) { c.whoAudioOn = false; renderScreen(); } };
+    a.onerror = () => { if (c.recTok === tok && c.whoAudio === a) { c.whoAudioOn = false; renderScreen(); } };
     a.play().then(() => { c.whoBlocked = false; }).catch(() => {
-      if (c.whoAudio !== a) return;
+      if (c.recTok !== tok || c.whoAudio !== a) return;
       c.whoAudioOn = false; c.whoBlocked = true; c.whoReplay = () => screenRecPlay(c, url, rate, until, times); renderScreen();
     });
   } catch (e) { console.warn('screen play', e); }
 }
+/* (01.12.26) the projector's one recordings player - "opened" (a silent sound) by the first touch/click on the page */
+function screenRecAudio() { return window.__recAudio || (window.__recAudio = new Audio()); }
+document.addEventListener('pointerdown', function unlockScreenRec() {
+  if (!screenCtx || window.__recUnlocked) return;
+  window.__recUnlocked = true;
+  try { const a = screenRecAudio(); a.src = silentWav(); a.play().then(() => { try { a.pause(); } catch (e) { } }).catch(() => { window.__recUnlocked = false; }); } catch (e) { }
+}, { passive: true });
 window.screenWhoUnlock = function () { const c = screenCtx; if (!c || !c.whoReplay) return; const f = c.whoReplay; c.whoReplay = null; c.whoBlocked = false; window.__hostUnlocked = true; f(); };
 function screenWhoTick(c) {
   try {
@@ -6012,7 +6072,7 @@ function renderScreen() {
   const shown = c.speakNow || c.host.filter(m => m.seq <= c.played && !hostStale({ state: st }, m) && (!m.at || !st.enteredAt || tsMs(m.at) >= tsMs(st.enteredAt) - 5000)).slice(-1)[0];
   const who = shown && shown.moment === 'finalGroup' && shown.gid ? (groups.find(g => g.id === shown.gid) || {}).name : '';
   const pose = shown && HOST_POSES.includes(shown.pose) ? shown.pose : 'welcome';
-  const elk = shown ? `<div class="host-card scr-host"><img src="h-${pose}.jpg" alt="אלקנה החשמונאי" onerror="this.onerror=null;this.src='e-${pose}.jpg'"><div class="host-bubble"><b class="host-name">🕎 אלקנה</b>${who ? `<strong>קבוצת ${esc(who)}:</strong> ` : ''}<span class="host-text">${esc(shown.text || '')}</span></div></div>` : '';
+  const elk = shown ? `<div class="host-card scr-host"><img src="h-${pose}.jpg" alt="אלקנה החשמונאי" onerror="this.onerror=null;this.src='e-${pose}.jpg'"><div class="host-bubble"><b class="host-name">🕎 אלקנה</b>${who ? `<strong>קבוצת ${esc(who)}:</strong> ` : ''}<span class="host-text">${esc(shown === c.speakNow && Number.isInteger(c.typedN) ? String(shown.text || '').slice(0, c.typedN) : (shown.text || ''))}</span></div></div>` : '';
   const end = screenEndMs(st);
   const head = `<div class="scr-head"><h2>${SCREEN_TITLES[st.stage] || '🎉 משחק המשפחה'}</h2><span class="scr-clock" id="scrClock">${end ? fmtClock(end - Date.now()) : ''}</span></div>`;
   const sound = `<button class="game-btn scr-sound" type="button" onclick="window.screenSound()">${c.sound ? '🔇 להשתיק את אלקנה במקרן' : '🔊 קול של אלקנה גם מהמקרן'}</button>`;
