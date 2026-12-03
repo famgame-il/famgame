@@ -1601,7 +1601,7 @@ function orderCard(o) {
   const wiped = o.dataDeletedAt ? `<span>🧹 נתוני המשחק נמחקו (${o.dataDeletedAt.toDate().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })})</span>` : '';
   let actions = '';
   if (o.status === 'pending') actions += `<button class="buy" type="button" onclick="window.adminApprove('${o.id}')">${isFreeOrder(o) ? (isGiftOrder(o) ? '🎁 אישור שובר המתנה ושליחת מייל ללקוח' : '🎁 אישור ההזמנה בחינם ושליחת מייל ללקוח') : '✅ התשלום התקבל — אישור ושליחת מייל ללקוח'}</button><button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול הזמנה</button>`;
-  if (o.status === 'paid') actions += `<button class="game-btn" type="button" onclick="window.adminResendEmail('${o.id}')">📧 שליחת המייל שוב</button><button class="game-btn" type="button" onclick="window.adminNewPassword('${o.id}')">🔑 סיסמה חדשה ללקוח</button>`;
+  if (o.status === 'paid') actions += `${customerWaLink(o)}<button class="game-btn" type="button" onclick="window.adminResendEmail('${o.id}')">📧 שליחת המייל שוב</button><button class="game-btn" type="button" onclick="window.adminNewPassword('${o.id}')">🔑 סיסמה חדשה ללקוח</button>`;
   /* Ayelet 29.11.26 - the date box: a changed (unsaved) date is marked yellow + a clear "💾 save" button */
   if (o.status !== 'cancelled') actions += `<span><input type="date" id="date-${o.id}" value="${esc(o.gameDate)}" aria-label="תאריך המשחק" oninput="window.adminDateTyped('${o.id}')" onchange="window.adminDateTyped('${o.id}')"> <button class="game-btn" id="datebtn-${o.id}" type="button" onclick="window.adminChangeDate('${o.id}')">💾 שמירת תאריך חדש</button><span class="warn" id="datehint-${o.id}" hidden> ← התאריך עוד לא נשמר — לוחצים ”💾 שמירת תאריך חדש”</span></span>`;
   if (o.status !== 'cancelled') actions += `<span><input type="number" id="people-${o.id}" min="${MIN_PARTICIPANTS}" max="${MAX_PARTICIPANTS}" value="${esc(o.participants)}" style="width:70px" aria-label="מספר משתתפים" title="אחרי שינוי — לוחצים ”שינוי מספר משתתפים“" oninput="this.classList.toggle('unsaved',this.value!==this.defaultValue)"> <button class="game-btn" type="button" onclick="window.adminChangePeople('${o.id}')">שינוי מספר משתתפים</button></span>`;
@@ -1897,8 +1897,7 @@ window.showGiftVoucher = async function (i) {
       else sm.textContent = 'במכשיר הזה אי אפשר לשתף תמונה ישירות. מורידים את התמונה (⬇️), ושולחים אותה בוואטסאפ יחד עם ההודעה (💬).';
     } catch (e) { if (e && e.name !== 'AbortError') { console.warn(e); sm.textContent = 'השיתוף לא הצליח. מורידים את התמונה ומצרפים אותה ידנית.'; } }
   };
-  document.getElementById('giftWaTo').oninput = e => { document.getElementById('giftWaBtn').href = giftWhatsappUrl(r.saved, e.target.value); };
-  document.getElementById('giftCopyCode').onclick = async e => { try { await navigator.clipboard.writeText(r.saved); e.target.textContent = '✓ הקוד הועתק'; } catch { prompt('העתיקי את הקוד:', r.saved); } };
+  document.getElementById('giftWaTo').oninput = e => { document.getElementById('giftWaBtn').href = giftWhatsappUrl(r.saved, e.target.value); };  document.getElementById('giftCopyCode').onclick = async e => { try { await navigator.clipboard.writeText(r.saved); e.target.textContent = '✓ הקוד הועתק'; } catch { prompt('העתיקי את הקוד:', r.saved); } };
   document.getElementById('giftCopy').onclick = async e => { try { await navigator.clipboard.writeText(text); e.target.textContent = '✓ הועתק'; } catch { prompt('העתיקי את ההודעה:', text); } };
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
@@ -2119,6 +2118,16 @@ async function createJoinCode(gameId, gameDate, purchased) {
   return null; // לא נורא — מנהל המשחק יקבל קוד כשהוא פותח את המשחק
 }
 // מסך ”שולחים ללקוח את הפרטים” — אחרי אישור תשלום או אחרי סיסמה חדשה. מסודר לפי: מנהל המשחק · קוד לקבוצות · איך מפעילים
+/* Ayelet 03.12.26 ("I'm afraid she won't see the email - after the order is approved, a button straight to WhatsApp: thank you for
+   buying, we sent you an email with all the details, maybe it went to spam") - opens WhatsApp to the customer's phone with the text ready */
+function customerWaText(o) {
+  return `שלום ${o.buyerName}, תודה שרכשת את משחק המשפחה! 🎉\nשלחנו לך עכשיו מייל לכתובת ${o.email} עם כל הפרטים: הקישור למשחק, קוד ההצטרפות והקישור למסך המקרן.\n📩 לא רואה את המייל? כדאי לחפש גם בספאם ובקידומי מכירות — ואם הוא שם, לסמן ”לא ספאם”.\nמספר הזמנה: ${o.code} · יום המשחק: ${formatDateHe(o.gameDate)}\nיש שאלה? אני כאן בשבילכם 😊`;
+}
+function customerWaLink(o) {
+  const p = normalizePhone(o.phone || '');
+  if (!/^0\d{8,9}$/.test(p)) return '';
+  return `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="https://wa.me/972${p.slice(1)}?text=${encodeURIComponent(customerWaText(o))}">💬 וואטסאפ ללקוח: ”שלחנו לך מייל”</a>`;
+}
 async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const credBox = document.getElementById('credBox');
   /* 11.11.26 - no game manager: the email has only the join link + how to play (no password) */
@@ -2131,7 +2140,7 @@ async function showCred(o, password, title, opening, joinCode, subjectLine) {
   window.lastCred = { to: o.email, subject, text };
   const autoBtn = (await getEmailCfg()).serviceId ? '<button class="buy" type="button" onclick="window.autoSendCred(this)">📧 שליחה אוטומטית ללקוח עכשיו</button>' : '';
   credBox.innerHTML = `<div class="cred"><strong>${title}</strong>\n<strong>עכשיו שולחים ללקוח את הפרטים במייל:</strong>\n${esc(text)}
-    <div class="order-actions">${autoBtn}${emailButtons(o.email, subject, text)}<button class="game-btn" type="button" onclick="navigator.clipboard.writeText(window.lastCredText);this.textContent='הועתק ✓'">העתקה</button></div>
+    <div class="order-actions">${autoBtn}${customerWaLink(o)}${emailButtons(o.email, subject, text)}<button class="game-btn" type="button" onclick="navigator.clipboard.writeText(window.lastCredText);this.textContent='הועתק ✓'">העתקה</button></div>
     <p class="smallnote">הסיסמה לא נשמרת במערכת — שלחי אותה עכשיו. אם היא תאבד, לוחצים בהזמנה ”🔑 סיסמה חדשה ללקוח”.</p></div>`;
   credBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
