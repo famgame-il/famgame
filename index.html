@@ -1502,7 +1502,7 @@ async function showAdminPanel(user) {
       <div class="order-actions" style="margin-top:10px"><button class="game-btn" type="button" onclick="window.saveEmailCfg()">שמירה</button><button class="game-btn" type="button" onclick="window.testEmail()">שליחת מייל בדיקה אליי</button></div><p id="emMsg" class="smallnote" role="status"></p></details>
     <div id="adminTools"></div>`;
   window.loadAiUsage();
-  try { const s = await getDoc(doc(db, 'settings', 'payment')); if (s.exists()) { document.getElementById('bitPhoneInput').value = formatPhone(s.data().bitPhone || ''); document.getElementById('bitLinkInput').value = s.data().bitLink || ''; } } catch (e) { console.warn(e); }
+  try { const s = await getDoc(doc(db, 'settings', 'payment')); if (s.exists()) { adminPay = { bitPhone: s.data().bitPhone || '', bitLink: s.data().bitLink || '' }; document.getElementById('bitPhoneInput').value = formatPhone(s.data().bitPhone || ''); document.getElementById('bitLinkInput').value = s.data().bitLink || ''; } } catch (e) { console.warn(e); }
   await loadPricing();
   [['pcBase', 'basePrice'], ['pcUpTo', 'baseUpTo'], ['pcExtra', 'perExtra'], ['pcCap', 'cap']].forEach(([id, k]) => document.getElementById(id).value = PRICING[k]);
   document.getElementById('pcMsg').textContent = 'כרגע: ' + pricingExample();
@@ -1557,6 +1557,7 @@ function couponUse(orders) {
   return list.length ? `<span style="flex-basis:100%">🎟️ קופונים: ${list.map(([k, c]) => `<b dir="ltr">${esc(k)}</b> × ${c}`).join(' · ')}</span>` : '';
 }
 function renderOrders() {
+  try { updateAiForecast(); } catch (e) { console.warn('ai forecast', e); }
   const today = israelGameDay(), real = adminOrders.filter(o => !isTestOrder(o)), tests = adminOrders.filter(isTestOrder);
   const counts = { pending: 0, paid: 0, cancelled: 0 }; real.forEach(o => counts[o.status] = (counts[o.status] || 0) + 1);
   /* Ayelet 03.12.26 - a cancelled order "does not exist": not in the number of orders and not in "הכול" (only in the ”בוטלו” tab) */
@@ -1630,7 +1631,7 @@ function orderCard(o) {
   const nudged = o.unpaidEmailAt ? `<span>📧 נשלח מייל ”לא סיימת” (${o.unpaidEmailAt.toDate().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' })})${o.unpaidEmailOk === false ? ' <span class="warn">— לא הגיע</span>' : ''}</span>` : '';
   const wiped = o.dataDeletedAt ? `<span>🧹 נתוני המשחק נמחקו (${o.dataDeletedAt.toDate().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })})</span>` : '';
   let actions = '';
-  if (o.status === 'pending') actions += `<button class="buy" type="button" onclick="window.adminApprove('${o.id}')">${isFreeOrder(o) ? (isGiftOrder(o) ? '🎁 אישור שובר המתנה ושליחת מייל ללקוח' : '🎁 אישור ההזמנה בחינם ושליחת מייל ללקוח') : '✅ התשלום התקבל — אישור ושליחת מייל ללקוח'}</button><button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול הזמנה</button>`;
+  if (o.status === 'pending') actions += `<button class="buy" type="button" onclick="window.adminApprove('${o.id}')">${isFreeOrder(o) ? (isGiftOrder(o) ? '🎁 אישור שובר המתנה ושליחת מייל ללקוח' : '🎁 אישור ההזמנה בחינם ושליחת מייל ללקוח') : '✅ התשלום התקבל — אישור ושליחת מייל ללקוח'}</button>${isFreeOrder(o) ? '' : pendingWaLink(o)}<button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול הזמנה</button>`;
   if (o.status === 'paid') actions += `${customerWaLink(o)}<button class="game-btn" type="button" onclick="window.adminResendEmail('${o.id}')">📧 שליחת המייל שוב</button><button class="game-btn" type="button" onclick="window.adminNewPassword('${o.id}')">🔑 סיסמה חדשה ללקוח</button>`;
   /* Ayelet 29.11.26 - the date box: a changed (unsaved) date is marked yellow + a clear "💾 save" button */
   if (o.status !== 'cancelled') actions += `<span><input type="date" id="date-${o.id}" value="${esc(o.gameDate)}" aria-label="תאריך המשחק" oninput="window.adminDateTyped('${o.id}')" onchange="window.adminDateTyped('${o.id}')"> <button class="game-btn" id="datebtn-${o.id}" type="button" onclick="window.adminChangeDate('${o.id}')">💾 שמירת תאריך חדש</button><span class="warn" id="datehint-${o.id}" hidden> ← התאריך עוד לא נשמר — לוחצים ”💾 שמירת תאריך חדש”</span></span>`;
@@ -2012,10 +2013,15 @@ window.adminApprove = async function (id) {
   }
   const { total, percent } = orderPrice(o);
   if (!confirm(`${percent >= 100 ? `לאשר את ההזמנה ${isGiftOrder(o) ? 'עם שובר המתנה' : 'בחינם'} של ${o.buyerName} (הזמנה ${o.code}, קופון ${o.coupon})?` : `לאשר שהתקבל בביט תשלום של ${total} ₪ מ־${o.buyerName} (הזמנה ${o.code})?`}\nאחרי האישור המשחק יוקם, ומייל עם הקישור, קוד ההצטרפות והפרטים יישלח ל־${o.email} מיד.`)) return;
+  /* Ayelet 04.12.26 ("I want everything to happen in 'approve' - the email AND the WhatsApp, not more buttons"): a tab is opened NOW,
+     still inside the click (later the browser would block it), and becomes the WhatsApp to the customer when the approval is done */
+  let waWin = null;
+  if (customerWaUrl(o, '.')) { try { waWin = window.open('', '_blank'); if (waWin) waWin.document.write('<p dir="rtl" style="font:22px sans-serif;padding:30px">💬 פותחים וואטסאפ ללקוח… ⏳</p>'); } catch (e) { waWin = null; } }
+  const waClose = () => { try { if (waWin && !waWin.closed) waWin.close(); } catch (e) { } };
   credBox.innerHTML = '<div class="cred">יוצרים משתמש…</div>';
   let ownerUid, password;
   try { ({ uid: ownerUid, password } = await createOrderLogin(o.email)); }
-  catch (e) { console.warn(e); credBox.innerHTML = `<div class="cred warn">יצירת המשתמש נכשלה (${esc(e.code || e.message)}). נסי שוב.</div>`; return; }
+  catch (e) { console.warn(e); waClose(); credBox.innerHTML = `<div class="cred warn">יצירת המשתמש נכשלה (${esc(e.code || e.message)}). נסי שוב.</div>`; return; }
   // קוד ההצטרפות לקבוצות נוצר כבר עכשיו ונשלח במייל (קוד קיים נדחה ב־Firebase, ואז מנסים אחר)
   const joinCode = await createJoinCode(id, o.gameDate, o.participants);
   try {
@@ -2030,7 +2036,7 @@ window.adminApprove = async function (id) {
     autoLiveDocs(batch, id, joinCode, o.participants);
     await batch.commit();
   } catch (e) {
-    console.warn(e);
+    console.warn(e); waClose();
     credBox.innerHTML = '<div class="cred warn">שמירת המשחק נכשלה. לחצי שוב על ”התשלום התקבל” — תיווצר סיסמה חדשה.</div>';
     return;
   }
@@ -2041,8 +2047,46 @@ window.adminApprove = async function (id) {
   /* Ayelet 19.11.26 - one press: approving the payment also sends the customer the email at once (if it fails - the Gmail / copy buttons stay) */
   const sendBtn = credBox.querySelector('button[onclick^="window.autoSendCred"]');
   if (sendBtn) await window.autoSendCred(sendBtn);
+  /* (04.12.26) and the WhatsApp to the customer ("we sent you an email, maybe in spam") - in the tab opened at the click */
+  const waUrl = customerWaUrl(o, customerWaText(o));
+  if (waUrl && waWin && !waWin.closed) { try { waWin.location.href = waUrl; } catch (e) { waWin = null; } }
+  if (waUrl && !(waWin && !waWin.closed)) credBox.insertAdjacentHTML('afterbegin', '<p class="warn" style="font-weight:700">💬 הדפדפן לא פתח את הוואטסאפ לבד — לחצי על הכפתור הירוק ”וואטסאפ ללקוח” למטה.</p>');
 };
 /* Ayelet 11.11.26 */
+/* Ayelet 04.12.26 ("'enough for 2014 sentences' - I have no idea what that means. 5 games? I need to know how much the coming games
+   will take, to get ready"): the credit in GAMES, and the coming orders day by day with what they will take.
+   One group's cost = allUsd / allGroups from the server (counted from 04.12.26; until 8 groups are counted - the 03.12 measure:
+   $0.85 for 10 groups ≈ $0.09 a group). Groups of an order ≈ participants / 2.5 (pairs and threes). */
+const AI_GROUP_USD_START = 0.09;
+var aiLeftUsd = null, aiGroupUsd = AI_GROUP_USD_START;
+const aiGroupsFor = n => Math.max(4, Math.ceil((Number(n) || 0) / 2.5));
+const usd = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
+function aiGamesHtml(u, left) {
+  aiGroupUsd = (Number(u.allGroups) >= 8 && Number(u.allUsd) > 0) ? Number(u.allUsd) / Number(u.allGroups) : AI_GROUP_USD_START; aiLeftUsd = left;
+  const g25 = aiGroupsFor(25), games25 = Math.floor(left / (g25 * aiGroupUsd));
+  const ex = [10, 25, 50, 100].map(n => `${n} משתתפים ≈ <strong>${usd(aiGroupsFor(n) * aiGroupUsd)}</strong>`).join(' · ');
+  return `<p style="font-size:17px">🎮 מה שנשאר מספיק לבערך <strong>${games25} משחקים של 25 משתתפים</strong> (בערך ${Math.floor(left / aiGroupUsd)} קבוצות).</p>
+    <p class="smallnote">כמה עולה משחק (בערך): ${ex}. קבוצה אחת ≈ ${usd(aiGroupUsd)}${Number(u.allGroups) >= 8 ? ` — לפי ${u.allGroups} קבוצות ששיחקו` : ' — הערכה ראשונה, תתעדכן לבד אחרי עוד משחקים'}.</p>`;
+}
+/* the coming games (paid + pending, not tests / cancelled), day by day, and what is left after them */
+function updateAiForecast() {
+  const box = document.getElementById('aiForecast'); if (!box || aiLeftUsd == null || !Array.isArray(adminOrders)) return;
+  const today = israelGameDay(), byDay = {};
+  adminOrders.filter(o => !isTestOrder(o) && (o.status === 'paid' || o.status === 'pending') && o.gameDate >= today).forEach(o => {
+    const d = byDay[o.gameDate] = byDay[o.gameDate] || { paid: 0, pending: 0, people: 0, groups: 0 };
+    d[o.status]++; d.people += Number(o.participants) || 0; d.groups += aiGroupsFor(o.participants);
+  });
+  const days = Object.keys(byDay).sort();
+  if (!days.length) { box.innerHTML = '<p class="smallnote">📅 אין משחקים קרובים כרגע.</p>'; return; }
+  let left = aiLeftUsd, outDay = '';
+  const rows = days.map(day => { const d = byDay[day], cost = d.groups * aiGroupUsd; left -= cost; if (left < 0 && !outDay) outDay = day;
+    return `<tr><td>${formatDateHe(day)}${day === today ? ' (היום)' : ''}</td><td>${d.paid + d.pending}${d.pending ? ` <span class="smallnote">(${d.pending} ממתינות)</span>` : ''}</td><td>${d.people}</td><td>כ־${d.groups}</td><td><strong>${usd(cost)}</strong></td><td style="color:${left < 0 ? '#c0392b' : 'inherit'}">${usd(Math.max(0, left))}</td></tr>`; }).join('');
+  const total = days.reduce((s, day) => s + byDay[day].groups * aiGroupUsd, 0);
+  box.innerHTML = `<h4 style="margin:14px 0 6px">📅 המשחקים הקרובים — כמה קרדיט ינוצל</h4>
+    <div style="overflow-x:auto"><table class="orders-table" style="width:100%;font-size:15px"><thead><tr><th>יום</th><th>הזמנות</th><th>משתתפים</th><th>קבוצות</th><th>ינוצל בערך</th><th>יישאר אחרי</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${outDay ? `<p class="warn" style="font-size:17px"><strong>🔴 הקרדיט לא יספיק — צריך לטעון לפני ${formatDateHe(outDay)}</strong> (כל המשחקים הקרובים ביחד: בערך ${usd(total)}).</p>`
+      : `<p>✅ מספיק לכל המשחקים הקרובים (ביחד בערך ${usd(total)}), ויישארו בערך <strong>${usd(left)}</strong>.</p>`}`;
+}
 /* Elkana's AI money: the server adds the cost of every AI call to settings/aiUsage. Here: how much of the credit was used,
    a red warning from 80% (or if the credit ran out), and "I topped up" to start counting again */
 window.loadAiUsage = async function () {
@@ -2053,11 +2097,14 @@ window.loadAiUsage = async function () {
   const warn = u.creditProblem ? '<p class="warn" style="font-size:17px"><strong>🔴 הקרדיט ב־Anthropic נגמר (או שהמפתח לא עובד)!</strong> המשחק ממשיך, אבל אלקנה אומר רק משפטים מוכנים מראש. טעני קרדיט ב־console.anthropic.com ← Billing, ואז לחצי למטה ”טענתי קרדיט”.</p>'
     : pct >= 80 ? `<p class="warn" style="font-size:17px"><strong>🟠 נוצלו ${pct}% מהקרדיט — כדאי לטעון עכשיו</strong> (console.anthropic.com ← Billing), לפני המשחק הבא.</p>` : '';
   box.innerHTML = `<h3>🤖 הקרדיט של אלקנה (Anthropic)</h3>${warn}
-    <p>נוצלו בערך <strong>$${spent.toFixed(2)}</strong> מתוך <strong>$${budget}</strong> שטענת — נשארו בערך <strong>$${left.toFixed(2)}</strong>.<br>עד עכשיו אלקנה אמר ${u.calls || 0} משפטים${u.calls && spent > 0 ? ` — מה שנשאר מספיק לעוד בערך ${Math.floor(left / (spent / u.calls))} משפטים` : ''}.</p>
+    <p>נוצלו בערך <strong>$${spent.toFixed(2)}</strong> מתוך <strong>$${budget}</strong> שטענת — נשארו בערך <strong>$${left.toFixed(2)}</strong>.</p>
+    ${aiGamesHtml(u, left)}
     <div style="background:#eee;border-radius:8px;height:14px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct >= 80 || u.creditProblem ? '#c0392b' : '#2e9d5b'}"></div></div>
-    <p class="smallnote">המספר הוא הערכה של השרת לפי כל משפט של אלקנה (Claude Sonnet). משחק אחד עולה בערך כמה סנטים. המספר המדויק — ב־console.anthropic.com.</p>
+    <div id="aiForecast"></div>
+    <p class="smallnote">המספרים הם הערכה של השרת לפי כל משפט של אלקנה (Claude Sonnet). המספר המדויק — ב־console.anthropic.com.</p>
     <div class="order-actions"><label>כמה טענתי ($)<input id="aiBudget" type="number" min="1" step="1" value="${budget}" style="width:80px"></label><button class="game-btn" type="button" onclick="window.aiTopUp()">💳 טענתי קרדיט — מתחילים לספור מחדש</button></div><p id="aiUsageMsg" class="smallnote" role="status"></p>`
     + await alertsHtml();
+  try { updateAiForecast(); } catch (e) { console.warn('ai forecast', e); }
 };
 /* Ayelet 11.11.26 - "if credit or space runs out somewhere, I must know": the server emails her (alerts.js).
    Here: where the alerts go, the last alert (sent / failed and why), and a test email button. */
@@ -2157,10 +2204,26 @@ async function createJoinCode(gameId, gameDate, purchased) {
 function customerWaText(o) {
   return `שלום ${o.buyerName}, תודה שרכשת את משחק המשפחה! 🎉\nשלחנו לך עכשיו מייל לכתובת ${o.email} עם כל הפרטים: הקישור למשחק, קוד ההצטרפות והקישור למסך המקרן.\n📩 לא רואה את המייל? כדאי לחפש גם בספאם ובקידומי מכירות — ואם הוא שם, לסמן ”לא ספאם”.\nמספר הזמנה: ${o.code} · יום המשחק: ${formatDateHe(o.gameDate)}\nיש שאלה? אני כאן בשבילכם 😊`;
 }
-function customerWaLink(o) {
+function customerWaUrl(o, text) {
   const p = normalizePhone(o.phone || '');
-  if (!/^0\d{8,9}$/.test(p)) return '';
-  return `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="https://wa.me/972${p.slice(1)}?text=${encodeURIComponent(customerWaText(o))}">💬 וואטסאפ ללקוח: ”שלחנו לך מייל”</a>`;
+  return /^0\d{8,9}$/.test(p) ? `https://wa.me/972${p.slice(1)}?text=${encodeURIComponent(text)}` : '';
+}
+function customerWaLink(o) {
+  const u = customerWaUrl(o, customerWaText(o));
+  if (!u) return '';
+  return `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${u}">💬 וואטסאפ ללקוח: ”שלחנו לך מייל”</a>`;
+}
+/* Ayelet 04.12.26 ("an order that is pending - she did not pay, the Bit did not come - I want to ask her what is happening, on WhatsApp,
+   like the email, because the emails go to spam") - a WhatsApp button on a pending order, with the same text as the "לא סיימת" email */
+var adminPay = { bitPhone: '', bitLink: '' };
+function pendingWaText(o) {
+  const total = orderPrice(o).total, link = /^https:\/\//.test(adminPay.bitLink || '') ? adminPay.bitLink : '', phone = adminPay.bitPhone || '';
+  const pay = [link ? `בקישור: ${link}` : '', phone ? `${link ? 'או ' : ''}בביט — ${total.toLocaleString('he-IL')} ₪ למספר ${formatPhone(phone)}` : ''].filter(Boolean).join('\n');
+  return `שלום ${o.buyerName}, ראינו שהזמנת את משחק המשפחה 🙂 ועוד לא הגיע התשלום — הכול בסדר?\n\nמספר הזמנה: ${o.code}\nמשתתפים: ${o.participants} · יום המשחק: ${formatDateHe(o.gameDate)}\nלתשלום: ${total.toLocaleString('he-IL')} ₪\n${pay ? `\nכדי לסיים נשאר רק לשלם:\n${pay}\nבהערה לתשלום כותבים: הזמנה ${o.code}\n` : ''}\nאחרי התשלום נשלח לך מייל עם הקישור למשחק (כדאי לבדוק גם בספאם).\nיש שאלה או משהו לא הסתדר? אני כאן בשבילכם 😊`;
+}
+function pendingWaLink(o) {
+  const u = customerWaUrl(o, pendingWaText(o));
+  return u ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${u}">💬 וואטסאפ ללקוח: ”ראינו שהזמנת — מה קורה?”</a>` : '';
 }
 async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const credBox = document.getElementById('credBox');
@@ -5280,6 +5343,22 @@ window.closeTruth = function () { const ov = document.getElementById('truthOv');
 const WHO_STAGES = ['whoIntro', 'whoRecord', 'whoGuess', 'whoDone'];
 const WHO_MAX_SECS = 20, WHO_PER_Q = 6, WHO_REC_MINUTES = 12, WHO_GUESS_SECS = 90, WHO_MAX_AUDIO = 690000;
 const WHO_MIC_DENIED = 'צריך לאשר גישה למיקרופון: לוחצים על 🔒 ליד הכתובת למעלה ← מיקרופון ← אפשר, ומנסים שוב. אם זה לא מסתדר — אפשר לדלג, והמשחק ימשיך בלי ההקלטות מהמכשיר הזה.';
+/* Ayelet 03.12.26 ("a group could not record in stage 3 - the phone blocked the microphone"; 4 phones in that game: 2 iPhones, Samsung, Android).
+   A clear box with the steps for THIS phone (iPhone Safari / Chrome on iPhone / Samsung / Android Chrome / inside WhatsApp), and a "try again"
+   button. retryJs = what the button runs (the same recording / the mic test). */
+function micHelpHtml(retryJs) {
+  const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua), samsung = /SamsungBrowser/i.test(ua), iosChrome = ios && /CriOS/.test(ua);
+  let title, steps;
+  if (inApp) { title = 'הקישור נפתח בתוך וואטסאפ — שם אי אפשר להקליט'; steps = [ios ? 'לוחצים על ⋯ או על הסמל של ספארי (למטה או למעלה) ← ”פתיחה בספארי”' : 'לוחצים על ⋮ (שלוש נקודות למעלה) ← ”פתיחה בכרום” / ”פתיחה בדפדפן”', 'בדפדפן — המשחק חוזר לאותו מקום. לוחצים שוב 🎙️ ומאשרים ”אפשר / Allow”']; }
+  else if (iosChrome) { title = 'באייפון עם כרום — צריך לאשר את המיקרופון לכרום'; steps = ['יוצאים להגדרות של הטלפון ⚙️ ← גוללים ל־Chrome ← מדליקים ”מיקרופון”', 'חוזרים למשחק, מרעננים את הדף ↻ (המשחק ממשיך מאותו מקום)', 'לוחצים 🎙️ ומאשרים ”אפשר / Allow”']; }
+  else if (ios) { title = 'באייפון — מאשרים את המיקרופון לאתר'; steps = ['לוחצים על ”aA” (או על הסמל שליד הכתובת) ← ”הגדרות אתר” ← מיקרופון ← ”אפשר” (Allow)', 'אם אין שם מיקרופון: הגדרות הטלפון ⚙️ ← אפליקציות ← Safari ← מיקרופון ← ”אפשר”', 'חוזרים למשחק, מרעננים את הדף ↻ (המשחק ממשיך מאותו מקום), ולוחצים שוב 🎙️']; }
+  else if (samsung) { title = 'בסמסונג — מאשרים את המיקרופון לאתר'; steps = ['לוחצים על 🔒 ליד הכתובת למעלה ← ”הרשאות” ← מיקרופון ← ”אפשר”', 'אם זה לא עוזר: הגדרות הטלפון ⚙️ ← אפליקציות ← Samsung Internet ← הרשאות ← מיקרופון ← ”אפשר”', 'חוזרים למשחק, מרעננים את הדף ↻ (המשחק ממשיך מאותו מקום), ולוחצים שוב 🎙️']; }
+  else { title = 'מאשרים את המיקרופון לאתר'; steps = ['לוחצים על 🔒 (או ⚙️) ליד הכתובת למעלה ← ”הרשאות” ← מיקרופון ← ”אפשר”', 'אם זה לא עוזר: הגדרות הטלפון ⚙️ ← אפליקציות ← Chrome ← הרשאות ← מיקרופון ← ”אפשר”', 'חוזרים למשחק, מרעננים את הדף ↻ (המשחק ממשיך מאותו מקום), ולוחצים שוב 🎙️']; }
+  return `<div class="net-tip" role="alert" style="margin:8px 0"><strong>🎙️ המיקרופון חסום — ${esc(title)}</strong><ol style="margin:6px 0;padding-inline-start:22px">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
+    + `<div class="order-actions"><button class="buy" type="button" onclick="${retryJs}">🔄 אישרתי — נסו שוב</button><button class="game-btn" type="button" onclick="location.reload()">↻ רענון הדף</button></div>`
+    + `<p class="smallnote" style="margin:6px 0 0">עדיין לא הולך? לא נורא — המשחק ממשיך. רק ההקלטות שלכם לא ייכנסו, ואתם עדיין מנחשים את ההקלטות של כולם.</p></div>`;
+}
 const ridPid = rid => rid.slice(0, rid.lastIndexOf('_')), ridQ = rid => Number(rid.slice(rid.lastIndexOf('_') + 1));
 /* (28.11.26) whoRecHurryEnd / whoHurryEnd: half of the groups finished -> the others got a few more minutes (the server's clock) */
 const hurryMs = (end, h) => (h && h.toMillis ? Math.min(end, h.toMillis()) : end);
@@ -5502,7 +5581,7 @@ function renderGroupWho(main) {
     c.whoBuilt = null;
     const recMin = st.whoRecMinPlan || WHO_REC_MINUTES;
     videoGate(main, c, 's3', ['elkana-stage3.mp4'], 'e-instructions.jpg', 'אלקנה מסביר את שלב 3 🔊', `<div id="whoIntro">${stageHeadline(3)}${LEARN_TITLE}${nowBox('שלב 3 — מי אמר את זה?! 🎙️', [`יש ${WHO_SAID_QUESTIONS.length} שאלות מצחיקות. על כל שאלה עונה משתתף אחד מהקבוצה — כל פעם מישהו אחר. מקליטים בטלפון של הקבוצה, עד 20 שניות לכל תשובה, כמו הודעה קולית. בלי שעון — כשסיימתם לוחצים ”סיימנו”.`, st.proj ? 'אחר כך האתר משנה קצת את הקולות 😄 וההקלטות מתנגנות במקרן לכולם יחד — לכל הקלטה 20 שניות לנחש בטלפון מי אמר.' : 'אחר כך האתר משנה קצת את הקולות 😄 וכל קבוצה שומעת הקלטות של הקבוצות האחרות — שאלה אחרי שאלה, עם שעון.', 'מי לדעתכם אמר כל תשובה? מקלידים את תחילת השם ובוחרים מהרשימה (אפשר לבחור רק שם מהרשימה). כל זיהוי נכון = עד 100 נקודות — ⚡ מהר = יותר!'], 0, 'לפני שלוחצים ”הבנתי”: לוחצים ”🎙️ בדיקת מיקרופון” ומאשרים גישה.')}
-      <button class="buy" type="button" onclick="window.whoMicTest(this)">🎙️ בדיקת מיקרופון</button><p class="smallnote" id="whoMicMsg"></p>
+      <button class="buy" type="button" onclick="window.whoMicTest(this)">🎙️ בדיקת מיקרופון</button><div class="smallnote" id="whoMicMsg" aria-live="polite"></div>
       </div>`, gotItHtml(c, 's3'), !!(c.group.gotIt && c.group.gotIt.s3));
     return;
   }
@@ -5536,7 +5615,7 @@ window.whoMicTest = async function (btn) {
   const msg = document.getElementById('whoMicMsg');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { msg.textContent = 'המכשיר הזה לא יכול להקליט. אפשר להקליט מטלפון אחר של הקבוצה (באייפון — לעדכן את המערכת).'; return; }
   try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); msg.innerHTML = '<strong>✓ המיקרופון עובד!</strong> 🔊 הגבירו גם את הווליום — בהמשך תשמעו הקלטות.'; }
-  catch (e) { console.warn(e); msg.textContent = WHO_MIC_DENIED; }
+  catch (e) { console.warn(e); msg.innerHTML = micHelpHtml('window.whoMicTest(this)'); }
 };
 // על כל שאלה עונה משתתף אחד מהקבוצה — כל פעם מישהו אחר (המערכת מחלקת, ואפשר להחליף). אם כבר נשמרה הקלטה — מי שהקליט אותה
 function whoSavedPid(c, q) { const rid = (c.group.whoRecs || []).find(r => ridQ(r) === q); return rid ? ridPid(rid) : null; }
@@ -5583,7 +5662,9 @@ function renderWhoRec(force) {
   const cur = w.pend ? 2 : done === total ? 3 : 1;
   box.innerHTML = nowBox('מה עושים?', ['מי שכתוב ב”מי עונה” לוחץ 🎙️ ומדבר', 'לוחצים ”✓ שמירה” ועוברים לשאלה הבאה', 'בסוף: ”סיימנו להקליט ✓”'], cur === 3 ? 2 : cur === 2 ? 1 : 0, '🤫 לא אומרים את השם בהקלטה!')
     + `<p class="who-progress">הוקלטו <strong>${done} מתוך ${total}</strong> שאלות</p>`
-    + (w.msg ? `<p class="${/✓/.test(w.msg) ? 'who-ok' : 'warn'}" style="font-weight:700">${esc(w.msg)}</p>` : '') + openRows
+    + (w.msg ? `<p class="${/✓/.test(w.msg) ? 'who-ok' : 'warn'}" style="font-weight:700">${esc(w.msg)}</p>` : '')
+    /* (03.12.26) the microphone is blocked - the steps for this phone + try again */
+    + (w.micQ != null ? micHelpHtml(`window.whoRecStart(${Number(w.micQ)})`) : '') + openRows
     + (done === total ? '<p class="who-ok" style="text-align:center;font-weight:700;font-size:18px">🎉 כל השאלות הוקלטו! לוחצים ”סיימנו להקליט”</p>' : '')
     /* (25.11.26 test: a group pressed "סיימנו" with no recording - and the whole guessing part was skipped) - at least one recording first */
     /* Ayelet 26.11.26 night: "in a real game you must record all 10, otherwise it does not work well" - "סיימנו" only after all of them */
@@ -5621,8 +5702,8 @@ window.whoRecStart = async function (q) {
   try { navigator.vibrate && navigator.vibrate(60); } catch (e) { }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { console.warn(e); w.starting = false; w.msg = WHO_MIC_DENIED; return renderWhoRec(true); }
-  w.starting = false;
+  catch (e) { console.warn(e); w.starting = false; w.micQ = q; return renderWhoRec(true); }
+  w.starting = false; w.micQ = null;
   if (groupCtx !== c || c.state.stage !== 'whoRecord') { stream.getTracks().forEach(t => t.stop()); return; }
   const mime = whoPickMime();
   let mr;
