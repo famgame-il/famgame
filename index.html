@@ -1636,7 +1636,7 @@ async function renderLiveGames() {
   const rows = await Promise.all(games.map(async o => {
     const gid = o.gameId || o.id;
     try {
-      const [s, gs] = await Promise.all([getDoc(liveDoc(gid, 'state')), getDocs(collection(db, 'familyGames', gid, 'groups'))]);
+      const [s, gs, scs] = await Promise.all([getDoc(liveDoc(gid, 'state')), getDocs(collection(db, 'familyGames', gid, 'groups')), getDocs(collection(db, 'familyGames', gid, 'screens')).catch(() => null)]);
       const st = s.exists() ? s.data() : {}, groups = gs.docs.map(d => ({ id: d.id, ...d.data() })), gone = st.gone || {};
       /* (05.12.26) the photos stage starts when the first group joins (enteredAt there = the day the order was approved -> "3526 דק׳") */
       const firstIn = Math.min(...groups.map(g => tsMs(g.createdAt) || Infinity));
@@ -1644,13 +1644,17 @@ async function renderLiveGames() {
       const started = stage !== 'photos' || groups.length > 0, over = stage === 'final';
       const people = groups.reduce((n, g) => n + (Number(g.size) || 0), 0), myErrs = errs.filter(e => e.gameId === gid);
       const stuck = started && !over && LIVE_STUCK_MIN[stage] && mins >= LIVE_STUCK_MIN[stage], EH = liveErrHtml(myErrs, st, over);
-      const warn = [stuck ? `⚠️ כבר ${mins} דקות באותו שלב — אולי צריכים עזרה` : '', EH.warn, Object.keys(gone).length ? `🚪 ${Object.keys(gone).length} קבוצות יצאו` : ''].filter(Boolean);
+      /* (05.12.26) is the projector alive? seenAt every 30 s (a sleeping / slowed-down computer writes rarely or never) */
+      const scrSeen = scs && scs.size ? Math.max(...scs.docs.map(d => tsMs(d.data().seenAt) || tsMs(d.data().at))) : 0, scrAgo = scrSeen ? Math.floor((Date.now() - scrSeen) / 60000) : 0;
+      const scrDead = !over && scrSeen && Date.now() - scrSeen > 150000 && (st.proj || stage === 'photos');
+      const scrText = !scrSeen || over ? '' : scrDead ? `⚠️ המקרן לא מגיב כבר ${scrAgo} דק׳ — כדאי שירעננו את דף המקרן` : ' · 📺 מקרן מחובר ✓';
+      const warn = [scrDead ? scrText : '', stuck ? `⚠️ כבר ${mins} דקות באותו שלב — אולי צריכים עזרה` : '', EH.warn, Object.keys(gone).length ? `🚪 ${Object.keys(gone).length} קבוצות יצאו` : ''].filter(Boolean);
       const status = !started ? '⏳ עוד לא התחיל — אף קבוצה לא נכנסה' : over ? '🏆 הסתיים (ההכרזה)' : `${SCREEN_TITLES[stage] || esc(stage)} · ${mins} דק׳`;
       const helpText = `שלום ${o.buyerName}, כאן משחק המשפחה 🙂 רצינו לבדוק שהכול מסתדר במשחק — צריכים עזרה במשהו?`;
       const wa = customerWaUrl(o, helpText);
       const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}</span>`).join(' ');
-      return `<div class="live-game${stuck || EH.open ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
-        <div><strong>${status}</strong>${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}</div>
+      return `<div class="live-game${stuck || EH.open || scrDead ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
+        <div><strong>${status}</strong>${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
         ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${EH.list}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
         <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}</div></div>`;
     } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
@@ -6299,8 +6303,29 @@ window.openScreen = async function (code) {
     clearInterval(window.__scrTimer); window.__scrTimer = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrTimer); const el = document.getElementById('scrClock'); if (el) { const end = screenEndMs(c.state); el.textContent = scrClockText(c.state, end); } if (c.state && c.state.proj && c.state.stage === 'assoc') renderScreen(); /* (30.11.26) the next picture by the clock */
       screenWhoTick(c); /* (30.11.26) stage 3 in the projector mode: the recordings by the clock */
       if (c.state && c.state.eyesProj && c.state.stage === 'eyes') renderScreen(); /* (30.11.26) stage 1: the next eyes by the clock */ }, 500);
+    screenKeepAwake(c, me);
   } catch (e) { console.warn('openScreen', e); if (msg()) msg().textContent = 'לא הצלחנו להתחבר למשחק. בדקו את האינטרנט ורעננו את הדף.'; }
 };
+/* Ayelet 05.12.26 (Michal's game: "the projector stopped at the start and did not go on, not in sync" - the server moved on in time and
+   no error was written, so the computer most likely slept / slowed the page down):
+   1. the screen stays awake (Wake Lock) as long as the projector page is open;
+   2. when the window comes back to the front / the computer wakes up - everything is drawn again at once, at the right second;
+   3. every 30 s the projector writes seenAt - the admin's "games today" box shows whether the projector is alive */
+async function screenWakeLock() {
+  const c = screenCtx; if (!c || document.hidden || !navigator.wakeLock) return;
+  try { if (!c.wake || c.wake.released) c.wake = await navigator.wakeLock.request('screen'); } catch (e) { }
+}
+function screenBeat(c, me) { if (screenCtx === c) updateDoc(me, { seenAt: serverTimestamp() }).catch(() => { }); }
+function screenKeepAwake(c, me) {
+  c.meRef = me; screenWakeLock(); screenBeat(c, me);
+  clearInterval(window.__scrBeat); window.__scrBeat = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrBeat); screenBeat(c, me); }, 30000);
+  if (window.__scrVis) return; window.__scrVis = true;
+  document.addEventListener('visibilitychange', () => {
+    const s = screenCtx; if (!s || document.hidden) return;
+    screenWakeLock(); if (s.meRef) screenBeat(s, s.meRef);
+    try { screenWhoTick(s); renderScreen(); screenSpeak(s); } catch (e) { console.warn('screen wake', e); }
+  });
+}
 window.screenSound = function () {
   const c = screenCtx; if (!c) return;
   c.sound = !c.sound;
