@@ -545,7 +545,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <div class="order-actions" style="margin-top:6px"><button class="game-btn" type="button" onclick="navigator.clipboard.writeText('https://www.getfamgame.com/?check').then(()=>{this.textContent='✓ הקישור הועתק'})">📋 העתקת הקישור</button><a class="game-btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=%D7%91%D7%93%D7%99%D7%A7%D7%94%20%D7%A7%D7%A6%D7%A8%D7%94%20%D7%A9%D7%94%D7%98%D7%9C%D7%A4%D7%95%D7%9F%20%D7%A9%D7%9C%D7%9B%D7%9D%20%D7%9E%D7%AA%D7%90%D7%99%D7%9D%20%D7%9C%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94%20%F0%9F%8E%89%20%D7%9C%D7%95%D7%97%D7%A6%D7%99%D7%9D%20%D7%95%D7%A8%D7%95%D7%90%D7%99%D7%9D%20%D7%AA%D7%95%D7%9A%20%D7%9B%D7%9E%D7%94%20%D7%A9%D7%A0%D7%99%D7%95%D7%AA%3A%20https%3A%2F%2Fwww.getfamgame.com%2F%3Fcheck">💬 שליחה בוואטסאפ<span class="vh"> (נפתח בחלון חדש)</span></a></div></div><div id="buyCheck" class="buy-check" aria-live="polite"><span class="smallnote">🔌 בודקים שהמכשיר הזה מתאים למשחק…</span></div></div>
 <p class="smallnote"><strong>🤖 בלי מנהל משחק:</strong> אלקנה החשמונאי, דמות AI, מנחה את כל המשחק בכל הטלפונים — כולם משחקים.</p>
 <div class="info"><form class="fields" id="orderForm" onsubmit="event.preventDefault();submitOrder()">
-<label for="people"><strong>מספר המשתתפים</strong></label><input id="people" type="number" min="10" max="100" step="1" value="30" required oninput="updateGroups();document.getElementById('countOkN').textContent=this.value||'?'">
+<label for="people"><strong>מספר המשתתפים</strong></label><input id="people" type="number" min="10" max="100" step="1" value="" placeholder="כמה משתתפים? (מינימום 10)" inputmode="numeric" required oninput="updateGroups();document.getElementById('countOkN').textContent=this.value||'?'">
 <div class="purchase-summary" id="groupSummary">30 משתתפים</div>
 <div class="purchase-summary" id="phoneSummary" style="background:#dceefa">📱 טלפון אחד לכל קבוצה — וזהו</div>
 <div class="purchase-summary" id="totalSummary">עלות כוללת: 320 ₪</div>
@@ -559,7 +559,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <label for="phone"><strong>טלפון נייד</strong></label><input id="phone" type="tel" inputmode="tel" placeholder="050-1234567" required autocomplete="tel" oninput="this.setCustomValidity('')">
 <label for="email"><strong>כתובת אימייל לקבלת פרטי הכניסה</strong></label><input id="email" type="email" placeholder="name@example.com" required maxlength="100" autocomplete="email">
 <label for="coupon"><strong>קוד קופון (אם יש)</strong></label><div class="order-actions"><input id="coupon" maxlength="30" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" dir="auto" placeholder="קוד הנחה" style="flex:1;min-width:140px" oninput="couponPercent=0;couponOnceHash=null;document.getElementById('couponMsg').textContent='';updateGroups()"><button class="game-btn" type="button" onclick="applyCoupon()">הפעלת הקופון</button></div><p id="couponMsg" class="smallnote" role="status"></p>
-<label class="count-confirm" for="countOk"><input type="checkbox" id="countOk" required oninvalid="this.setCustomValidity('סמנו שספרתם את כל המשתתפים, כולל הילדים')" onchange="this.setCustomValidity('')"> <span>ספרנו את כולם — <strong>כולל הילדים</strong> — ורשמנו את המספר המדויק: <strong id="countOkN">30</strong> משתתפים</span></label>
+<label class="count-confirm" for="countOk"><input type="checkbox" id="countOk" required oninvalid="this.setCustomValidity('סמנו שספרתם את כל המשתתפים, כולל הילדים')" onchange="this.setCustomValidity('')"> <span>ספרנו את כולם — <strong>כולל הילדים</strong> — ורשמנו את המספר המדויק: <strong id="countOkN">?</strong> משתתפים</span></label>
 <p class="smallnote">בשליחת ההזמנה את/ה מאשר/ת את <a href="#" onclick="famOpenDoc('termsModal');return false">התקנון ומדיניות הביטול</a> ואת <a href="#" onclick="famOpenDoc('privacyModal');return false">מדיניות הפרטיות</a>.</p>
 <button class="buy" type="submit" id="orderButton">שליחת הזמנה ומעבר לתשלום בביט</button><p id="purchaseMsg" aria-live="polite"></p>
 </form><div class="bit-box" id="bitBox" hidden></div><p class="smallnote" id="payNote">התשלום בביט. שם המשתמש והסיסמה נשלחים רק אחרי שהתשלום מתקבל.</p></div></section>
@@ -1010,6 +1010,8 @@ async function submitOrder(){
  const people=document.getElementById('people'),dateEl=document.getElementById('gameDate'),phoneEl=document.getElementById('phone');
  const msg=document.getElementById('purchaseMsg'),btn=document.getElementById('orderButton');
  const n=parseInt(people.value)||0;
+ /* (05.12.26 night, Ayelet: "people leave the 30 that was written there without changing it") - no number is written in advance; empty = asked to fill */
+ if(!n){people.setCustomValidity('כתבו כמה משתתפים יהיו — כולל הילדים');people.reportValidity();people.scrollIntoView({block:'center'});return;}
  if(n<10){people.setCustomValidity('אפשר לרכוש משחק החל מ־10 משתתפים');people.reportValidity();return;}
  people.setCustomValidity('');
  if(n>MAX_PARTICIPANTS){people.setCustomValidity('אפשר להזמין עד 100 משתתפים לאירוע');people.reportValidity();return;}
@@ -3524,19 +3526,22 @@ window.joinGame = async function () {
       // הקוד נכון, אבל מנהל המשחק עוד לא לחץ ”פתיחת המשחק” (המונה נוצר רק אז)
       if (!(await getDoc(liveDoc(gameId, 'groupCount'))).exists()) { msg.textContent = 'הקוד נכון ✓ — אבל המשחק עוד לא מוכן. נסו שוב בעוד דקה, ואם זה ממשיך — פנו למי שרכש את המשחק.'; btn.disabled = false; return; }
       // המונה מבטיח שאי־אפשר לפתוח יותר קבוצות ממה שנרכש — גם אם כמה קבוצות מצטרפות באותו רגע
-      await retryBusy(() => runTransaction(db, async tx => {
+      /* (05.12.26 night, Ayelet: "someone joins after the game started - he comes in where everybody is"): the phone cannot read the stage
+         before joining - it tries as usual, and if the photos are over it joins again with lateAt (the rules allow that until the finale) */
+      const joinTx = late => retryBusy(() => runTransaction(db, async tx => {
         const counter = await tx.get(liveDoc(gameId, 'groupCount'));
         const count = counter.data().count + 1;
-        tx.set(doc(db, 'familyGames', gameId, 'groups', uid), { name, size, index: count, ready: false, createdAt: serverTimestamp() });
+        tx.set(doc(db, 'familyGames', gameId, 'groups', uid), { name, size, index: count, ready: false, createdAt: serverTimestamp(), ...(late ? { lateAt: serverTimestamp() } : {}) });
         tx.update(liveDoc(gameId, 'groupCount'), { count });
       }), 6, true);
+      try { await joinTx(false); } catch (e) { if (e.code !== 'permission-denied') throw e; await joinTx(true); }
     }
     try { localStorage.setItem(GROUP_KEY, gameId); } catch (e) { }
     startGroup(gameId);
   } catch (e) {
     console.warn(e);
     /* (27.11.26) after the game started (stage 1) no group can join any more - said first, it is the usual reason */
-    msg.textContent = e.code === 'permission-denied' ? 'אי־אפשר להצטרף: המשחק כבר התחיל — אחרי שהקבוצות התחילו לשחק אי־אפשר להצטרף. (או שהמשחק מלא, או שעוד לא 6:00 בבוקר.)'
+    msg.textContent = e.code === 'permission-denied' ? 'אי־אפשר להצטרף: המשחק כבר בהכרזה על המנצחים, או שהוא מלא, או שעוד לא 6:00 בבוקר.'
       : e.code === 'auth/operation-not-allowed' ? 'ההצטרפות לקבוצות עוד לא הופעלה במערכת. פנו לבעלת האתר.'
       : 'ההצטרפות נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.';
     btn.disabled = false;
@@ -3926,11 +3931,28 @@ function closeVideoOverlay(silent) {
 function stuckHtml() { return '<p style="text-align:center;margin:14px 0 0"><button class="game-btn" type="button" style="font-size:14px" onclick="window.groupStuck(this)">😕 המשחק תקוע?</button> <button class="game-btn" type="button" style="font-size:13px;background:#f3f3f3;color:#555" onclick="window.groupLeave(this)">🚪 אנחנו לא רוצים להמשיך</button></p>'; }
 /* Ayelet 05.12.26 ("a button 'we don't want to go on' - it takes the group out, like you did now, and the game goes on"):
    leftAt = server time; the server puts the group in state.gone and the other groups go on without it */
-window.groupLeave = function (btn) {
+/* (05.12.26 night) "a group that left by mistake comes back" - backAt = server time; the server takes it out of state.gone */
+window.groupBack = function (btn) {
   const c = groupCtx; if (!c) return;
-  if (!confirm('לצאת מהמשחק? הקבוצה שלכם לא תמשיך לשחק, ושאר הקבוצות ימשיכו בלעדיכם.')) return;
-  updateGroupDoc(c, { leftAt: serverTimestamp() }).catch(e => { console.warn(e); alert('לא הצלחנו לעדכן. נסו שוב.'); });
-  if (btn) { btn.disabled = true; btn.textContent = '✓ יוצאים מהמשחק…'; }
+  updateGroupDoc(c, { backAt: serverTimestamp() }).catch(e => { console.warn(e); alert('לא הצלחנו לעדכן. נסו שוב.'); });
+  if (btn) { btn.disabled = true; btn.textContent = '✓ חוזרים למשחק…'; }
+};
+/* (05.12.26 night, Ayelet: "first a warning - are you sure? - so nobody leaves by one touch; people press OK once more"):
+   a big box over the screen (not the phone's small dialog), the safe answer first; only "כן, לצאת" writes leftAt */
+window.groupLeave = function () {
+  const c = groupCtx; if (!c || document.getElementById('leaveAsk')) return;
+  const ov = document.createElement('div'); ov.id = 'leaveAsk';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = `<div class="info" role="alertdialog" aria-modal="true" style="max-width:420px;text-align:center;background:#fff"><h3>⚠️ בטוחים שאתם רוצים לצאת מהמשחק?</h3>
+    <p>אחרי היציאה <strong>הקבוצה שלכם לא תמשיך לשחק</strong>, ושאר הקבוצות ימשיכו בלעדיכם.</p>
+    <p class="smallnote">יצאתם בטעות? אפשר לחזור רק מהטלפון הזה, בכפתור ”רוצים לחזור למשחק” — ואז ממשיכים מהשלב שבו כולם נמצאים.</p>
+    <div class="order-actions" style="justify-content:center"><button class="buy" type="button" id="leaveNo">✋ לא, ממשיכים לשחק</button><button class="game-btn" type="button" id="leaveYes" style="background:#f3f3f3;color:#a00">🚪 כן, לצאת מהמשחק</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#leaveNo').onclick = () => ov.remove();
+  ov.querySelector('#leaveYes').onclick = () => {
+    ov.remove();
+    updateGroupDoc(c, { leftAt: serverTimestamp() }).catch(e => { console.warn(e); alert('לא הצלחנו לעדכן. נסו שוב.'); });
+  };
 };
 /* when a clock on this phone ends, it "wakes" the server (the server checks the time by its own clock) */
 let lastTick = 0;
@@ -4149,7 +4171,7 @@ function renderGroup() {
   /* Ayelet 05.12.26 - a group that left the game (state.gone) sees a goodbye, not a game that does not wait for it */
   if ((c.state.gone || {})[c.uid]) {
     if (statusBox) statusBox.innerHTML = ''; if (add) add.style.display = 'none'; if (crop) crop.style.display = 'none';
-    setMain(main, '<div class="info" style="text-align:center"><h3>🚪 יצאתם מהמשחק</h3><p>תודה שהשתתפתם! שאר הקבוצות ממשיכות לשחק.</p></div>'); return;
+    setMain(main, '<div class="info" style="text-align:center"><h3>🚪 יצאתם מהמשחק</h3><p>שאר הקבוצות ממשיכות לשחק.</p><p><strong>יצאתם בטעות?</strong> אפשר לחזור — ממשיכים מהשלב שבו כולם נמצאים עכשיו.</p><button class="buy" type="button" onclick="window.groupBack(this)">↩️ רוצים לחזור למשחק</button></div>'); return;
   }
   if (c.state.stage === 'photos') {
     const editable = !c.group.ready, need = requiredFor(c.state, { ...c.group, id: c.uid }, c.players.length), cap = maxFor(c.state, need), missing = need - c.players.length;
@@ -4165,7 +4187,7 @@ function renderGroup() {
     }
     if (c.group.ready) {
       setTimeout(() => lobbyScroll(c), 0); /* (27.11.26) the "כולם כאן?" button in view */
-      setMain(main, lobbyHtml(c) + nowBox('מה עושים עכשיו?', ['כל המשתתפים הצטלמו.', 'לחצתם ”העלינו ואנחנו מוכנים”.', 'מחכים לשאר הקבוצות. כשכולן מוכנות — אלקנה מתחיל את המשחק לבד, עם שעון עצר.'], 2, `⏱️ כשיתחיל: יהיו לכם כ־${secsText(c.state.eyesPerPair || 15)} לכל תמונה, והשעון רץ למעלה במסך.<br><strong>⚡ מי שעונה מהר — מקבל יותר נקודות!</strong> (תשובה נכונה מיד = 100, בסוף הזמן = 50)`) + `<p><strong>✅ העליתם ${c.players.length === 1 ? 'משתתף אחד' : c.players.length + ' משתתפים'}:</strong></p>${members}<button class="game-btn" type="button" onclick="window.setGroupReady(false)">רגע, עוד לא — חזרה לצילום (או לתיקון שם)</button>`);
+      setMain(main, lobbyHtml(c) + nowBox('מה עושים עכשיו?', ['כל המשתתפים הצטלמו.', 'לחצתם ”העלינו ואנחנו מוכנים”.', 'מחכים לשאר הקבוצות. כשכולן מוכנות — אלקנה מתחיל את המשחק לבד, עם שעון עצר.'], 2, `⏱️ כשיתחיל: יהיו לכם כ־${secsText(c.state.eyesPerPair || 15)} לכל תמונה, והשעון רץ למעלה במסך.<br><strong>⚡ מי שעונה מהר — מקבל יותר נקודות!</strong> (תשובה נכונה מיד = 100, בסוף הזמן = 50)`) + lobbyMicHtml(c) + `<p><strong>✅ העליתם ${c.players.length === 1 ? 'משתתף אחד' : c.players.length + ' משתתפים'}:</strong></p>${members}<button class="game-btn" type="button" onclick="window.setGroupReady(false)">רגע, עוד לא — חזרה לצילום (או לתיקון שם)</button>`);
       add.hidden = true; crop.innerHTML = ''; pendingFace = null;
     } else {
       // ”העלינו ואנחנו מוכנים” נפתח רק כשהקבוצה העלתה בדיוק את מספר המשתתפים שלה
@@ -4306,7 +4328,7 @@ function eyesProjTick(c) {
 }
 function renderGroupEyes(main) {
   const c = groupCtx;
-  if (!c.assignment) { main.innerHTML = '<p>מחלקים את העיניים…</p>'; return; }
+  if (!c.assignment) { main.innerHTML = c.group.lateAt && !(c.state.goneBackAt || {})[c.uid] ? lateNote('העיניים') : ((c.state.goneBackAt || {})[c.uid] ? '<div class="info" style="text-align:center"><h3>👋 חזרתם למשחק!</h3><p>את העיניים של השלב הזה כבר חילקו לפני שחזרתם — אתם משחקים מהשלב הבא. עוד רגע זה מתחיל 🙂</p></div>' : '<p>מחלקים את העיניים…</p>'); return; }
   if (c.state.eyesProj && c.state.eyesStartedAt) return renderEyesProj(main); /* (30.11.26) the projector mode */
   c.nameList = c.assignment.names || [];
   const items = c.assignment.items || [], n = items.length;
@@ -5460,6 +5482,26 @@ function micHelpHtml(retryJs) {
     + `<div class="order-actions"><button class="buy" type="button" onclick="${retryJs}">🔄 אישרתי — נסו שוב</button><button class="game-btn" type="button" onclick="location.reload()">↻ רענון הדף</button></div>`
     + `<p class="smallnote" style="margin:6px 0 0">עדיין לא הולך? לא נורא — המשחק ממשיך. רק ההקלטות שלכם לא ייכנסו, ואתם עדיין מנחשים את ההקלטות של כולם.</p></div>`;
 }
+/* Ayelet 05.12.26 ("when everyone joins - a button to check that the phone may record, so it is solved before stage 3"): while a ready
+   group waits in the lobby - a mic check. Blocked -> the same steps box for this phone (micHelpHtml) right now, not in stage 3 */
+function lobbyMicHtml(c) {
+  const m = c.lobbyMic || '';
+  if (m === 'ok') return '<div class="info" style="margin:8px 0"><strong>🎙️ ✓ המיקרופון עובד</strong> — מוכנים להקלטות של שלב 3.</div>';
+  if (m === 'none') return '<div class="net-tip" style="margin:8px 0"><strong>🎙️ הטלפון הזה לא יכול להקליט</strong><p style="margin:6px 0">בשלב 3 מקליטים קול. אם יש לכם טלפון אחר — כדאי לשחק ממנו (באייפון — לעדכן את המערכת). אפשר גם להמשיך כך: רק ההקלטות שלכם לא ייכנסו.</p></div>';
+  if (m === 'bad') return micHelpHtml('window.lobbyMicTest(this)');
+  const asked = m === 'dismiss' ? '<p style="margin:6px 0"><strong>השאלה על המיקרופון נסגרה</strong> — לוחצים שוב, וכשהיא עולה לוחצים ”אפשר / Allow”.</p>' : '';
+  return `<div class="now-box" style="margin:8px 0;text-align:center"><p style="margin:0 0 6px"><strong>🎙️ בזמן שמחכים — בודקים שהטלפון יכול להקליט</strong></p><p style="margin:0 0 8px">בשלב 3 מקליטים קול בטלפון הזה. בודקים עכשיו, כדי שלא תהיה הפתעה אחר כך.</p>${asked}<button class="buy" type="button" onclick="window.lobbyMicTest(this)">🎙️ בדיקת מיקרופון</button></div>`;
+}
+window.lobbyMicTest = async function (btn) {
+  const c = groupCtx; if (!c) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ בודקים…'; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') c.lobbyMic = 'none';
+  else {
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); c.lobbyMic = 'ok'; }
+    catch (e) { console.warn(e); c.lobbyMic = /dismiss/i.test(String(e && e.message)) ? 'dismiss' : 'bad'; }
+  }
+  if (groupCtx === c) renderGroup();
+};
 const ridPid = rid => rid.slice(0, rid.lastIndexOf('_')), ridQ = rid => Number(rid.slice(rid.lastIndexOf('_') + 1));
 /* (28.11.26) whoRecHurryEnd / whoHurryEnd: half of the groups finished -> the others got a few more minutes (the server's clock) */
 const hurryMs = (end, h) => (h && h.toMillis ? Math.min(end, h.toMillis()) : end);
@@ -5743,6 +5785,8 @@ function renderWhoRec(force) {
   const c = groupCtx, box = document.getElementById('whoRec'); if (!c || !box) return;
   const w = c.who;
   if (!force && (w.rec || w.pend || w.saving || c.whoPlaying)) return;
+  /* (05.12.26 night) a group that joined after the photos has no participants to record - it waits for the guessing */
+  if (!c.players.length) { box.innerHTML = '<div class="info" style="text-align:center"><h3>👋 הצטרפתם באמצע</h3><p>בשלב ההקלטות משתתפים רק מי שהצטלם בתחילת המשחק. כשכולם יסיימו להקליט — כולם מנחשים מי אמר מה, גם אתם! 🎧</p></div>'; return; }
   const done = whoDoneCount(c), total = WHO_SAID_QUESTIONS.length;
   if (c.group.whoDone) {
     box.innerHTML = nowBox('מה עושים עכשיו?', ['הקלטתם את התשובות.', 'לחצתם ”סיימנו להקליט”.', 'מחכים לשאר הקבוצות. כשכולן יסיימו — מתחילים לנחש מי אמר מה!'], 2, '🎧 בניחוש — כל קבוצה בקצב שלה. לא צריך לרענן ולא לסגור את המסך.')
@@ -6099,10 +6143,12 @@ window.whoPaceNext = async function () {
   const main = document.getElementById('grpMain'); if (main) renderWhoPace(main);
   scrollTop();
 };
+/* (05.12.26 night) a group that joined in the middle: the stage it joined in was handed out before it came - a clear note, not "loading" */
+const lateNote = what => `<div class="info" style="text-align:center"><h3>👋 ברוכים הבאים למשחק!</h3><p>הצטרפתם באמצע — מכינים לכם עכשיו ${what} לנחש, עוד שנייה… 🙂</p></div>`;
 function renderGroupWhoGuess(main) {
   const c = groupCtx, st = c.state, r = st.whoRound, key = st.whoStartedAt ? st.whoStartedAt.toMillis() + ':' + r : null;
   if (!key) { main.innerHTML = '<p>מתחילים…</p>'; return; }
-  if (!c.whoAssign) { main.innerHTML = '<p>מחלקים את ההקלטות…</p>'; return; }
+  if (!c.whoAssign) { main.innerHTML = c.group.lateAt ? lateNote('הקלטות') : '<p>מחלקים את ההקלטות…</p>'; return; }
   c.nameList = c.whoAssign.names || [];
   if (st.whoProj) return renderWhoProj(main); /* (30.11.26) the projector mode */
   if (st.whoPace) return renderWhoPace(main);
