@@ -1482,6 +1482,7 @@ async function showAdminPanel(user) {
   /* Ayelet 16.11.26 - "a really tidy report, now it is a mess": the orders report first; every setting in a box that opens with a click */
   adminBox().innerHTML = `<div class="order-head" style="margin-bottom:12px"><span>מחוברת כ־<span dir="ltr">${esc(user.email || '')}</span></span><span>${logout} <a class="game-btn" href="#" style="text-decoration:none">← לאתר</a></span></div>
     <div id="credBox"></div>
+    <style>.live-game{border:1px solid #e3e6ee;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}.live-game.live-warn{border-color:#f0a020;background:#fff8ec}.live-head{margin-bottom:4px}.live-g{display:inline-block;background:#eef3ff;border-radius:8px;padding:1px 7px;margin:2px}.live-g.gone{background:#f3f3f3;color:#999;text-decoration:line-through}</style><div class="info" id="liveBox"><h3>🎮 משחקים היום — בזמן אמת</h3><div id="liveGames"><p class="smallnote">טוענים…</p></div></div>
     <div class="info"><h3>📋 הזמנות</h3><div id="adminSum"></div><div class="admin-filter" id="adminFilter"></div><div id="ordersList"><p class="smallnote">טוענים הזמנות…</p></div></div>
     <h3 class="admin-group">⚙️ הגדרות וכלים <span class="smallnote">(לחיצה על כותרת פותחת אותה)</span></h3>
     <details class="info admin-sec"><summary>🧪 משחק בדיקה (חינם)</summary><p class="smallnote">משחק אמיתי להיום, בלי רכישה ובלי תשלום — כדי לבדוק את שלבים 1, 2, 3 בעצמך. אפשר לשחק עם 2 קבוצות בלבד (2 טלפונים), ומנהל המשחק במחשב או בטלפון שלישי.</p>
@@ -1515,7 +1516,7 @@ async function showAdminPanel(user) {
   if (adminUnsub) adminUnsub();
   // הרשימה מתעדכנת בזמן אמת — הזמנה חדשה מופיעה מיד בלי לרענן
   adminUnsub = onSnapshot(query(collection(db, 'gameOrders'), orderBy('createdAt', 'desc'), limit(300)),
-    snap => { adminOrders = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderOrders(); refreshOnceUse().catch(e => console.warn(e)); syncCodePlaces().catch(e => console.warn('codes', e)); },
+    snap => { adminOrders = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderOrders(); if (!liveTimer) startLiveGames(); refreshOnceUse().catch(e => console.warn(e)); syncCodePlaces().catch(e => console.warn('codes', e)); },
     // ”אין הרשאה” כמעט תמיד = באותו דפדפן נכנסו בינתיים כמנהל משחק (ההתחברות התחלפה), לא כללי האבטחה
     err => {
       console.warn(err);
@@ -1599,6 +1600,42 @@ function renderOrders() {
   }).join('')}</tbody></table></div>` : '<p class="smallnote">אין הזמנות ברשימה הזו.</p>');
   fillOrderCodes();
 }
+/* Ayelet 05.12.26 ("games in real time for the admin - I want to see what is happening, and whether someone needs help"): every game of
+   today (and every test game) - its stage, for how long, the groups (who finished / who left), projector or not, errors from the
+   last hour, and a warning when it looks stuck - with a WhatsApp button to the customer. Read only, refreshed every 20 s while
+   the admin page is open. Nothing here writes anything */
+const LIVE_STUCK_MIN = { photos: 20, eyes: 12, eyesDone: 5, assocIntro: 5, assoc: 15, assocCheck: 5, assocDone: 5, whoIntro: 5, whoRecord: 16, whoGuess: 20, whoDone: 5 };
+let liveTimer = null;
+async function renderLiveGames() {
+  const box = document.getElementById('liveGames'); if (!box) { clearInterval(liveTimer); liveTimer = null; return; }
+  const today = israelToday();
+  const games = adminOrders.filter(o => o.status === 'paid' && (o.gameDate === today || (isTestOrder(o) && o.gameDate >= today)));
+  if (!games.length) { box.innerHTML = '<p class="smallnote">אין היום משחקים.</p>'; return; }
+  let errs = [];
+  try { errs = (await getDocs(query(collection(db, 'errorLog'), where('at', '>', Timestamp.fromMillis(Date.now() - 3600e3))))).docs.map(d => d.data()); } catch (e) { }
+  const rows = await Promise.all(games.map(async o => {
+    const gid = o.gameId || o.id;
+    try {
+      const [s, gs] = await Promise.all([getDoc(liveDoc(gid, 'state')), getDocs(collection(db, 'familyGames', gid, 'groups'))]);
+      const st = s.exists() ? s.data() : {}, groups = gs.docs.map(d => ({ id: d.id, ...d.data() })), gone = st.gone || {};
+      const stage = st.stage || '', since = tsMs(st.enteredAt) || 0, mins = since ? Math.floor((Date.now() - since) / 60000) : 0;
+      const started = stage !== 'photos' || groups.length > 0, over = stage === 'final';
+      const people = groups.reduce((n, g) => n + (Number(g.size) || 0), 0), myErrs = errs.filter(e => e.gameId === gid);
+      const stuck = started && !over && LIVE_STUCK_MIN[stage] && mins >= LIVE_STUCK_MIN[stage];
+      const warn = [stuck ? `⚠️ כבר ${mins} דקות באותו שלב — אולי צריכים עזרה` : '', myErrs.length ? `🛠️ ${myErrs.length} תקלות בשעה האחרונה` : '', Object.keys(gone).length ? `🚪 ${Object.keys(gone).length} קבוצות יצאו` : ''].filter(Boolean);
+      const status = !started ? '⏳ עוד לא התחיל — אף קבוצה לא נכנסה' : over ? '🏆 הסתיים (ההכרזה)' : `${SCREEN_TITLES[stage] || esc(stage)} · ${mins} דק׳`;
+      const helpText = `שלום ${o.buyerName}, כאן משחק המשפחה 🙂 רצינו לבדוק שהכול מסתדר במשחק — צריכים עזרה במשהו?`;
+      const wa = customerWaUrl(o, helpText);
+      const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}</span>`).join(' ');
+      return `<div class="live-game${warn.length ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
+        <div><strong>${status}</strong>${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}</div>
+        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
+        <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}</div></div>`;
+    } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
+  }));
+  box.innerHTML = rows.join('') + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
+}
+function startLiveGames() { clearInterval(liveTimer); renderLiveGames().catch(e => console.warn(e)); liveTimer = setInterval(() => renderLiveGames().catch(e => console.warn(e)), 20000); }
 window.toggleOrderRow = function (id, btn) {
   const row = document.getElementById('od-' + id); if (!row) return;
   const open = row.hidden; row.hidden = !open; open ? adminOpenRows.add(id) : adminOpenRows.delete(id);
@@ -5548,10 +5585,12 @@ function whoStopAudio() {
   try { p.a.pause(); } catch (e) { }
   if (p.btn && p.btn.isConnected) p.btn.textContent = p.btn.dataset.label;
 }
-function whoStartAudio(url, rate, btn, el) {
-  /* (05.12.26) el = an already "opened" player (stage 3 with the projector: it plays by itself) */
+function whoStartAudio(url, rate, btn, el, offset) {
+  /* (05.12.26) el = an already "opened" player (stage 3 with the projector: it plays by itself);
+     offset = seconds into the recording (a phone that started late jumps to where the projector is - all at the same second) */
   const c = groupCtx, a = el || new Audio(url);
   if (el) { a.onended = a.onerror = null; a.src = url; }
+  if (offset > 0) { try { a.currentTime = offset; } catch (e) { } a.addEventListener('loadedmetadata', () => { try { a.currentTime = offset; } catch (e) { } }, { once: true }); }
   a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
   a.defaultPlaybackRate = rate; a.playbackRate = rate;
   a.onloadedmetadata = () => { a.playbackRate = rate; };
@@ -5851,6 +5890,15 @@ function whoProjNow(st) {
   return P;
 }
 function whoProjPlaying(P) { return !!(P.playUntil && srvNow() < P.playUntil); }
+/* (05.12.26, Ayelet: "I want to see 15 seconds that start going down after the recording ended") - while it plays the clock says so */
+/* the exact server moment recording k starts playing everywhere: 1.5 s after the server moved to it (time for every device to get it) */
+const WHO_SYNC_LEAD_MS = 1500;
+function whoSyncAt(st, k) { return (Number(((st && st.whoKs) || {})[k]) || 0) + WHO_SYNC_LEAD_MS; }
+function whoClockText(P) { return whoProjPlaying(P) ? '🔊 מתנגן…' : fmtClock(projLeft(P)); }
+function scrClockText(st, end) {
+  try { if (st && st.stage === 'whoGuess' && st.whoProj && Array.isArray(st.whoPlays) && st.whoPlays.length) { const P = whoProjNow(st); if (P.k >= 0) return whoClockText(P); } } catch (e) { }
+  return end ? fmtClock(end - Date.now()) : '';
+}
 /* "שאלה 2 מתוך 6 · הקלטה 3 מתוך 4" (Ayelet: "why 15 and not 24?" - every question has up to 4 recordings, one from each of 4 groups) */
 function whoProjPos(items, k) {
   const qs = [...new Set(items.map(i => i.q))], it = items[k] || {}, same = items.filter(i => i.q === it.q);
@@ -5864,11 +5912,11 @@ function renderWhoProj(main) {
   whoStopAudio(); clearTimeout(c.whoSaveTimer);
   c.whoBuilt = bkey; c.whoProjK = P.k; c.whoOver = false; c.whoDirty = false;
   const plays = Array.isArray(st.whoPlays) && st.whoPlays.length > 0; /* (05.12.26) the recording plays on the phones too */
-  const clock = `<div class="timer-bar">⏱️ <span data-proj-clock>${fmtClock(projLeft(P))}</span><span class="timer-of">${plays ? `${st.whoSlotSecs || 15} שניות לנחש אחרי שההקלטה נגמרת — כשכל הקבוצות ענו, עוברים מיד` : `עד ${st.whoSlotSecs || 20} שניות לכל הקלטה — כשכל הקבוצות ענו, עוברים מיד`}</span></div>`;
+  const clock = `<div class="timer-bar">⏱️ <span data-proj-clock>${plays ? whoClockText(P) : fmtClock(projLeft(P))}</span><span class="timer-of">${plays ? `${st.whoSlotSecs || 15} שניות לנחש אחרי שההקלטה נגמרת — כשכל הקבוצות ענו, עוברים מיד` : `עד ${st.whoSlotSecs || 20} שניות לכל הקלטה — כשכל הקבוצות ענו, עוברים מיד`}</span></div>`;
   if (P.k < 0) {
     main.innerHTML = `<div class="stage-headline c3"><span class="sh-num">שלב 3 — חלק ב׳</span><span class="sh-top">ההקלטות מוכנות!</span><span class="sh-word">${plays ? 'מקשיבים 🎧' : 'מקשיבים למקרן 📺'}</span></div>
       ${nowBox('🎧 מה עושים עכשיו?', plays
-        ? ['ההקלטות מתנגנות אחת אחרי השנייה — במקרן וגם כאן בטלפון 🔊', `כשההקלטה נגמרת יש ${st.whoSlotSecs || 15} שניות: בוחרים כאן מי אמר ולוחצים ”סיימתי ✓” (אפשר גם לשמוע אותה שוב)`, 'אחר כך ההקלטה הבאה מתחילה לבד']
+        ? ['ההקלטות מתנגנות אחת אחרי השנייה — כאן בטלפון 🔊 (במקרן רואים את השאלה)', `כשההקלטה נגמרת יש ${st.whoSlotSecs || 20} שניות: בוחרים כאן מי אמר ולוחצים ”סיימתי ✓” (אפשר גם לשמוע אותה שוב)`, 'אחר כך ההקלטה הבאה מתחילה לבד']
         : ['ההקלטות מתנגנות ברמקול של המקרן — אחת אחרי השנייה, לכולם יחד', `לכל הקלטה ${st.whoSlotSecs || 20} שניות: מקשיבים, בוחרים כאן מי אמר, ולוחצים ”סיימתי ✓”`, 'כשכל הקבוצות ענו (או כשהזמן נגמר) — ההקלטה הבאה מתחילה לבד'], 0, plays ? '🔊 הגבירו את הווליום! ⚡ נכון ומהר = יותר נקודות' : '⚡ נכון ומהר = יותר נקודות')}
       <div id="whoGuessBox"><div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>🔊 אלקנה מסביר — ההקלטה הראשונה מתחילה מיד כשהוא מסיים</strong></p></div></div>`;
     items.slice(0, 2).forEach(it => whoLoad(it.rid).catch(() => { }));
@@ -5916,11 +5964,16 @@ function whoProjPhase(c, P, it) {
     if (playing && c.whoAutoK !== P.k && it && it.rid) {
       c.whoAutoK = P.k;
       btn.disabled = true; btn.textContent = '🔊 מתנגן…';
+      /* (05.12.26, Ayelet: "the phone plays it not together with the projector - it must be at exactly the same second") - every
+         device starts at the same server moment (whoSyncAt), and one that is late jumps to the same place in the recording */
+      const startAt = whoSyncAt(c.state, P.k), rate = Number(it.pitch) || 1;
       const go = () => whoLoad(it.rid).then(url => {
         if (groupCtx !== c || c.whoProjK !== P.k || !whoProjPlaying(whoProjNow(c.state)) || !btn.isConnected) return;
+        const wait = startAt - srvNow();
+        if (wait > 30) { clearTimeout(c.whoSyncT); c.whoSyncT = setTimeout(go, wait); return; }
         whoStopAudio();
         const el = c.hostPlaying ? null : hostAudio();
-        whoStartAudio(url, Number(it.pitch) || 1, btn, el);
+        whoStartAudio(url, rate, btn, el, Math.max(0, -wait) / 1000 * rate);
         setTimeout(() => { if (btn.isConnected && whoProjPlaying(whoProjNow(c.state)) && !c.whoPlaying) { btn.disabled = false; btn.textContent = '🔊 לחצו לשמיעה'; } }, 1500);
       }).catch(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = btn.dataset.label; } });
       if (!afterHost(c, null, '', go)) go();
@@ -5952,7 +6005,8 @@ function whoProjTick(c) {
   const left = projLeft(P);
   if (P.playUntil) { const items = (c.whoAssign && c.whoAssign.items) || []; whoProjPhase(c, P, items[P.k]); }
   projBoardPut(c);
-  document.querySelectorAll('[data-proj-clock]').forEach(el => { el.textContent = fmtClock(left); el.closest('.timer-bar')?.classList.toggle('urgent', left < 6000); });
+  const playingNow = whoProjPlaying(P);
+  document.querySelectorAll('[data-proj-clock]').forEach(el => { el.textContent = P.playUntil ? whoClockText(P) : fmtClock(left); el.closest('.timer-bar')?.classList.toggle('urgent', !playingNow && left < 6000); });
 }
 /* Ayelet 28.11.26 - a hint above the guess box: "the voice is from one of the groups: …" (the server picks them: the speaker's group +
    1-2 others; no hint with 4 groups or fewer) */
@@ -6189,7 +6243,7 @@ window.openScreen = async function (code) {
       if (first) { const fin = c.host.find(m => ['finalIntro', 'finalGroup', 'thanks'].includes(m.moment) && Date.now() - tsMs(m.at) < 10 * 60e3); c.played = fin ? fin.seq - 1 : (last ? last.seq : 0); }
       screenSpeak(c); r();
     }, () => { }));
-    clearInterval(window.__scrTimer); window.__scrTimer = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrTimer); const el = document.getElementById('scrClock'); if (el) { const end = screenEndMs(c.state); el.textContent = end ? fmtClock(end - Date.now()) : ''; } if (c.state && c.state.proj && c.state.stage === 'assoc') renderScreen(); /* (30.11.26) the next picture by the clock */
+    clearInterval(window.__scrTimer); window.__scrTimer = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrTimer); const el = document.getElementById('scrClock'); if (el) { const end = screenEndMs(c.state); el.textContent = scrClockText(c.state, end); } if (c.state && c.state.proj && c.state.stage === 'assoc') renderScreen(); /* (30.11.26) the next picture by the clock */
       screenWhoTick(c); /* (30.11.26) stage 3 in the projector mode: the recordings by the clock */
       if (c.state && c.state.eyesProj && c.state.stage === 'eyes') renderScreen(); /* (30.11.26) stage 1: the next eyes by the clock */ }, 500);
   } catch (e) { console.warn('openScreen', e); if (msg()) msg().textContent = 'לא הצלחנו להתחבר למשחק. בדקו את האינטרנט ורעננו את הדף.'; }
@@ -6332,15 +6386,17 @@ function screenRecLoad(c, rid) {
     .catch(e => { console.warn('screen recording', e); setTimeout(() => { delete c.recLoads[rid]; }, 3000); });
 }
 function screenRecStop(c) { try { if (c.whoAudio) c.whoAudio.pause(); } catch (e) { } c.whoAudio = null; c.whoAudioOn = false; }
-function screenRecPlay(c, url, rate, until, times) {
+function screenRecPlay(c, url, rate, until, times, offset) {
   try {
     screenRecStop(c);
+    const seek = a => { if (offset > 0) { try { a.currentTime = offset; } catch (e) { } a.addEventListener('loadedmetadata', () => { try { a.currentTime = offset; } catch (e) { } }, { once: true }); } };
     /* (01.12.26, Ayelet on her computer: "it shows 'מתנגן עכשיו' and I hear nothing") - some browsers play by themselves only an audio
        player that a click "opened" - so every recording plays in ONE player, opened by the first click on the projector page */
     const tok = c.recTok = (c.recTok || 0) + 1; /* one player for all - a token tells which recording is the current one */
     const a = c.whoAudio = screenRecAudio(); a.onended = a.onerror = a.onloadedmetadata = null; a.muted = false; a.src = url;
     a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
     a.defaultPlaybackRate = rate; a.playbackRate = rate; a.onloadedmetadata = () => { a.playbackRate = rate; };
+    seek(a);
     c.whoAudioOn = true; renderScreen();
     a.onended = () => {
       if (c.recTok !== tok || c.whoAudio !== a) return;
@@ -6370,15 +6426,26 @@ function screenWhoTick(c) {
     if (!st || st.stage !== 'whoGuess' || !st.whoProj || !st.whoStartedAt || !c.whoList) { if (c.whoAudio) { screenRecStop(c); } return; }
     const P = whoProjNow(st);
     [P.k, P.k + 1].forEach(k => { const it = c.whoList[k]; if (it) screenRecLoad(c, it.rid); });
-    if (c.whoShownK !== P.k) { c.whoShownK = P.k; if (c.whoAudio) screenRecStop(c); renderScreen(); }
-    else if (document.querySelector('.scr-who')) { const el = document.getElementById('scrClock'); if (el && P.until) el.textContent = fmtClock(P.until - Date.now()); }
+    if (c.whoShownK !== P.k) { c.whoShownK = P.k; c.whoPh = whoProjPlaying(P); if (c.whoAudio) screenRecStop(c); renderScreen(); }
+    else if (P.playUntil && c.whoPh !== whoProjPlaying(P)) { c.whoPh = whoProjPlaying(P); renderScreen(); } /* "playing on the phones" -> "pick a name" */
+    else if (document.querySelector('.scr-who')) { const el = document.getElementById('scrClock'); if (el && P.until) el.textContent = scrClockText(st, P.until); }
     if (P.k < 0 || P.k >= P.n || c.whoPlayedK === P.k) return;
+    /* (05.12.26, Ayelet: "the projector and the phone do not say it at the same second" -> "only the phones") - in the new stage 3
+       (whoPlays) the recording plays ONLY on the phones; the projector is silent and shows "🔊 מתנגן בטלפונים" (no echo) */
+    if (P.playUntil) { c.whoPlayedK = P.k; return; }
     const it = c.whoList[P.k], url = it && c.recUrl && c.recUrl[it.rid];
     const untilLocal = P.until ? P.until - (srvNow() - Date.now()) : Date.now() + 20000; /* this computer's clock */
     if (!url) { if (Date.now() > untilLocal - 5000) c.whoPlayedK = P.k; return; } /* still loading - the next tick tries (not in the last 5 s) */
+    /* (05.12.26) with whoPlays: at the same server second as the phones (whoSyncAt); late -> it jumps to the same place */
+    let offset = 0;
+    if (P.playUntil) {
+      const wait = whoSyncAt(st, P.k) - srvNow();
+      if (wait > 30) { if (c.whoSyncK !== P.k) { c.whoSyncK = P.k; clearTimeout(c.whoSyncT); c.whoSyncT = setTimeout(() => screenWhoTick(c), wait); } return; }
+      offset = Math.max(0, -wait) / 1000 * (Number(it.pitch) || 1);
+    }
     c.whoPlayedK = P.k;
     /* (05.12.26) with whoPlays: once, no "once more" in the 15 guessing seconds (the phones can play it again) */
-    screenRecPlay(c, url, Number(it.pitch) || 1, P.playUntil ? Date.now() : untilLocal, P.playUntil ? 1 : 0);
+    screenRecPlay(c, url, Number(it.pitch) || 1, P.playUntil ? Date.now() : untilLocal, P.playUntil ? 1 : 0, offset);
   } catch (e) { console.warn('screen who', e); }
 }
 /* (30.11.26) stage 1 in the projector mode: pair k big, in the same costume as on the phones */
@@ -6399,12 +6466,12 @@ function screenWhoHtml(c, st) {
     const items = c.whoList || [];
     if (!items.length) return '<div class="info" style="text-align:center"><h3>🎧 מכינים את ההקלטות…</h3></div>';
     const P = whoProjNow(st);
-    if (P.k < 0) return `<div class="info scr-who" style="text-align:center"><p style="font-size:clamp(40px,7vw,90px);margin:0">🎧</p><h3>ההקלטות מתנגנות כאן במקרן — ובטלפון בוחרים מי אמר!</h3><p style="font-size:clamp(18px,2vw,28px)">ההקלטה הראשונה מתחילה מיד כשאלקנה מסיים · ${Array.isArray(st.whoPlays) && st.whoPlays.length ? `ההקלטה נשמעת גם בטלפונים, ואחריה ${st.whoSlotSecs || 15} שניות לנחש` : `לכל הקלטה ${st.whoSlotSecs || 20} שניות`}</p></div>`;
+    if (P.k < 0) return `<div class="info scr-who" style="text-align:center"><p style="font-size:clamp(40px,7vw,90px);margin:0">🎧</p><h3>ההקלטות מתנגנות כאן במקרן — ובטלפון בוחרים מי אמר!</h3><p style="font-size:clamp(18px,2vw,28px)">ההקלטה הראשונה מתחילה מיד כשאלקנה מסיים · ${Array.isArray(st.whoPlays) && st.whoPlays.length ? `ההקלטות נשמעות בטלפונים (הגבירו את הקול!), ואחרי כל אחת ${st.whoSlotSecs || 20} שניות לנחש` : `לכל הקלטה ${st.whoSlotSecs || 20} שניות`}</p></div>`;
     if (P.k >= P.n) return '<div class="info" style="text-align:center"><h3>✅ זהו, שמענו את כל ההקלטות! אלקנה בודק מי ניחש נכון…</h3></div>';
     const it = items[P.k] || {}, Q = WHO_SAID_QUESTIONS[it.q] || {}, h = (Array.isArray(it.hint) ? it.hint : []).filter(Boolean), pos = whoProjPos(items, P.k);
     return `<div class="info scr-who" style="text-align:center"><p style="font-size:clamp(20px,2.4vw,34px);margin:0"><strong>🎙️ שאלה ${pos.qi} מתוך ${pos.qn} · 🎧 הקלטה ${pos.ri} מתוך ${pos.rn}</strong></p>
       <h3 style="font-size:clamp(28px,3.6vw,50px);margin:8px 0">🎙️ ${esc(Q.title || '')}</h3><p style="font-size:clamp(20px,2.4vw,34px);margin:0 0 8px">${esc(Q.q || '')}</p>
-      <p style="font-size:clamp(22px,2.6vw,36px);margin:6px 0">${c.whoAudioOn ? '🔊 <strong>מתנגן עכשיו…</strong>' : '✍️ בוחרים בטלפון: מי אמר את זה?'}</p>
+      <p style="font-size:clamp(22px,2.6vw,36px);margin:6px 0">${P.playUntil ? (whoProjPlaying(P) ? '🔊 <strong>ההקלטה מתנגנת עכשיו בטלפונים — מקשיבים…</strong>' : '✍️ בוחרים בטלפון: מי אמר את זה? (אפשר לשמוע שוב בטלפון)') : c.whoAudioOn ? '🔊 <strong>מתנגן עכשיו…</strong>' : '✍️ בוחרים בטלפון: מי אמר את זה?'}</p>
       ${h.length ? `<p style="font-size:clamp(16px,1.8vw,26px)">💡 הקול הוא מאחת הקבוצות: ${h.map(n => `<strong>${esc(n)}</strong>`).join(' · ')}</p>` : ''}
       ${c.whoBlocked ? '<button class="buy" type="button" style="font-size:24px" onclick="window.screenWhoUnlock()">🔊 לחצו כאן — כדי שההקלטות יתנגנו במקרן</button>' : ''}</div>`;
   } catch (e) { console.warn('screen who html', e); return ''; }
@@ -6458,7 +6525,7 @@ function renderScreen() {
   const pose = shown && HOST_POSES.includes(shown.pose) ? shown.pose : 'welcome';
   const elk = shown ? `<div class="host-card scr-host"><img src="h-${pose}.jpg" alt="אלקנה החשמונאי" onerror="this.onerror=null;this.src='e-${pose}.jpg'"><div class="host-bubble"><b class="host-name">🕎 אלקנה</b>${who ? `<strong>קבוצת ${esc(who)}:</strong> ` : ''}<span class="host-text">${esc(shown === c.speakNow && Number.isInteger(c.typedN) ? String(shown.text || '').slice(0, c.typedN) : (shown.text || ''))}</span></div></div>` : '';
   const end = screenEndMs(st);
-  const head = `<div class="scr-head"><h2>${SCREEN_TITLES[st.stage] || '🎉 משחק המשפחה'}</h2><span class="scr-clock" id="scrClock">${end ? fmtClock(end - Date.now()) : ''}</span></div>`;
+  const head = `<div class="scr-head"><h2>${SCREEN_TITLES[st.stage] || '🎉 משחק המשפחה'}</h2><span class="scr-clock" id="scrClock">${scrClockText(st, end)}</span></div>`;
   const sound = `<button class="game-btn scr-sound" type="button" onclick="window.screenSound()">${c.sound ? '🔇 להשתיק את אלקנה במקרן' : '🔊 קול של אלקנה גם מהמקרן'}</button>`;
   let body = '';
   /* (01.12.26, Ayelet: "on the projector Elkana's video plays and behind it you already hear third place, second place...") -
@@ -6486,7 +6553,7 @@ function renderScreen() {
   put('scrHead', unlock + head.replace(/(<span class="scr-clock" id="scrClock">)[^<]*/, '$1'));
   put('scrElk', elk); put('scrPrize', st.stage === 'final' ? screenPrizeHtml(c) : ''); put('scrBody', body);
   put('scrFoot', `<div class="order-actions" style="justify-content:center;margin-top:16px">${sound}<button class="game-btn" type="button" onclick="leavePlay()">← יציאה</button></div>`);
-  const ck = document.getElementById('scrClock'); if (ck) ck.textContent = end ? fmtClock(end - Date.now()) : '';
+  const ck = document.getElementById('scrClock'); if (ck) ck.textContent = scrClockText(st, end);
 }
 if (location.hash.startsWith('#join=')) window.openJoin(location.hash.slice(6));
 window.screenRender = () => renderScreen();
