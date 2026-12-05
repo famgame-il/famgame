@@ -1643,7 +1643,7 @@ function orderCard(o) {
   actions += `<button class="game-btn danger" type="button" onclick="window.adminDeleteGame('${o.id}')">🗑️ מחיקת נתוני המשחק</button>`;
   return `<div class="order ${esc(o.status)}"><div class="order-head"><span>הזמנה ${esc(o.code)} · ${esc(o.buyerName)}</span><span class="badge ${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span></div>
     <div class="order-grid"><span>📅 תאריך המשחק: <b>${formatDateHe(o.gameDate)}</b></span><span>👥 ${esc(o.participants)} משתתפים</span><span>💰 לתשלום: <b>${total.toLocaleString('he-IL')} ₪</b> ${mismatch}</span><span>📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(formatPhone(o.phone))}</a></span><span>✉️ <span dir="ltr">${esc(o.email)}</span></span><span>🕒 הוזמן: ${created}</span>${couponInfo}${nudged}${wiped}</div>
-    ${o.status === 'paid' ? `<div class="order-codes" id="jc-${esc(o.id)}" data-game="${esc(o.gameId || o.id)}">👥 קוד ההצטרפות למשתתפים: <span class="smallnote">טוענים…</span></div>` : ''}
+    ${o.status === 'paid' ? `<div class="order-codes" id="jc-${esc(o.id)}" data-order="${esc(o.id)}" data-game="${esc(o.gameId || o.id)}">👥 קוד ההצטרפות למשתתפים: <span class="smallnote">טוענים…</span></div>` : ''}
     <div class="order-actions">${actions}</div></div>`;
 }
 /* Ayelet 11.11.26: in the admin list, every paid order shows the participants' join code + link (from familyGames/{id}.joinCode).
@@ -1653,8 +1653,9 @@ async function fillOrderCodes() {
     let jc = '';
     try { const g = await getDoc(doc(db, 'familyGames', el.dataset.game)); jc = (g.exists() && g.data().joinCode) || ''; } catch (e) { console.warn('orderCodes', e); }
     const link = SITE_URL + '#join=' + jc;
+    const ord = adminOrders.find(x => x.id === el.dataset.order);
     el.innerHTML = jc
-      ? `👥 קוד ההצטרפות למשתתפים: <b dir="ltr" style="font-size:20px;letter-spacing:2px">${esc(jc)}</b> · <span dir="ltr" class="smallnote">${esc(link)}</span> <button class="game-btn" type="button" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>{this.textContent='✅ הועתק'})">📋 העתקת הקישור</button>
+      ? `👥 קוד ההצטרפות למשתתפים: <b dir="ltr" style="font-size:20px;letter-spacing:2px">${esc(jc)}</b> · <span dir="ltr" class="smallnote">${esc(link)}</span> <button class="game-btn" type="button" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>{this.textContent='✅ הועתק'})">📋 העתקת הקישור</button>${ord ? ' ' + reminderWaLink(ord, jc) : ''}
          <br><span class="smallnote">🔑 אין מנהל משחק. סיסמת הכניסה של הלקוח לא נשמרת באתר (לאבטחה) — אם צריך, ”🔑 סיסמה חדשה ללקוח”.</span>`
       : '👥 קוד ההצטרפות למשתתפים: <span class="smallnote">אין קוד (המשחק נמחק או עוד לא הוקם)</span>';
   }
@@ -2224,6 +2225,17 @@ function pendingWaText(o) {
 function pendingWaLink(o) {
   const u = customerWaUrl(o, pendingWaText(o));
   return u ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${u}">💬 וואטסאפ ללקוח: ”ראינו שהזמנת — מה קורה?”</a>` : '';
+}
+/* Ayelet 05.12.26 ("on the game day, a button to send them on WhatsApp what the reminder email 2 days before sends - both links, the
+   phone check - nobody checks the email") - the same text as reminderText (server\functions\reminder.js), with the join code */
+function reminderWaText(o, jc) {
+  const today = israelToday(), when = o.gameDate === today ? 'היום' : `ב־${formatDateHe(o.gameDate)}`;
+  return `שלום ${o.buyerName}, ${when} אתם משחקים במשחק המשפחה — איזה כיף! 🎉\n🕒 ${hoursText(o)}\n\n📶 טיפ חשוב: אם למישהו יש טלפון עם סינון אינטרנט (נטפרי, רימון וכדומה) — כדאי לבדוק אותו עכשיו. זה לוקח פחות מדקה, ולא צריך לשחק:\n${SITE_URL}?check\nאם כתוב ”הכול תקין” — הטלפון מוכן. אם משהו חסום — יש שם כפתור שמעתיק בקשה מוכנה לחברת הסינון.\n\n👥 חלוקה לקבוצות: לבד, בזוג או ב־3 (הכי כיף בזוגות או ב־3, גם 4 בסדר; אפשר לערבב). לכל קבוצה טלפון אחד. עד 5 רק אם חלק מהם ילדים קטנים — 5 מבוגרים עדיף לפצל.\n\n⚠️ חשוב מאוד: לא נכנסים לקישור לפני הזמן! נכנסים רק כשכולם כבר יחד ואחרי שהתחלקתם לקבוצות — וכל הקבוצות באותו זמן.\n\n🎮 הקישור למשחק:\n${SITE_URL}#join=${jc}\nקוד ההצטרפות: ${jc}\n\n📺 יש לכם מקרן? פותחים במחשב שמחובר אליו את ”מסך המקרן” (הוא לא משחק ולא נחשב קבוצה):\n${SITE_URL}#screen=${jc}\n⚠️ קודם פותחים את מסך המקרן, ורק אחר כך הקבוצות נכנסות למשחק.\n\n🔊 מגבירים את הקול בטלפונים כדי לשמוע את אלקנה.\nאפשר להעביר את ההודעה הזו לכל המשתתפים.\nמשחק משפחתי שמח! 😊`;
+}
+function reminderWaLink(o, jc) {
+  const u = customerWaUrl(o, reminderWaText(o, jc));
+  const today = o.gameDate === israelToday();
+  return u ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff${today ? ';font-weight:bold' : ''}" href="${u}">💬 וואטסאפ ללקוח: תזכורת ליום המשחק (הקישורים + בדיקת טלפון)</a>` : '';
 }
 async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const credBox = document.getElementById('credBox');
@@ -5536,8 +5548,10 @@ function whoStopAudio() {
   try { p.a.pause(); } catch (e) { }
   if (p.btn && p.btn.isConnected) p.btn.textContent = p.btn.dataset.label;
 }
-function whoStartAudio(url, rate, btn) {
-  const c = groupCtx, a = new Audio(url);
+function whoStartAudio(url, rate, btn, el) {
+  /* (05.12.26) el = an already "opened" player (stage 3 with the projector: it plays by itself) */
+  const c = groupCtx, a = el || new Audio(url);
+  if (el) { a.onended = a.onerror = null; a.src = url; }
   a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
   a.defaultPlaybackRate = rate; a.playbackRate = rate;
   a.onloadedmetadata = () => { a.playbackRate = rate; };
@@ -5829,7 +5843,14 @@ function renderWhoPace(main) {
    to answer, then the next one - everybody at the same pace". The server gives every group the same list (whoAssign.items) and the
    clock: after whoLeadSecs, recording k has whoSlotSecs. The phone shows only recording k: the question, a name to pick and "סיימתי ✓".
    The answer is whoAnswers/{uid}_{k} (the server counts the speed from the start of recording k). Nothing here runs without whoProj */
-function whoProjNow(st) { return projNow(st, 'whoK', 'whoKs', st.whoSlotSecs || 20, st.whoItems || 0); }
+/* (05.12.26) recording k has its own time: whoPlays[k] seconds of playing (phones locked) + whoSlotSecs (15) to guess and play again.
+   playUntil = when the playing ends (0 = no playing part: a game from before). A game without whoPlays works as before */
+function whoProjNow(st) {
+  const P = projNow(st, 'whoK', 'whoKs', st.whoSlotSecs || 20, st.whoItems || 0), play = ((st.whoPlays || [])[P.k] || 0) * 1000;
+  if (P.until && play) { P.playUntil = P.until - (st.whoSlotSecs || 20) * 1000 + play; P.until += play; } else P.playUntil = 0;
+  return P;
+}
+function whoProjPlaying(P) { return !!(P.playUntil && srvNow() < P.playUntil); }
 /* "שאלה 2 מתוך 6 · הקלטה 3 מתוך 4" (Ayelet: "why 15 and not 24?" - every question has up to 4 recordings, one from each of 4 groups) */
 function whoProjPos(items, k) {
   const qs = [...new Set(items.map(i => i.q))], it = items[k] || {}, same = items.filter(i => i.q === it.q);
@@ -5842,10 +5863,13 @@ function renderWhoProj(main) {
   if (c.whoDirty) whoSaveGuesses(true); /* the answer of the recording before - once more, before the screen changes */
   whoStopAudio(); clearTimeout(c.whoSaveTimer);
   c.whoBuilt = bkey; c.whoProjK = P.k; c.whoOver = false; c.whoDirty = false;
-  const clock = `<div class="timer-bar">⏱️ <span data-proj-clock>${fmtClock(projLeft(P))}</span><span class="timer-of">עד ${st.whoSlotSecs || 20} שניות לכל הקלטה — כשכל הקבוצות ענו, עוברים מיד</span></div>`;
+  const plays = Array.isArray(st.whoPlays) && st.whoPlays.length > 0; /* (05.12.26) the recording plays on the phones too */
+  const clock = `<div class="timer-bar">⏱️ <span data-proj-clock>${fmtClock(projLeft(P))}</span><span class="timer-of">${plays ? `${st.whoSlotSecs || 15} שניות לנחש אחרי שההקלטה נגמרת — כשכל הקבוצות ענו, עוברים מיד` : `עד ${st.whoSlotSecs || 20} שניות לכל הקלטה — כשכל הקבוצות ענו, עוברים מיד`}</span></div>`;
   if (P.k < 0) {
-    main.innerHTML = `<div class="stage-headline c3"><span class="sh-num">שלב 3 — חלק ב׳</span><span class="sh-top">ההקלטות מוכנות!</span><span class="sh-word">מקשיבים למקרן 📺</span></div>
-      ${nowBox('🎧 מה עושים עכשיו?', ['ההקלטות מתנגנות ברמקול של המקרן — אחת אחרי השנייה, לכולם יחד', `לכל הקלטה ${st.whoSlotSecs || 20} שניות: מקשיבים, בוחרים כאן מי אמר, ולוחצים ”סיימתי ✓”`, 'כשכל הקבוצות ענו (או כשהזמן נגמר) — ההקלטה הבאה מתחילה לבד'], 0, '⚡ נכון ומהר = יותר נקודות')}
+    main.innerHTML = `<div class="stage-headline c3"><span class="sh-num">שלב 3 — חלק ב׳</span><span class="sh-top">ההקלטות מוכנות!</span><span class="sh-word">${plays ? 'מקשיבים 🎧' : 'מקשיבים למקרן 📺'}</span></div>
+      ${nowBox('🎧 מה עושים עכשיו?', plays
+        ? ['ההקלטות מתנגנות אחת אחרי השנייה — במקרן וגם כאן בטלפון 🔊', `כשההקלטה נגמרת יש ${st.whoSlotSecs || 15} שניות: בוחרים כאן מי אמר ולוחצים ”סיימתי ✓” (אפשר גם לשמוע אותה שוב)`, 'אחר כך ההקלטה הבאה מתחילה לבד']
+        : ['ההקלטות מתנגנות ברמקול של המקרן — אחת אחרי השנייה, לכולם יחד', `לכל הקלטה ${st.whoSlotSecs || 20} שניות: מקשיבים, בוחרים כאן מי אמר, ולוחצים ”סיימתי ✓”`, 'כשכל הקבוצות ענו (או כשהזמן נגמר) — ההקלטה הבאה מתחילה לבד'], 0, plays ? '🔊 הגבירו את הווליום! ⚡ נכון ומהר = יותר נקודות' : '⚡ נכון ומהר = יותר נקודות')}
       <div id="whoGuessBox"><div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>🔊 אלקנה מסביר — ההקלטה הראשונה מתחילה מיד כשהוא מסיים</strong></p></div></div>`;
     items.slice(0, 2).forEach(it => whoLoad(it.rid).catch(() => { }));
     return;
@@ -5855,9 +5879,9 @@ function renderWhoProj(main) {
   main.innerHTML = `${clock}
     <p style="text-align:center;margin:6px 0"><strong>🎙️ שאלה ${pos.qi} מתוך ${pos.qn} · 🎧 הקלטה ${pos.ri} מתוך ${pos.rn}</strong></p>
     <div class="who-q active"><strong>🎙️ ${esc(Q.title || '')}</strong><p>${esc(Q.q || '')}</p></div>
-    <p class="smallnote" style="text-align:center;margin:4px 0">🔊 ההקלטה מתנגנת עכשיו במקרן</p>
+    <p class="smallnote" style="text-align:center;margin:4px 0" id="whoPlayNote">${plays ? '' : '🔊 ההקלטה מתנגנת עכשיו במקרן'}</p>
     <div id="whoGuessBox"><div class="who-item">${whoHintHtml(it)}<label class="who-guess">✍️ מי אמר את זה?<input data-rid="${esc(it.rid || '')}" maxlength="40" autocomplete="off" placeholder="בוחרים מהרשימה או מקלידים תחילת שם…" oninput="window.whoGuessInput()"></label><p class="who-picked" data-picked="${esc(it.rid || '')}" aria-live="polite"></p>
-      <button class="game-btn who-play" type="button" data-label="▶ לשמוע גם בטלפון" onclick="window.whoPlay('${esc(it.rid || '')}', ${Number(it.pitch) || 1}, this)">▶ לשמוע גם בטלפון</button></div></div>
+      <button class="game-btn who-play" id="whoProjPlayBtn" type="button" data-label="${plays ? '▶ לשמוע שוב' : '▶ לשמוע גם בטלפון'}" onclick="window.whoPlay('${esc(it.rid || '')}', ${Number(it.pitch) || 1}, this)">${plays ? '▶ לשמוע שוב' : '▶ לשמוע גם בטלפון'}</button></div></div>
     <button class="buy see-next" type="button" id="whoNextBtn" onclick="window.whoProjDone()" disabled>סיימתי ✓</button>
     <p class="smallnote" id="whoHint" style="text-align:center;margin:6px 0 0"></p><div id="projBoard"></div>`;
   projBoardPut(c);
@@ -5870,6 +5894,39 @@ function renderWhoProj(main) {
     if (g && g.guess && inp && !inp.value) { inp.value = g.guess; showNameChips(inp); c.whoProjSent = bkey; whoProjMark(c); }
   }).catch(() => { });
   [items[P.k], items[P.k + 1]].forEach(x => { if (x) whoLoad(x.rid).catch(() => { }); });
+  c.whoPhase = null; c.whoAutoK = null;
+  if (plays) whoProjPhase(c, P, it);
+}
+/* (05.12.26) while recording k plays: it plays by itself on this phone too (on Elkana's "opened" player - a phone plays sound only
+   after a tap, and that one was opened by the first tap), the name box and "play again" are locked. When the playing ends: 15 s to
+   pick a name, and "▶ לשמוע שוב" works. If the phone did not let it play by itself - the button opens so they can press it */
+function whoProjPhase(c, P, it) {
+  try {
+    const playing = whoProjPlaying(P), box = document.getElementById('whoGuessBox'), btn = document.getElementById('whoProjPlayBtn'), note = document.getElementById('whoPlayNote');
+    if (!box || !btn) return;
+    const label = document.querySelector('#whoGuessBox .who-guess'), chips = box.querySelectorAll('input, .who-guess, .name-chips, .chips, [data-picked]');
+    if (c.whoPhase !== (playing ? 'p' : 'g')) {
+      c.whoPhase = playing ? 'p' : 'g';
+      chips.forEach(el => { el.style.pointerEvents = playing ? 'none' : ''; el.style.opacity = playing ? '.5' : ''; });
+      const inp = box.querySelector('input[data-rid]'); if (inp) { inp.disabled = playing; if (!playing) try { showNameChips(inp); } catch (e) { } }
+      if (label) label.title = playing ? 'מקשיבים עד הסוף — ואז בוחרים' : '';
+      if (note) note.innerHTML = playing ? '🔊 <strong>ההקלטה מתנגנת עכשיו</strong> — מקשיבים עד הסוף, ואז בוחרים' : `✍️ מי אמר את זה? יש ${c.state.whoSlotSecs || 15} שניות (אפשר לשמוע שוב)`;
+      if (!playing) { btn.disabled = false; if (!(c.whoPlaying && c.whoPlaying.btn === btn)) btn.textContent = btn.dataset.label; }
+    }
+    if (playing && c.whoAutoK !== P.k && it && it.rid) {
+      c.whoAutoK = P.k;
+      btn.disabled = true; btn.textContent = '🔊 מתנגן…';
+      const go = () => whoLoad(it.rid).then(url => {
+        if (groupCtx !== c || c.whoProjK !== P.k || !whoProjPlaying(whoProjNow(c.state)) || !btn.isConnected) return;
+        whoStopAudio();
+        const el = c.hostPlaying ? null : hostAudio();
+        whoStartAudio(url, Number(it.pitch) || 1, btn, el);
+        setTimeout(() => { if (btn.isConnected && whoProjPlaying(whoProjNow(c.state)) && !c.whoPlaying) { btn.disabled = false; btn.textContent = '🔊 לחצו לשמיעה'; } }, 1500);
+      }).catch(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = btn.dataset.label; } });
+      if (!afterHost(c, null, '', go)) go();
+    }
+    if (playing && c.whoPlaying && c.whoPlaying.btn === btn) btn.disabled = true; /* playing now - no touching */
+  } catch (e) { console.warn('who phase', e); }
 }
 function whoProjMark(c) {
   const inp = document.querySelector('#whoGuessBox input[data-rid]'); if (!inp) return;
@@ -5893,6 +5950,7 @@ function whoProjTick(c) {
   const st = c.state, P = whoProjNow(st);
   if (P.k !== c.whoProjK) { const main = document.getElementById('grpMain'); if (main) renderWhoProj(main); return; }
   const left = projLeft(P);
+  if (P.playUntil) { const items = (c.whoAssign && c.whoAssign.items) || []; whoProjPhase(c, P, items[P.k]); }
   projBoardPut(c);
   document.querySelectorAll('[data-proj-clock]').forEach(el => { el.textContent = fmtClock(left); el.closest('.timer-bar')?.classList.toggle('urgent', left < 6000); });
 }
@@ -6319,7 +6377,8 @@ function screenWhoTick(c) {
     const untilLocal = P.until ? P.until - (srvNow() - Date.now()) : Date.now() + 20000; /* this computer's clock */
     if (!url) { if (Date.now() > untilLocal - 5000) c.whoPlayedK = P.k; return; } /* still loading - the next tick tries (not in the last 5 s) */
     c.whoPlayedK = P.k;
-    screenRecPlay(c, url, Number(it.pitch) || 1, untilLocal, 0);
+    /* (05.12.26) with whoPlays: once, no "once more" in the 15 guessing seconds (the phones can play it again) */
+    screenRecPlay(c, url, Number(it.pitch) || 1, P.playUntil ? Date.now() : untilLocal, P.playUntil ? 1 : 0);
   } catch (e) { console.warn('screen who', e); }
 }
 /* (30.11.26) stage 1 in the projector mode: pair k big, in the same costume as on the phones */
@@ -6340,7 +6399,7 @@ function screenWhoHtml(c, st) {
     const items = c.whoList || [];
     if (!items.length) return '<div class="info" style="text-align:center"><h3>🎧 מכינים את ההקלטות…</h3></div>';
     const P = whoProjNow(st);
-    if (P.k < 0) return `<div class="info scr-who" style="text-align:center"><p style="font-size:clamp(40px,7vw,90px);margin:0">🎧</p><h3>ההקלטות מתנגנות כאן במקרן — ובטלפון בוחרים מי אמר!</h3><p style="font-size:clamp(18px,2vw,28px)">ההקלטה הראשונה מתחילה מיד כשאלקנה מסיים · לכל הקלטה ${st.whoSlotSecs || 20} שניות</p></div>`;
+    if (P.k < 0) return `<div class="info scr-who" style="text-align:center"><p style="font-size:clamp(40px,7vw,90px);margin:0">🎧</p><h3>ההקלטות מתנגנות כאן במקרן — ובטלפון בוחרים מי אמר!</h3><p style="font-size:clamp(18px,2vw,28px)">ההקלטה הראשונה מתחילה מיד כשאלקנה מסיים · ${Array.isArray(st.whoPlays) && st.whoPlays.length ? `ההקלטה נשמעת גם בטלפונים, ואחריה ${st.whoSlotSecs || 15} שניות לנחש` : `לכל הקלטה ${st.whoSlotSecs || 20} שניות`}</p></div>`;
     if (P.k >= P.n) return '<div class="info" style="text-align:center"><h3>✅ זהו, שמענו את כל ההקלטות! אלקנה בודק מי ניחש נכון…</h3></div>';
     const it = items[P.k] || {}, Q = WHO_SAID_QUESTIONS[it.q] || {}, h = (Array.isArray(it.hint) ? it.hint : []).filter(Boolean), pos = whoProjPos(items, P.k);
     return `<div class="info scr-who" style="text-align:center"><p style="font-size:clamp(20px,2.4vw,34px);margin:0"><strong>🎙️ שאלה ${pos.qi} מתוך ${pos.qn} · 🎧 הקלטה ${pos.ri} מתוך ${pos.rn}</strong></p>
