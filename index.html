@@ -1606,31 +1606,53 @@ function renderOrders() {
    the admin page is open. Nothing here writes anything */
 const LIVE_STUCK_MIN = { photos: 20, eyes: 12, eyesDone: 5, assocIntro: 5, assoc: 15, assocCheck: 5, assocDone: 5, whoIntro: 5, whoRecord: 16, whoGuess: 20, whoDone: 5 };
 let liveTimer = null;
+/* Ayelet 05.12.26 ("you write 3 errors, but that one was solved - I need exactly how many, with details: solved or not"):
+   the same error from the same phone in the same stage = one problem (3 tries = "3 ניסיונות"); solved = the game went on past the
+   stage where it happened (or ended); still in that stage = open. Every problem gets a short Hebrew explanation */
+function liveErrText(e) {
+  const w = String(e.where || ''), m = String(e.msg || '');
+  if (/handleFacePhoto|autoCropEyes/.test(w)) return /zip|Initialize|StartGraph/i.test(m) ? 'זיהוי הפנים לא נטען בצילום (חיבור חלש או טלפון ישן)' : 'תקלה בצילום הפנים';
+  if (/MicTest|whoRec|getUserMedia/i.test(w)) return /dismiss/i.test(m) ? 'סגרו את השאלה על המיקרופון (אפשר ללחוץ שוב)' : /denied|NotAllowed/i.test(m) ? 'המיקרופון חסום בטלפון' : 'תקלה בהקלטה';
+  if (/play|audio/i.test(w)) return 'תקלה בהשמעה';
+  return 'תקלה: ' + m.replace(/https?:\S+/g, '').slice(0, 60);
+}
+function liveErrHtml(errs, st, over) {
+  const map = new Map();
+  errs.forEach(e => { const k = [e.where, String(e.msg).slice(0, 60), e.device, e.stage].join('|'); const it = map.get(k) || { e, n: 0, last: 0 }; it.n++; it.last = Math.max(it.last, tsMs(e.at)); map.set(k, it); });
+  const items = [...map.values()].sort((a, b) => b.last - a.last).map(it => ({ ...it, ok: over || (it.e.stage && st.stage && it.e.stage !== st.stage) }));
+  if (!items.length) return { warn: '', list: '' };
+  const open = items.filter(i => !i.ok).length;
+  const phone = d => /iPhone|iPad/.test(d || '') ? 'אייפון' : /Android/.test(d || '') ? 'אנדרואיד' : 'מחשב/אחר';
+  const list = '<ul class="smallnote" style="margin:4px 0;padding-inline-start:18px">' + items.map(i => `<li>${i.ok ? '✅ נפתר' : '⚠️ עוד לא נפתר'} · ${new Date(i.last).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' })} · ${esc(liveErrText(i.e))}${i.n > 1 ? ` (${i.n} ניסיונות)` : ''} · ${esc(SCREEN_TITLES[i.e.stage] || i.e.stage || '')} · ${phone(i.e.device)}${i.ok ? ' — המשחק המשיך אחרי זה' : ''}</li>`).join('') + '</ul>';
+  return { warn: `🛠️ ${items.length === 1 ? 'תקלה אחת' : items.length + ' תקלות'}${open ? ` — ${open === 1 ? 'אחת עוד לא נפתרה' : open + ' עוד לא נפתרו'}` : ' — כולן נפתרו'}`, list, open };
+}
 async function renderLiveGames() {
   const box = document.getElementById('liveGames'); if (!box) { clearInterval(liveTimer); liveTimer = null; return; }
   const today = israelToday();
   const games = adminOrders.filter(o => o.status === 'paid' && (o.gameDate === today || (isTestOrder(o) && o.gameDate >= today)));
   if (!games.length) { box.innerHTML = '<p class="smallnote">אין היום משחקים.</p>'; return; }
   let errs = [];
-  try { errs = (await getDocs(query(collection(db, 'errorLog'), where('at', '>', Timestamp.fromMillis(Date.now() - 3600e3))))).docs.map(d => d.data()); } catch (e) { }
+  try { errs = (await getDocs(query(collection(db, 'errorLog'), where('at', '>', Timestamp.fromMillis(Date.now() - 8 * 3600e3))))).docs.map(d => d.data()); } catch (e) { } /* (05.12.26) the whole evening, not only the last hour */
   const rows = await Promise.all(games.map(async o => {
     const gid = o.gameId || o.id;
     try {
       const [s, gs] = await Promise.all([getDoc(liveDoc(gid, 'state')), getDocs(collection(db, 'familyGames', gid, 'groups'))]);
       const st = s.exists() ? s.data() : {}, groups = gs.docs.map(d => ({ id: d.id, ...d.data() })), gone = st.gone || {};
-      const stage = st.stage || '', since = tsMs(st.enteredAt) || 0, mins = since ? Math.floor((Date.now() - since) / 60000) : 0;
+      /* (05.12.26) the photos stage starts when the first group joins (enteredAt there = the day the order was approved -> "3526 דק׳") */
+      const firstIn = Math.min(...groups.map(g => tsMs(g.createdAt) || Infinity));
+      const stage = st.stage || '', since = stage === 'photos' ? (isFinite(firstIn) ? firstIn : 0) : (tsMs(st.enteredAt) || 0), mins = since ? Math.floor((Date.now() - since) / 60000) : 0;
       const started = stage !== 'photos' || groups.length > 0, over = stage === 'final';
       const people = groups.reduce((n, g) => n + (Number(g.size) || 0), 0), myErrs = errs.filter(e => e.gameId === gid);
-      const stuck = started && !over && LIVE_STUCK_MIN[stage] && mins >= LIVE_STUCK_MIN[stage];
-      const warn = [stuck ? `⚠️ כבר ${mins} דקות באותו שלב — אולי צריכים עזרה` : '', myErrs.length ? `🛠️ ${myErrs.length} תקלות בשעה האחרונה` : '', Object.keys(gone).length ? `🚪 ${Object.keys(gone).length} קבוצות יצאו` : ''].filter(Boolean);
+      const stuck = started && !over && LIVE_STUCK_MIN[stage] && mins >= LIVE_STUCK_MIN[stage], EH = liveErrHtml(myErrs, st, over);
+      const warn = [stuck ? `⚠️ כבר ${mins} דקות באותו שלב — אולי צריכים עזרה` : '', EH.warn, Object.keys(gone).length ? `🚪 ${Object.keys(gone).length} קבוצות יצאו` : ''].filter(Boolean);
       const status = !started ? '⏳ עוד לא התחיל — אף קבוצה לא נכנסה' : over ? '🏆 הסתיים (ההכרזה)' : `${SCREEN_TITLES[stage] || esc(stage)} · ${mins} דק׳`;
       const helpText = `שלום ${o.buyerName}, כאן משחק המשפחה 🙂 רצינו לבדוק שהכול מסתדר במשחק — צריכים עזרה במשהו?`;
       const wa = customerWaUrl(o, helpText);
       const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}</span>`).join(' ');
-      return `<div class="live-game${warn.length ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
+      return `<div class="live-game${stuck || EH.open ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
         <div><strong>${status}</strong>${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}</div>
-        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
-        <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}</div></div>`;
+        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${EH.list}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
+        <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}</div></div>`;
     } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
   }));
   box.innerHTML = rows.join('') + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
@@ -1692,7 +1714,7 @@ async function fillOrderCodes() {
     const link = SITE_URL + '#join=' + jc;
     const ord = adminOrders.find(x => x.id === el.dataset.order);
     el.innerHTML = jc
-      ? `👥 קוד ההצטרפות למשתתפים: <b dir="ltr" style="font-size:20px;letter-spacing:2px">${esc(jc)}</b> · <span dir="ltr" class="smallnote">${esc(link)}</span> <button class="game-btn" type="button" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>{this.textContent='✅ הועתק'})">📋 העתקת הקישור</button>${ord ? ' ' + reminderWaLink(ord, jc) : ''}
+      ? `👥 קוד ההצטרפות למשתתפים: <b dir="ltr" style="font-size:20px;letter-spacing:2px">${esc(jc)}</b> · <span dir="ltr" class="smallnote">${esc(link)}</span> <button class="game-btn" type="button" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>{this.textContent='✅ הועתק'})">📋 העתקת הקישור</button>${ord ? ' ' + (ord.gameDate < israelToday() ? afterGameWaLink(ord) : reminderWaLink(ord, jc)) : ''}
          <br><span class="smallnote">🔑 אין מנהל משחק. סיסמת הכניסה של הלקוח לא נשמרת באתר (לאבטחה) — אם צריך, ”🔑 סיסמה חדשה ללקוח”.</span>`
       : '👥 קוד ההצטרפות למשתתפים: <span class="smallnote">אין קוד (המשחק נמחק או עוד לא הוקם)</span>';
   }
@@ -2268,6 +2290,11 @@ function pendingWaLink(o) {
 function reminderWaText(o, jc) {
   const today = israelToday(), when = o.gameDate === today ? 'היום' : `ב־${formatDateHe(o.gameDate)}`;
   return `שלום ${o.buyerName}, ${when} אתם משחקים במשחק המשפחה — איזה כיף! 🎉\n🕒 ${hoursText(o)}\n\n📶 טיפ חשוב: אם למישהו יש טלפון עם סינון אינטרנט (נטפרי, רימון וכדומה) — כדאי לבדוק אותו עכשיו. זה לוקח פחות מדקה, ולא צריך לשחק:\n${SITE_URL}?check\nאם כתוב ”הכול תקין” — הטלפון מוכן. אם משהו חסום — יש שם כפתור שמעתיק בקשה מוכנה לחברת הסינון.\n\n👥 חלוקה לקבוצות: לבד, בזוג או ב־3 (הכי כיף בזוגות או ב־3, גם 4 בסדר; אפשר לערבב). לכל קבוצה טלפון אחד. עד 5 רק אם חלק מהם ילדים קטנים — 5 מבוגרים עדיף לפצל.\n\n⚠️ חשוב מאוד: לא נכנסים לקישור לפני הזמן! נכנסים רק כשכולם כבר יחד ואחרי שהתחלקתם לקבוצות — וכל הקבוצות באותו זמן.\n\n🎮 הקישור למשחק:\n${SITE_URL}#join=${jc}\nקוד ההצטרפות: ${jc}\n\n📺 יש לכם מקרן? פותחים במחשב שמחובר אליו את ”מסך המקרן” (הוא לא משחק ולא נחשב קבוצה):\n${SITE_URL}#screen=${jc}\n⚠️ קודם פותחים את מסך המקרן, ורק אחר כך הקבוצות נכנסות למשחק.\n\n🔊 מגבירים את הקול בטלפונים כדי לשמוע את אלקנה.\nאפשר להעביר את ההודעה הזו לכל המשתתפים.\nמשחק משפחתי שמח! 😊`;
+}
+/* Ayelet 05.12.26 ("after the game ends, I want to send the customer a WhatsApp - how was it, and a reply about it") */
+function afterGameWaLink(o) {
+  const u = customerWaUrl(o, `שלום ${o.buyerName}, תודה ששיחקתם במשחק המשפחה! 🎉\nנשמח מאוד לשמוע איך היה 🙂\nמה הכי אהבתם? היה משהו שלא הסתדר, או משהו שאפשר לשפר?\n\nאפשר פשוט לענות כאן בהודעה (גם הקלטה קולית 🎙️).\nתודה רבה! 😊`);
+  return u ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${u}">💬 וואטסאפ ללקוח: ”איך היה?”</a>` : '';
 }
 function reminderWaLink(o, jc) {
   const u = customerWaUrl(o, reminderWaText(o, jc));
@@ -3892,7 +3919,15 @@ function closeVideoOverlay(silent) {
   ov.remove(); document.body.style.overflow = '';
   if (!silent) { scrollTop(); if (groupCtx) setTimeout(() => hostPlayNext(groupCtx), 500); }
 }
-function stuckHtml() { return '<p style="text-align:center;margin:14px 0 0"><button class="game-btn" type="button" style="font-size:14px" onclick="window.groupStuck(this)">😕 המשחק תקוע?</button></p>'; }
+function stuckHtml() { return '<p style="text-align:center;margin:14px 0 0"><button class="game-btn" type="button" style="font-size:14px" onclick="window.groupStuck(this)">😕 המשחק תקוע?</button> <button class="game-btn" type="button" style="font-size:13px;background:#f3f3f3;color:#555" onclick="window.groupLeave(this)">🚪 אנחנו לא רוצים להמשיך</button></p>'; }
+/* Ayelet 05.12.26 ("a button 'we don't want to go on' - it takes the group out, like you did now, and the game goes on"):
+   leftAt = server time; the server puts the group in state.gone and the other groups go on without it */
+window.groupLeave = function (btn) {
+  const c = groupCtx; if (!c) return;
+  if (!confirm('לצאת מהמשחק? הקבוצה שלכם לא תמשיך לשחק, ושאר הקבוצות ימשיכו בלעדיכם.')) return;
+  updateGroupDoc(c, { leftAt: serverTimestamp() }).catch(e => { console.warn(e); alert('לא הצלחנו לעדכן. נסו שוב.'); });
+  if (btn) { btn.disabled = true; btn.textContent = '✓ יוצאים מהמשחק…'; }
+};
 /* when a clock on this phone ends, it "wakes" the server (the server checks the time by its own clock) */
 let lastTick = 0;
 function dueAt(st) {
@@ -3968,7 +4003,7 @@ function hostListen(c) {
 const HOST_MOMENT_STAGES = {
   welcome: ['photos'], groupJoined: ['photos'], photosOpen: ['photos'], askAllHere: ['photos'], startSoon: ['photos'], hold: ['photos'],
   everyoneHere: ['photos', 'eyes'], stage1Start: ['photos', 'eyes'],
-  eyesDone: ['eyesDone'], assocIntro: ['assocIntro'], assocJudging: ['assoc', 'assocCheck'], assocStart: ['assoc'], eyesFirst: ['eyes'], recFirst: ['whoRecord'], recHurry: ['whoRecord'], lastOne: ['photos', 'eyes', 'assoc', 'whoRecord', 'whoGuess'], seeFirst: ['assoc'], seeMinute: ['assoc'], assocDone: ['assocDone'],
+  eyesDone: ['eyesDone'], assocIntro: ['assocIntro'], assocJudging: ['assoc', 'assocCheck'], assocStart: ['assoc'], eyesFirst: ['eyes'], recFirst: ['whoRecord'], recHurry: ['whoRecord'], recIdle: ['whoRecord'], lastOne: ['photos', 'eyes', 'assoc', 'whoRecord', 'whoGuess'], seeFirst: ['assoc'], seeMinute: ['assoc'], assocDone: ['assocDone'],
   whoIntro: ['whoIntro'], whoGuessStart: ['whoGuess'], whoProjStart: ['whoGuess'], whoDone: ['whoDone'],
   final: ['final'], finalIntro: ['final'], finalGroup: ['final'], finalWinners: ['final'], thanks: ['final'],
 };
@@ -4107,6 +4142,11 @@ function renderGroup() {
   const statusBox = document.getElementById('grpStatus'); if (statusBox) statusBox.innerHTML = groupsStatusHtml(c) + (c.state.stage !== 'final' ? stuckHtml() : '');
   document.getElementById('grpTitle').textContent = 'קבוצת ' + c.group.name;
   const main = document.getElementById('grpMain'), add = document.getElementById('grpAdd'), crop = document.getElementById('cropBox');
+  /* Ayelet 05.12.26 - a group that left the game (state.gone) sees a goodbye, not a game that does not wait for it */
+  if ((c.state.gone || {})[c.uid]) {
+    if (statusBox) statusBox.innerHTML = ''; if (add) add.style.display = 'none'; if (crop) crop.style.display = 'none';
+    setMain(main, '<div class="info" style="text-align:center"><h3>🚪 יצאתם מהמשחק</h3><p>תודה שהשתתפתם! שאר הקבוצות ממשיכות לשחק.</p></div>'); return;
+  }
   if (c.state.stage === 'photos') {
     const editable = !c.group.ready, need = requiredFor(c.state, { ...c.group, id: c.uid }, c.players.length), cap = maxFor(c.state, need), missing = need - c.players.length;
     const members = c.players.map(p => `<div class="member"><img src="${esc(p.eyes)}" alt="העיניים של ${esc(p.name)}"><div><strong>${esc(p.name)}</strong>${editable ? ` <button class="game-btn" type="button" onclick="window.renameMember('${esc(p.id)}')">✏️ שינוי שם</button> <button class="game-btn" type="button" onclick="window.removeMember('${esc(p.id)}')">מחיקה</button>` : ''}</div></div>`).join('');
@@ -4428,6 +4468,14 @@ window.handleFacePhoto = async function (input) {
   let result;
   try { result = await autoCropEyes(img); } catch (e) { console.warn(e); result = { error: 'noai' }; }
   if (result.canvas && !result.error) return showCropPreview(result.canvas);
+  /* Ayelet 05.12.26 (a phone pressed "צילום מחדש" 3 times and the face tool never loaded): the automatic tool did not load ->
+     the manual marking opens by itself on the photo they took, so nobody gets stuck taking pictures again and again */
+  if (result.error === 'noai') {
+    window.manualCrop();
+    const p = box.querySelector('.info p');
+    if (p) p.insertAdjacentHTML('beforebegin', '<p class="smallnote" style="background:#fff8e1;border-radius:10px;padding:4px 8px">הזיהוי האוטומטי לא נטען — אין בעיה, מסמנים לבד 🙂</p>');
+    return;
+  }
   box.innerHTML = `<div class="info"><p class="warn">${FACE_ERRORS[result.error]}</p><div class="order-actions"><button class="buy" type="button" onclick="document.getElementById('faceInput').click()">📸 צילום מחדש</button><button class="game-btn" type="button" onclick="window.manualCrop()">✋ סימון העיניים ידנית</button></div></div>`;
 };
 function showCropPreview(canvas) {
@@ -5668,7 +5716,12 @@ window.whoMicTest = async function (btn) {
   const msg = document.getElementById('whoMicMsg');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { msg.textContent = 'המכשיר הזה לא יכול להקליט. אפשר להקליט מטלפון אחר של הקבוצה (באייפון — לעדכן את המערכת).'; return; }
   try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); msg.innerHTML = '<strong>✓ המיקרופון עובד!</strong> 🔊 הגבירו גם את הווליום — בהמשך תשמעו הקלטות.'; }
-  catch (e) { console.warn(e); msg.innerHTML = micHelpHtml('window.whoMicTest(this)'); }
+  catch (e) {
+    console.warn(e);
+    /* Ayelet 05.12.26 - the question about the microphone was only closed (not blocked): pressing again asks it again */
+    if (/dismiss/i.test(String(e && e.message))) { msg.innerHTML = '<div class="net-tip" role="alert" style="margin:8px 0"><strong>🎙️ השאלה על המיקרופון נסגרה</strong><p style="margin:6px 0">לוחצים שוב, וכשהשאלה עולה — לוחצים ”אפשר / Allow”.</p><div class="order-actions"><button class="buy" type="button" onclick="window.whoMicTest(this)">🎙️ לשאול שוב</button></div></div>'; return; }
+    msg.innerHTML = micHelpHtml('window.whoMicTest(this)');
+  }
 };
 // על כל שאלה עונה משתתף אחד מהקבוצה — כל פעם מישהו אחר (המערכת מחלקת, ואפשר להחליף). אם כבר נשמרה הקלטה — מי שהקליט אותה
 function whoSavedPid(c, q) { const rid = (c.group.whoRecs || []).find(r => ridQ(r) === q); return rid ? ridPid(rid) : null; }
