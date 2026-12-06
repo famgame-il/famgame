@@ -1720,7 +1720,9 @@ async function renderLiveGames() {
       return `<div class="live-game${need ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
         <div><strong>${status}</strong>${calm}${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
         ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${goneTxt}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
-        <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}</div></div>`;
+        <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}${started && !over ? `<button class="game-btn" type="button" onclick="window.adminPushStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[stage] || stage)}">⏭️ להעביר לשלב הבא</button>` : ''}</div></div>`
+        /* (06.12.26, Ayelet: "a game that ended - I don't want to see it in today's games; it can go to the history") */
+        .replace(/^/, over ? '<!--over-->' : '');
     } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
   }));
   /* (06.12.26) one line on top: all good (green) / which game needs attention (orange) - readable at a glance from a phone */
@@ -1728,8 +1730,27 @@ async function renderLiveGames() {
   const top = needs.length
     ? `<div class="warn" style="font-size:18px;padding:8px 12px;margin-bottom:8px">⚠️ ${needs.length === 1 ? 'משחק אחד צריך תשומת לב' : needs.length + ' משחקים צריכים תשומת לב'}: ${needs.map(esc).join(', ')}</div>`
     : `<div style="font-size:18px;padding:8px 12px;margin-bottom:8px;background:#e8f7ee;border:2px solid #2e9d57;border-radius:12px">✅ הכול תקין${liveRunning.n ? ` — ${liveRunning.n === 1 ? 'משחק אחד רץ' : liveRunning.n + ' משחקים רצים'}` : ''}. אין שום דבר שצריך לטפל בו 🙂</div>`;
-  box.innerHTML = top + rows.join('') + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
+  const live = rows.filter(r => !r.startsWith('<!--over-->')), done = rows.filter(r => r.startsWith('<!--over-->'));
+  const hist = done.length ? `<details class="smallnote" style="margin:8px 0" ${liveHistOpen ? 'open' : ''} ontoggle="window.liveHistToggle(this)"><summary>🏁 היסטוריה — ${done.length === 1 ? 'משחק אחד שהסתיים היום' : done.length + ' משחקים שהסתיימו היום'}</summary>${done.join('')}</details>` : '';
+  box.innerHTML = top + (live.length ? live.join('') : '<p class="smallnote">אין עכשיו משחקים פעילים.</p>') + hist + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
 }
+let liveHistOpen = false; /* the box redraws every 20 s - an open history stays open */
+window.liveHistToggle = el => { liveHistOpen = el.open; };
+/* Ayelet 06.12.26 ("a button next to the game - I press and it goes on to the part it should have gone to anyway"): the server ends the
+   stage properly - as if every group pressed "המשחק תקוע?" (state.adminPushAt; live/adminPush wakes the server at once) */
+window.adminPushStage = async function (gid, btn) {
+  const title = (btn && btn.dataset.stage) || 'השלב הזה';
+  if (!confirm(`להעביר את המשחק לשלב הבא?\nעכשיו: ${title}.\nהשלב ייסגר כמו שהוא (מה שהקבוצות כבר ענו נשמר), והמשחק ימשיך לחלק שבא אחריו — כמו כשכל הקבוצות לוחצות ”המשחק תקוע?”.`)) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ מעבירים…'; }
+  try {
+    const b = writeBatch(db);
+    b.update(liveDoc(gid, 'state'), { adminPushAt: serverTimestamp() });
+    b.set(liveDoc(gid, 'adminPush'), { at: serverTimestamp() });
+    await b.commit();
+    if (btn) btn.textContent = '✅ נשלח — השרת מעביר (כמה שניות)';
+    setTimeout(() => renderLiveGames().catch(e => console.warn(e)), 6000);
+  } catch (e) { console.warn(e); alert('לא הצלחנו להעביר (' + ((e && e.code) || 'שגיאה') + '). אם כתוב permission — רענני את הדף והתחברי שוב לניהול.'); if (btn) { btn.disabled = false; btn.textContent = '⏭️ להעביר לשלב הבא'; } }
+};
 function startLiveGames() { clearInterval(liveTimer); renderLiveGames().catch(e => console.warn(e)); liveTimer = setInterval(() => renderLiveGames().catch(e => console.warn(e)), 20000); }
 window.toggleOrderRow = function (id, btn) {
   const row = document.getElementById('od-' + id); if (!row) return;
