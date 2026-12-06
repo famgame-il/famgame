@@ -4111,7 +4111,7 @@ function managerHtml() {
   try {
     const c = groupCtx, st = c && c.state; if (!c || !st || st.stage === 'final') return '';
     if (st.managerGid === c.uid) { const left = 3 - ((st.waitCount || {})[st.stage] || 0);
-      return `<div class="now-box" style="text-align:center;margin:14px 0 0;background:#fff8e1"><p style="margin:0 0 6px"><strong>👑 אתם מנהלי המשחק</strong> — אם משהו נתקע, אפשר להעביר לשלב הבא. ואם מישהו צריך עוד רגע — עוד דקה לשלב הזה.</p><div class="order-actions" style="justify-content:center"><button class="game-btn" type="button" onclick="window.managerPush(this)">⏭️ להעביר לשלב הבא</button>${left > 0 ? `<button class="game-btn" type="button" onclick="window.managerWait(this)">⏳ לחכות עוד דקה</button>` : ''}</div></div>`; }
+      return `<div class="now-box" style="text-align:center;margin:14px 0 0;background:#fff8e1"><p style="margin:0 0 4px"><strong>👑 אתם מנהלי המשחק</strong></p><p class="smallnote" style="margin:0 0 8px">הכפתורים כאן רק לשעת צורך. בדרך כלל המשחק מתקדם לבד.<br>⏭️ <strong>המשחק תקוע?</strong> כולם מחכים ושום דבר לא זז (למשל קבוצה שיצאה או שלא עונה) — מעבירים לשלב הבא.<br>⏳ <strong>קבוצה צריכה עוד רגע?</strong> מוסיפים לכולם עוד דקה בשלב הזה.</p><div class="order-actions" style="justify-content:center"><button class="game-btn" type="button" onclick="window.managerPush(this)">⏭️ להעביר לשלב הבא</button>${left > 0 ? `<button class="game-btn" type="button" onclick="window.managerWait(this)">⏳ לחכות עוד דקה</button>` : ''}</div></div>`; }
     if (c.group && c.group.wantsManager && st.managerGid && st.managerGid !== c.uid) { const m = (c.allGroups || []).find(g => g.id === st.managerGid); return m ? `<p class="smallnote" style="text-align:center;margin:10px 0 0">👑 מנהל/ת המשחק: קבוצת ${esc(m.name || '')} (רק קבוצה אחת יכולה להיות מנהלת)</p>` : ''; }
   } catch (e) { }
   return '';
@@ -4119,14 +4119,14 @@ function managerHtml() {
 /* (06.12.26) "⏳ wait one more minute" - the stage's clock gets 60 s more (at most 3 times a stage; the server does it) */
 window.managerWait = async function (btn) {
   const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
-  if (!confirm('לתת לכל הקבוצות עוד דקה בשלב הזה?\n(אפשר עד 3 פעמים בכל שלב)')) return;
+  if (!confirm('קבוצה צריכה עוד רגע?\n\nלתת לכל הקבוצות עוד דקה בשלב הזה?\n(אפשר עד 3 פעמים בכל שלב)')) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מוסיפים דקה…'; }
   try { await updateGroupDoc(c, { waitAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נוספה דקה'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏳ לחכות עוד דקה'; } alert('לא הצלחנו להוסיף זמן. נסו שוב.'); }
 };
 window.managerPush = async function (btn) {
   const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
-  if (!confirm(`בטוחים שרוצים להעביר את המשחק לשלב הבא?\nעכשיו: ${SCREEN_TITLES[st.stage] || st.stage}.\nהשלב ייסגר כמו שהוא (מה שכבר ענו נשמר), וכל הקבוצות ימשיכו יחד לחלק שבא אחריו.`)) return;
+  if (!confirm(`המשחק תקוע? להעביר לשלב הבא?\n\nלוחצים רק אם כולם מחכים ושום דבר לא זז — למשל קבוצה שיצאה מהמשחק או שלא עונה.\n\nעכשיו: ${SCREEN_TITLES[st.stage] || st.stage}.\nהשלב ייסגר עם מה שכבר נענה (שום דבר לא נמחק), וכל הקבוצות יעברו יחד לחלק שבא אחריו.\n\nבטוחים שרוצים להעביר?`)) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מעבירים…'; }
   try { await updateGroupDoc(c, { pushAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נשלח — עוד כמה שניות'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏭️ להעביר לשלב הבא'; } alert('לא הצלחנו להעביר. נסו שוב.'); }
