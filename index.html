@@ -1625,15 +1625,32 @@ function liveErrText(e) {
   if (/play|audio/i.test(w)) return 'תקלה בהשמעה';
   return 'תקלה: ' + m.replace(/https?:\S+/g, '').slice(0, 60);
 }
+/* Ayelet 06.12.26 ("I'll be at a party with no computer - don't show me as an error what is not one; what fixes itself - say at once it
+   will be fine, so I'm not stressed"): problems that the game or the phone gets past by itself are "ℹ️ לא דורש טיפול" - grey, they never
+   paint the card orange and are not counted as errors. Only a problem that may really block a group stays "⚠️" */
+function liveErrMinor(e) {
+  const w = String(e.where || ''), m = String(e.msg || '');
+  if (/handleFacePhoto|autoCropEyes/.test(w)) return 'מסמנים את העיניים ביד — הטלפון ממשיך';                   /* the manual marking opens by itself */
+  if (/MicTest/i.test(w)) return 'רק בדיקת מיקרופון — אפשר לשחק גם בלי';
+  if (/dismiss/i.test(m)) return 'סגרו את השאלה — אפשר ללחוץ שוב';
+  if (/play|audio/i.test(w) || /NotAllowedError.*play|play\(\)/i.test(m)) return 'הטלפון ביקש לחיצה כדי להשמיע — לוחצים והוא משמיע';
+  if (/timeout|deadline|unavailable|network|Failed to fetch|offline/i.test(m)) return 'אינטרנט איטי לרגע — הטלפון ניסה שוב';
+  return '';
+}
 function liveErrHtml(errs, st, over) {
   const map = new Map();
   errs.forEach(e => { const k = [e.where, String(e.msg).slice(0, 60), e.device, e.stage].join('|'); const it = map.get(k) || { e, n: 0, last: 0 }; it.n++; it.last = Math.max(it.last, tsMs(e.at)); map.set(k, it); });
-  const items = [...map.values()].sort((a, b) => b.last - a.last).map(it => ({ ...it, ok: over || (it.e.stage && st.stage && it.e.stage !== st.stage) }));
-  if (!items.length) return { warn: '', list: '' };
-  const open = items.filter(i => !i.ok).length;
+  const items = [...map.values()].sort((a, b) => b.last - a.last).map(it => ({ ...it, minor: liveErrMinor(it.e), ok: over || (it.e.stage && st.stage && it.e.stage !== st.stage) }));
+  if (!items.length) return { warn: '', list: '', open: 0 };
+  const real = items.filter(i => !i.minor), open = real.filter(i => !i.ok).length;
   const phone = d => /iPhone|iPad/.test(d || '') ? 'אייפון' : /Android/.test(d || '') ? 'אנדרואיד' : 'מחשב/אחר';
-  const list = '<ul class="smallnote" style="margin:4px 0;padding-inline-start:18px">' + items.map(i => `<li>${i.ok ? '✅ נפתר' : '⚠️ עוד לא נפתר'} · ${new Date(i.last).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' })} · ${esc(liveErrText(i.e))}${i.n > 1 ? ` (${i.n} ניסיונות)` : ''} · ${esc(SCREEN_TITLES[i.e.stage] || i.e.stage || '')} · ${phone(i.e.device)}${i.ok ? ' — המשחק המשיך אחרי זה' : ''}</li>`).join('') + '</ul>';
-  return { warn: `🛠️ ${items.length === 1 ? 'תקלה אחת' : items.length + ' תקלות'}${open ? ` — ${open === 1 ? 'אחת עוד לא נפתרה' : open + ' עוד לא נפתרו'}` : ' — כולן נפתרו'}`, list, open };
+  const time = i => new Date(i.last).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
+  const li = i => i.minor
+    ? `<li style="color:#667">ℹ️ לא דורש טיפול · ${time(i)} · ${esc(i.minor)}${i.n > 1 ? ` (${i.n} פעמים)` : ''} · ${phone(i.e.device)}</li>`
+    : `<li>${i.ok ? '✅ נפתר' : '⚠️ עוד לא נפתר'} · ${time(i)} · ${esc(liveErrText(i.e))}${i.n > 1 ? ` (${i.n} ניסיונות)` : ''} · ${esc(SCREEN_TITLES[i.e.stage] || i.e.stage || '')} · ${phone(i.e.device)}${i.ok ? ' — המשחק המשיך אחרי זה' : ''}</li>`;
+  const list = `<details class="smallnote" style="margin:4px 0"${open ? ' open' : ''}><summary>${real.length ? `🛠️ ${real.length === 1 ? 'תקלה אחת' : real.length + ' תקלות'}${open ? '' : ' — כולן נפתרו'}` : '🙂 אין תקלות'}${items.length - real.length ? ` · ℹ️ ${items.length - real.length} דברים קטנים שהסתדרו לבד` : ''}</summary><ul style="margin:4px 0;padding-inline-start:18px">${items.map(li).join('')}</ul></details>`;
+  /* the orange line only for a real problem that is still open */
+  return { warn: open ? `⚠️ ${open === 1 ? 'תקלה אחת שעוד לא נפתרה' : open + ' תקלות שעוד לא נפתרו'}` : '', list, open };
 }
 /* (06.12.26) the projector's diary (screens/{uid}.log) - closed by default, the newest line first; a warning line (frozen / no internet /
    no answer / reload) is marked */
@@ -1649,11 +1666,27 @@ function scrLogHtml(scs, gid) {
     return `<details class="smallnote" style="margin:4px 0" data-g="${esc(gid)}"${scrLogOpen.has(gid) ? ' open' : ''} ontoggle="window.scrLogToggle(this)"><summary>📺 יומן המקרן (${lines.length} שורות${n ? ` · ⚠️ ${n} אירועים` : ' · הכול תקין'})</summary><ul style="margin:4px 0;padding-inline-start:18px;max-height:220px;overflow:auto">${lines.slice().reverse().map(l => `<li>${bad(l) ? '⚠️ ' : ''}${esc(l)}</li>`).join('')}</ul></details>`;
   } catch (e) { return ''; }
 }
+/* (06.12.26) when the server moves this stage on by itself (its clock) - so a long stage that is still inside its clock is shown as
+   "ממשיך לבד עד HH:MM" and not as stuck. 0 = no clock (it moves when the groups finish) */
+function liveAutoEnd(st) {
+  try {
+    const s = st.stage, t = v => tsMs(v) || 0;
+    if (s === 'eyes' && !st.eyesProj) return t(st.eyesStartedAt) + (st.eyesSeconds || 180) * 1000;
+    if (s === 'assoc') return t(st.assocStartedAt) + (st.assocSeconds || 660) * 1000;
+    if (s === 'whoRecord') { const e = t(st.whoRecordStartedAt) + (st.whoRecordSeconds || 720) * 1000, h = t(st.whoRecHurryEnd); return h ? Math.min(e, h) : e; }
+    if (s === 'whoGuess' && st.whoPace && !st.whoProj) { const e = t(st.whoStartedAt) + (st.whoTotalSecs || 180) * 1000, h = t(st.whoHurryEnd); return h ? Math.min(e, h) : e; }
+    if (['eyesDone', 'assocIntro', 'assocDone', 'whoIntro', 'whoDone'].includes(s)) return t(st.nextAt);
+    if (s === 'photos' && st.lobby && st.lobby.autoStartAt) return t(st.lobby.autoStartAt);
+  } catch (e) { }
+  return 0;
+}
+const hhmm = ms => new Date(ms).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
 async function renderLiveGames() {
   const box = document.getElementById('liveGames'); if (!box) { clearInterval(liveTimer); liveTimer = null; return; }
   const today = israelToday();
   const games = adminOrders.filter(o => o.status === 'paid' && (o.gameDate === today || (isTestOrder(o) && o.gameDate >= today)));
   if (!games.length) { box.innerHTML = '<p class="smallnote">אין היום משחקים.</p>'; return; }
+  const liveNeed = [], liveRunning = { n: 0 };
   let errs = [];
   try { errs = (await getDocs(query(collection(db, 'errorLog'), where('at', '>', Timestamp.fromMillis(Date.now() - 8 * 3600e3))))).docs.map(d => d.data()); } catch (e) { } /* (05.12.26) the whole evening, not only the last hour */
   const rows = await Promise.all(games.map(async o => {
@@ -1666,23 +1699,36 @@ async function renderLiveGames() {
       const stage = st.stage || '', since = stage === 'photos' ? (isFinite(firstIn) ? firstIn : 0) : (tsMs(st.enteredAt) || 0), mins = since ? Math.floor((Date.now() - since) / 60000) : 0;
       const started = stage !== 'photos' || groups.length > 0, over = stage === 'final';
       const people = groups.reduce((n, g) => n + (Number(g.size) || 0), 0), myErrs = errs.filter(e => e.gameId === gid);
-      const stuck = started && !over && LIVE_STUCK_MIN[stage] && mins >= LIVE_STUCK_MIN[stage], EH = liveErrHtml(myErrs, st, over);
+      /* (06.12.26) a stage that is still inside its own clock is not stuck - it goes on by itself (shown calmly); stuck = longer than
+         usual AND past its clock by 3 minutes (or no clock at all) */
+      const autoEnd = started && !over ? liveAutoEnd(st) : 0, autoSoon = autoEnd && Date.now() < autoEnd + 180000;
+      const stuck = started && !over && LIVE_STUCK_MIN[stage] && mins >= LIVE_STUCK_MIN[stage] && !autoSoon, EH = liveErrHtml(myErrs, st, over);
+      const calm = started && !over && !stuck && autoEnd && Date.now() < autoEnd ? ` · ⏳ ממשיך לבד עד ${hhmm(autoEnd)}` : '';
       /* (05.12.26) is the projector alive? seenAt every 30 s (a sleeping / slowed-down computer writes rarely or never) */
       const scrSeen = scs && scs.size ? Math.max(...scs.docs.map(d => tsMs(d.data().seenAt) || tsMs(d.data().at))) : 0, scrAgo = scrSeen ? Math.floor((Date.now() - scrSeen) / 60000) : 0;
       const scrDead = !over && scrSeen && Date.now() - scrSeen > 150000 && (st.proj || stage === 'photos');
       const scrText = !scrSeen || over ? '' : scrDead ? `⚠️ המקרן לא מגיב כבר ${scrAgo} דק׳ — כדאי שירעננו את דף המקרן` : ' · 📺 מקרן מחובר ✓';
-      const warn = [scrDead ? scrText : '', stuck ? `⚠️ כבר ${mins} דקות באותו שלב — אולי צריכים עזרה` : '', EH.warn, Object.keys(gone).length ? `🚪 ${Object.keys(gone).length} קבוצות יצאו` : ''].filter(Boolean);
+      const warn = [scrDead ? scrText : '', stuck ? `⚠️ כבר ${mins} דקות באותו שלב — יותר מהרגיל. אפשר לשלוח להם ”צריכים עזרה?“` : '', EH.warn].filter(Boolean);
+      /* (06.12.26) a group that left is not an error - the game goes on without it (grey, not orange) */
+      const goneN = Object.keys(gone).length, goneTxt = goneN ? `<div class="smallnote">🚪 ${goneN === 1 ? 'קבוצה אחת יצאה' : goneN + ' קבוצות יצאו'} — המשחק ממשיך בלעדיהן (הן יכולות לחזור לבד)</div>` : '';
       const status = !started ? '⏳ עוד לא התחיל — אף קבוצה לא נכנסה' : over ? '🏆 הסתיים (ההכרזה)' : `${SCREEN_TITLES[stage] || esc(stage)} · ${mins} דק׳`;
       const helpText = `שלום ${o.buyerName}, כאן משחק המשפחה 🙂 רצינו לבדוק שהכול מסתדר במשחק — צריכים עזרה במשהו?`;
       const wa = customerWaUrl(o, helpText);
       const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}</span>`).join(' ');
-      return `<div class="live-game${stuck || EH.open || scrDead ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
-        <div><strong>${status}</strong>${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
-        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
+      const need = !!(stuck || EH.open || scrDead);
+      liveNeed.push(need ? o.buyerName : null); if (started && !over) liveRunning.n++;
+      return `<div class="live-game${need ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
+        <div><strong>${status}</strong>${calm}${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
+        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${goneTxt}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
         <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}</div></div>`;
     } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
   }));
-  box.innerHTML = rows.join('') + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
+  /* (06.12.26) one line on top: all good (green) / which game needs attention (orange) - readable at a glance from a phone */
+  const needs = liveNeed.filter(Boolean);
+  const top = needs.length
+    ? `<div class="warn" style="font-size:18px;padding:8px 12px;margin-bottom:8px">⚠️ ${needs.length === 1 ? 'משחק אחד צריך תשומת לב' : needs.length + ' משחקים צריכים תשומת לב'}: ${needs.map(esc).join(', ')}</div>`
+    : `<div style="font-size:18px;padding:8px 12px;margin-bottom:8px;background:#e8f7ee;border:2px solid #2e9d57;border-radius:12px">✅ הכול תקין${liveRunning.n ? ` — ${liveRunning.n === 1 ? 'משחק אחד רץ' : liveRunning.n + ' משחקים רצים'}` : ''}. אין שום דבר שצריך לטפל בו 🙂</div>`;
+  box.innerHTML = top + rows.join('') + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
 }
 function startLiveGames() { clearInterval(liveTimer); renderLiveGames().catch(e => console.warn(e)); liveTimer = setInterval(() => renderLiveGames().catch(e => console.warn(e)), 20000); }
 window.toggleOrderRow = function (id, btn) {
@@ -1723,6 +1769,8 @@ function orderCard(o) {
   if (o.status !== 'cancelled') actions += `<span><input type="date" id="date-${o.id}" value="${esc(o.gameDate)}" aria-label="תאריך המשחק" oninput="window.adminDateTyped('${o.id}')" onchange="window.adminDateTyped('${o.id}')"> <button class="game-btn" id="datebtn-${o.id}" type="button" onclick="window.adminChangeDate('${o.id}')">💾 שמירת תאריך חדש</button><span class="warn" id="datehint-${o.id}" hidden> ← התאריך עוד לא נשמר — לוחצים ”💾 שמירת תאריך חדש”</span></span>`;
   /* Ayelet 03.12.26 - a customer abroad: the game hours by her clock */
   if (o.status !== 'cancelled') actions += `<button class="game-btn" type="button" onclick="window.adminSetAbroad('${o.id}')" title="לקוחה בחו״ל — המשחק נפתח לפי השעון שלה">🌍 ${shiftOf(o) ? `בחו״ל: ${shiftOf(o) > 0 ? `${shiftOf(o)} שעות אחרי ישראל` : `${-shiftOf(o)} שעות לפני ישראל`}` : 'לקוחה בחו״ל?'}</button>`;
+  /* Ayelet 06.12.26 ("someone ordered without a coupon - I want to be able to add the coupon so the price updates") */
+  if (o.status !== 'cancelled' && !isTestOrder(o)) actions += `<span><input type="text" id="coupon-${o.id}" value="${esc(o.coupon || '')}" placeholder="קופון" dir="ltr" style="width:110px;text-transform:uppercase" aria-label="קופון להזמנה"> <button class="game-btn" type="button" onclick="window.adminSetCoupon('${o.id}')">🎟️ ${o.coupon ? 'שינוי קופון' : 'הוספת קופון'}</button></span>`;
   if (o.status !== 'cancelled') actions += `<span><input type="number" id="people-${o.id}" min="${MIN_PARTICIPANTS}" max="${MAX_PARTICIPANTS}" value="${esc(o.participants)}" style="width:70px" aria-label="מספר משתתפים" title="אחרי שינוי — לוחצים ”שינוי מספר משתתפים“" oninput="this.classList.toggle('unsaved',this.value!==this.defaultValue)"> <button class="game-btn" type="button" onclick="window.adminChangePeople('${o.id}')">שינוי מספר משתתפים</button></span>`;
   /* Ayelet 16.11.26 - "one button that deletes the game's data" (window.adminDeleteGame decides what to delete) */
   if (o.status === 'paid' && !isTestOrder(o)) actions += `<button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול ההזמנה</button>`;
@@ -2486,6 +2534,19 @@ window.adminSetAbroad = async function (id) {
   const f = t => t.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'short', hour: '2-digit', minute: '2-digit' });
   alert(s ? `נשמר ✓ — המשחק של ${o.buyerName} פתוח מ־6:00 בבוקר עד 1:00 בלילה לפי השעון שלה.\nבשעון ישראל: מ־${f(gameFrom(o.gameDate, s))} עד ${f(gameUntil(o.gameDate, s))}.${o.status === 'paid' ? '\n\nאפשר ללחוץ ”📧 שליחת המייל שוב” — במייל יופיעו השעות לפי השעון שלה.' : ''}`
     : `נשמר ✓ — השעות הרגילות (6:00 בבוקר עד 1:00 בלילה בשעון ישראל).`);
+};
+/* Ayelet 06.12.26 - add / change / remove the coupon of an order that exists: the price is counted again by the price list + the coupon,
+   and the order's "to pay" (total) is updated. Only a coupon that is set up in the coupons list (an empty box = no coupon) */
+window.adminSetCoupon = async function (id) {
+  const o = adminOrders.find(x => x.id === id), inp = document.getElementById('coupon-' + id); if (!o || !inp) return;
+  const code = String(inp.value || '').trim().toUpperCase();
+  if (code === String(o.coupon || '').toUpperCase()) return;
+  if (code && !adminCoupons[normCoupon(code)]) { alert(`הקופון ”${code}” לא קיים ברשימת הקופונים (או שהוא כבוי). בדקי את הכתיב.`); return; }
+  const { total, percent } = orderPrice({ ...o, coupon: code });
+  const was = Number(o.total || 0), paid = o.status === 'paid';
+  if (!confirm(`${code ? `להוסיף להזמנה של ${o.buyerName} את הקופון ${code} (${percent}% הנחה)?` : `להוריד את הקופון מההזמנה של ${o.buyerName}?`}\nהמחיר: ${was.toLocaleString('he-IL')} ₪ ← ${total.toLocaleString('he-IL')} ₪${paid ? '\n(ההזמנה כבר שולמה — רק המחיר בהזמנה מתעדכן, לא נשלח כלום ללקוחה)' : ''}`)) return;
+  try { await updateDoc(doc(db, 'gameOrders', id), { coupon: code, total }); }
+  catch (e) { console.warn(e); alert('העדכון נכשל. נסי שוב.'); }
 };
 window.adminChangePeople = async function (id) {
   const o = adminOrders.find(x => x.id === id), n = parseInt(document.getElementById('people-' + id).value, 10);
