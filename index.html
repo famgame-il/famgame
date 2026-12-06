@@ -387,7 +387,11 @@ input.unsaved{outline:3px solid #ff9800;background:#fff3e0}.date-words{margin:4p
 .sheva-tick .trk span{flex:none;white-space:nowrap;padding:9px 0;padding-inline-end:60px}
 .sheva-tick:hover .trk,.sheva-tick:focus .trk{animation-play-state:paused}
 @keyframes shevaTick{from{transform:translateX(0)}to{transform:translateX(12.5%)}}
-@media (prefers-reduced-motion:reduce){.sheva-tick .trk{animation:none;width:auto;flex:1}.sheva-tick .trk span+span{display:none}.sheva-tick .trk span{white-space:normal}}.prize-more{margin-top:12px}.prize-more .buy{display:inline-block;margin-top:6px}</style></head><body>
+@media (prefers-reduced-motion:reduce){.sheva-tick .trk{animation:none;width:auto;flex:1}.sheva-tick .trk span+span{display:none}.sheva-tick .trk span{white-space:normal}}.prize-more{margin-top:12px}.prize-more .buy{display:inline-block;margin-top:6px}
+/* Ayelet 06.12.26 ("the WhatsApp link with the code first shows the site, then jumps to the join form"): until the game code is loaded,
+   a join / projector link shows only "נכנסים למשחק…" (openJoin / openScreen remove the class; 10 s at most) */
+html.deeplink body>*{visibility:hidden}html.deeplink body::after{content:'⏳ נכנסים למשחק…';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#5b3a00;background:#fffaf0}</style>
+<script>if(/^#(join|screen)=/.test(location.hash)){document.documentElement.classList.add('deeplink');setTimeout(function(){document.documentElement.classList.remove('deeplink')},10000)}</script></head><body>
 <section class="start-screen" id="startScreen">
   <a class="sheva-tick" href="./sheva.html" aria-label="חדש! משחק מיוחד לשבע ברכות: טיפים לזוג הצעיר. לחצו כאן"><span class="new" aria-hidden="true">✨ חדש!</span><span class="run" aria-hidden="true"><span class="trk"><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span><span>משחק מיוחד לשבע ברכות · 👈 לחצו כאן · טיפים לזוג הצעיר 🎉</span></span></span></a>
   <div class="start-card">
@@ -1715,11 +1719,13 @@ async function renderLiveGames() {
       const helpText = `שלום ${o.buyerName}, כאן משחק המשפחה 🙂 רצינו לבדוק שהכול מסתדר במשחק — צריכים עזרה במשהו?`;
       const wa = customerWaUrl(o, helpText);
       const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}${st.managerGid === g.id ? ' 👑' : ''}</span>`).join(' ');
+      /* (06.12.26 Ayelet: "if the manager's phone falls - pick another") - the admin picks the manager group */
+      const mgrSel = started && !over && groups.length ? `<div class="smallnote" style="margin-top:4px">👑 מנהל המשחק: <select aria-label="מנהל המשחק" onchange="window.adminSetManager('${esc(gid)}', this)">${st.managerGid ? '' : '<option value="">(עוד אין)</option>'}${groups.filter(g => !gone[g.id]).map(g => `<option value="${esc(g.id)}"${st.managerGid === g.id ? ' selected' : ''}>${esc(g.name || '')}</option>`).join('')}</select></div>` : '';
       const need = !!(stuck || EH.open || scrDead);
       liveNeed.push(need ? o.buyerName : null); if (started && !over) liveRunning.n++;
       return `<div class="live-game${need ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
         <div><strong>${status}</strong>${calm}${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
-        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${goneTxt}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
+        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${goneTxt}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}${mgrSel}
         <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}${started && !over ? `<button class="game-btn" type="button" onclick="window.adminPushStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[stage] || stage)}">⏭️ להעביר לשלב הבא</button>` : ''}</div></div>`
         /* (06.12.26, Ayelet: "a game that ended - I don't want to see it in today's games; it can go to the history") */
         /* (06.12.26, later: "a game that needs care - on top; and the 'how was it' WhatsApp stays - an hour after the game") */
@@ -1753,7 +1759,14 @@ window.adminPushStage = async function (gid, btn) {
     setTimeout(() => renderLiveGames().catch(e => console.warn(e)), 6000);
   } catch (e) { console.warn(e); alert('לא הצלחנו להעביר (' + ((e && e.code) || 'שגיאה') + '). אם כתוב permission — רענני את הדף והתחברי שוב לניהול.'); if (btn) { btn.disabled = false; btn.textContent = '⏭️ להעביר לשלב הבא'; } }
 };
-function startLiveGames() { clearInterval(liveTimer); renderLiveGames().catch(e => console.warn(e)); liveTimer = setInterval(() => renderLiveGames().catch(e => console.warn(e)), 20000); }
+/* (06.12.26) the admin picks the game manager (e.g. the manager's phone fell) */
+window.adminSetManager = async function (gid, sel) {
+  const id = sel && sel.value, name = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+  if (!id) return;
+  if (!confirm(`להפוך את קבוצת ${name} למנהלת המשחק?\nאצלה יופיעו הכפתורים ”להעביר לשלב הבא” ו”לחכות עוד דקה”.`)) { renderLiveGames().catch(e => console.warn(e)); return; }
+  try { await updateDoc(liveDoc(gid, 'state'), { managerGid: id, managerAuto: false, managerFrom: '' }); sel.insertAdjacentHTML('afterend', ' ✅'); }
+  catch (e) { console.warn(e); alert('לא הצלחנו לשנות (' + ((e && e.code) || 'שגיאה') + '). אם כתוב permission — רענני את הדף והתחברי שוב לניהול.'); }
+};function startLiveGames() { clearInterval(liveTimer); renderLiveGames().catch(e => console.warn(e)); liveTimer = setInterval(() => renderLiveGames().catch(e => console.warn(e)), 20000); }
 window.toggleOrderRow = function (id, btn) {
   const row = document.getElementById('od-' + id); if (!row) return;
   const open = row.hidden; row.hidden = !open; open ? adminOpenRows.add(id) : adminOpenRows.delete(id);
@@ -3291,6 +3304,7 @@ async function shevaCodeGo(c) {
   } catch (e) { console.warn('sheva code', e); }
 }
 window.openJoin = function (code) {
+  document.documentElement.classList.remove('deeplink');
   const c = /^\d{6}$/.test(code || '') ? code : '';
   /* (27.11.26) a new version of the site was uploaded while this page was open - take it before joining */
   if ((window.__siteVer || {}).isNew) { location.hash = '#join=' + c; location.reload(); return; }
@@ -4111,7 +4125,7 @@ function managerHtml() {
   try {
     const c = groupCtx, st = c && c.state; if (!c || !st || st.stage === 'final') return '';
     if (st.managerGid === c.uid) { const left = 3 - ((st.waitCount || {})[st.stage] || 0);
-      return `<div class="now-box" style="text-align:center;margin:14px 0 0;background:#fff8e1"><p style="margin:0 0 4px"><strong>👑 אתם מנהלי המשחק</strong></p><p class="smallnote" style="margin:0 0 8px">⏭️ משהו נתקע, או רוצים להמשיך? מסיימים את השלב ועוברים הלאה.<br>⏳ מישהו צריך עוד רגע? עוד דקה לכולם.</p><div class="order-actions" style="justify-content:center"><button class="game-btn" type="button" onclick="window.managerPush(this)">⏭️ להעביר לשלב הבא</button>${left > 0 ? `<button class="game-btn" type="button" onclick="window.managerWait(this)">⏳ לחכות עוד דקה</button>` : ''}</div></div>`; }
+      return `<div class="now-box" style="text-align:center;margin:14px 0 0;background:#fff8e1"><p style="margin:0 0 4px"><strong>👑 אתם מנהלי המשחק</strong></p>${st.managerFrom ? '<p class="smallnote" style="margin:0 0 6px">הקבוצה שניהלה יצאה מהמשחק — עכשיו אתם המנהלים.</p>' : st.managerAuto ? '<p class="smallnote" style="margin:0 0 6px">אף קבוצה לא בחרה להיות מנהלת — נבחרתם כי הצטרפתם ראשונים.</p>' : ''}<p class="smallnote" style="margin:0 0 8px">⏭️ משהו נתקע, או רוצים להמשיך? מסיימים את השלב ועוברים הלאה.<br>⏳ מישהו צריך עוד רגע? עוד דקה לכולם.</p><div class="order-actions" style="justify-content:center"><button class="game-btn" type="button" onclick="window.managerPush(this)">⏭️ להעביר לשלב הבא</button>${left > 0 ? `<button class="game-btn" type="button" onclick="window.managerWait(this)">⏳ לחכות עוד דקה</button>` : ''}</div></div>`; }
     if (c.group && c.group.wantsManager && st.managerGid && st.managerGid !== c.uid) { const m = (c.allGroups || []).find(g => g.id === st.managerGid); return m ? `<p class="smallnote" style="text-align:center;margin:10px 0 0">👑 מנהל/ת המשחק: קבוצת ${esc(m.name || '')} (רק קבוצה אחת יכולה להיות מנהלת)</p>` : ''; }
   } catch (e) { }
   return '';
@@ -6530,6 +6544,7 @@ function screenEndMs(st) {
   return 0;
 }
 window.openScreen = async function (code) {
+  document.documentElement.classList.remove('deeplink');
   code = String(code || '').replace(/\D/g, '').slice(0, 6);
   if (code && screenCtx && screenCtx.code === code && document.querySelector('.screen-wrap')) return; /* already open */
   stopPlay(); groupCtx = null; screenCtx = null;
