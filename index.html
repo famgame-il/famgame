@@ -1714,7 +1714,7 @@ async function renderLiveGames() {
       const status = !started ? '⏳ עוד לא התחיל — אף קבוצה לא נכנסה' : over ? '🏆 הסתיים (ההכרזה)' : `${SCREEN_TITLES[stage] || esc(stage)} · ${mins} דק׳`;
       const helpText = `שלום ${o.buyerName}, כאן משחק המשפחה 🙂 רצינו לבדוק שהכול מסתדר במשחק — צריכים עזרה במשהו?`;
       const wa = customerWaUrl(o, helpText);
-      const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}</span>`).join(' ');
+      const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}${st.managerGid === g.id ? ' 👑' : ''}</span>`).join(' ');
       const need = !!(stuck || EH.open || scrDead);
       liveNeed.push(need ? o.buyerName : null); if (started && !over) liveRunning.n++;
       return `<div class="live-game${need ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
@@ -1722,7 +1722,8 @@ async function renderLiveGames() {
         ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${goneTxt}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
         <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}${started && !over ? `<button class="game-btn" type="button" onclick="window.adminPushStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[stage] || stage)}">⏭️ להעביר לשלב הבא</button>` : ''}</div></div>`
         /* (06.12.26, Ayelet: "a game that ended - I don't want to see it in today's games; it can go to the history") */
-        .replace(/^/, over ? '<!--over-->' : '');
+        /* (06.12.26, later: "a game that needs care - on top; and the 'how was it' WhatsApp stays - an hour after the game") */
+        .replace(/^/, over && Date.now() - (tsMs(st.enteredAt) || 0) > 3600e3 ? '<!--over-->' : need ? '<!--need-->' : '');
     } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
   }));
   /* (06.12.26) one line on top: all good (green) / which game needs attention (orange) - readable at a glance from a phone */
@@ -1730,8 +1731,9 @@ async function renderLiveGames() {
   const top = needs.length
     ? `<div class="warn" style="font-size:18px;padding:8px 12px;margin-bottom:8px">⚠️ ${needs.length === 1 ? 'משחק אחד צריך תשומת לב' : needs.length + ' משחקים צריכים תשומת לב'}: ${needs.map(esc).join(', ')}</div>`
     : `<div style="font-size:18px;padding:8px 12px;margin-bottom:8px;background:#e8f7ee;border:2px solid #2e9d57;border-radius:12px">✅ הכול תקין${liveRunning.n ? ` — ${liveRunning.n === 1 ? 'משחק אחד רץ' : liveRunning.n + ' משחקים רצים'}` : ''}. אין שום דבר שצריך לטפל בו 🙂</div>`;
-  const live = rows.filter(r => !r.startsWith('<!--over-->')), done = rows.filter(r => r.startsWith('<!--over-->'));
-  const hist = done.length ? `<details class="smallnote" style="margin:8px 0" ${liveHistOpen ? 'open' : ''} ontoggle="window.liveHistToggle(this)"><summary>🏁 היסטוריה — ${done.length === 1 ? 'משחק אחד שהסתיים היום' : done.length + ' משחקים שהסתיימו היום'}</summary>${done.join('')}</details>` : '';
+  /* the games that need care first, then the rest; a game that ended an hour ago (or more) - to the history */
+  const live = rows.filter(r => !r.startsWith('<!--over-->')).sort((a, b) => b.startsWith('<!--need-->') - a.startsWith('<!--need-->')), done = rows.filter(r => r.startsWith('<!--over-->'));
+  const hist = done.length ? `<details class="smallnote" style="margin:8px 0" ${liveHistOpen ? 'open' : ''} ontoggle="window.liveHistToggle(this)"><summary>🏁 היסטוריה — ${done.length === 1 ? 'משחק אחד שהסתיים היום' : done.length + ' משחקים שהסתיימו היום'} (עברה שעה מההכרזה)</summary>${done.join('')}</details>` : '';
   box.innerHTML = top + (live.length ? live.join('') : '<p class="smallnote">אין עכשיו משחקים פעילים.</p>') + hist + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
 }
 let liveHistOpen = false; /* the box redraws every 20 s - an open history stays open */
@@ -3292,7 +3294,7 @@ window.openJoin = function (code) {
   const c = /^\d{6}$/.test(code || '') ? code : '';
   /* (27.11.26) a new version of the site was uploaded while this page was open - take it before joining */
   if ((window.__siteVer || {}).isNew) { location.hash = '#join=' + c; location.reload(); return; }
-  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3 (2 או 4 גם בסדר), כי כולם סביב טלפון אחד (עד 5 רק עם ילדים קטנים). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><div id="joinMic">${joinMicHtml()}</div><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form><p class="smallnote" style="text-align:center;margin-top:10px">📺 יש מקרן? <a href="#screen=${c}" onclick="event.preventDefault();window.openScreen('${c}')">פותחים במחשב שלהם ”מסך למקרן”</a> — <strong>לפני</strong> שהקבוצות נכנסות. הוא לא קבוצה, רק מראה לכולם את המשחק בגדול.</p>${CONN_CHECK_HTML}</div>`);
+  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3 (2 או 4 גם בסדר), כי כולם סביב טלפון אחד (עד 5 רק עם ילדים קטנים). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;margin:8px 0"><input type="checkbox" id="joinManager" style="width:22px;height:22px;margin:2px 0 0;flex:none" onchange="if(this.checked&&!confirm('בטוחים שאתם מנהלי המשחק?\nהמנהל הוא מי שיעביר את המשחק לשלב הבא אם משהו נתקע.\nרק קבוצה אחת יכולה להיות מנהלת — הראשונה שמסמנת.'))this.checked=false"><span>👑 <strong>אני מנהל/ת המשחק</strong> — אם משהו ייתקע, אוכל להעביר לשלב הבא. <span class="smallnote">(רק קבוצה אחת — הראשונה שמסמנת)</span></span></label><div id="joinMic">${joinMicHtml()}</div><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form><p class="smallnote" style="text-align:center;margin-top:10px">📺 יש מקרן? <a href="#screen=${c}" onclick="event.preventDefault();window.openScreen('${c}')">פותחים במחשב שלהם ”מסך למקרן”</a> — <strong>לפני</strong> שהקבוצות נכנסות. הוא לא קבוצה, רק מראה לכולם את המשחק בגדול.</p>${CONN_CHECK_HTML}</div>`);
   /* Ayelet 06.12.26 - the Sheva Brachot game: its code is typed here too (like the family game). A code that is not a family game
      but is a Sheva game (shevaCodes) -> straight to the Sheva phone page */
   const jcIn = document.getElementById('joinCode');
@@ -3684,10 +3686,13 @@ window.joinGame = async function () {
       // המונה מבטיח שאי־אפשר לפתוח יותר קבוצות ממה שנרכש — גם אם כמה קבוצות מצטרפות באותו רגע
       /* (05.12.26 night, Ayelet: "someone joins after the game started - he comes in where everybody is"): the phone cannot read the stage
          before joining - it tries as usual, and if the photos are over it joins again with lateAt (the rules allow that until the finale) */
+      const wantsMgr = !!(document.getElementById('joinManager') && document.getElementById('joinManager').checked);
       const joinTx = late => retryBusy(() => runTransaction(db, async tx => {
         const counter = await tx.get(liveDoc(gameId, 'groupCount'));
         const count = counter.data().count + 1;
-        tx.set(doc(db, 'familyGames', gameId, 'groups', uid), { name, size, index: count, ready: false, createdAt: serverTimestamp(), ...(late ? { lateAt: serverTimestamp() } : {}) });
+        tx.set(doc(db, 'familyGames', gameId, 'groups', uid), { name, size, index: count, ready: false, createdAt: serverTimestamp(), ...(late ? { lateAt: serverTimestamp() } : {}),
+          /* (06.12.26) "👑 I am the game manager" - a wish; the server makes the first one that asked the manager */
+          ...(wantsMgr ? { wantsManager: true } : {}) });
         tx.update(liveDoc(gameId, 'groupCount'), { count });
       }), 6, true);
       /* (06.12.26, Ayelet: "a strange name is hard to type again - when a group comes into a game that is already on, first ask: did
@@ -4098,7 +4103,34 @@ function closeVideoOverlay(silent) {
   ov.remove(); document.body.style.overflow = '';
   if (!silent) { scrollTop(); if (groupCtx) setTimeout(() => hostPlayNext(groupCtx), 500); }
 }
-function stuckHtml() { return '<p style="text-align:center;margin:14px 0 0"><button class="game-btn" type="button" style="font-size:14px" onclick="window.groupStuck(this)">😕 המשחק תקוע?</button> <button class="game-btn" type="button" style="font-size:13px;background:#f3f3f3;color:#555" onclick="window.groupLeave(this)">🚪 אנחנו לא רוצים להמשיך</button></p>'; }
+function stuckHtml() { return managerHtml() + '<p style="text-align:center;margin:14px 0 0"><button class="game-btn" type="button" style="font-size:14px" onclick="window.groupStuck(this)">😕 המשחק תקוע?</button> <button class="game-btn" type="button" style="font-size:13px;background:#f3f3f3;color:#555" onclick="window.groupLeave(this)">🚪 אנחנו לא רוצים להמשיך</button></p>'; }
+/* Ayelet 06.12.26 ("a manager on a phone: if the game is stuck and I'm not available, the manager moves it on - only the manager, with
+   'are you sure?' like my button"): the group the server made the manager (state.managerGid) sees a "⏭️ to the next stage" button.
+   It writes groups/{uid}.pushAt (server time) - the server ends the stage properly and opens the part that comes next anyway */
+function managerHtml() {
+  try {
+    const c = groupCtx, st = c && c.state; if (!c || !st || st.stage === 'final') return '';
+    if (st.managerGid === c.uid) { const left = 3 - ((st.waitCount || {})[st.stage] || 0);
+      return `<div class="now-box" style="text-align:center;margin:14px 0 0;background:#fff8e1"><p style="margin:0 0 6px"><strong>👑 אתם מנהלי המשחק</strong> — אם משהו נתקע, אפשר להעביר לשלב הבא. ואם מישהו צריך עוד רגע — עוד דקה לשלב הזה.</p><div class="order-actions" style="justify-content:center"><button class="game-btn" type="button" onclick="window.managerPush(this)">⏭️ להעביר לשלב הבא</button>${left > 0 ? `<button class="game-btn" type="button" onclick="window.managerWait(this)">⏳ לחכות עוד דקה</button>` : ''}</div></div>`; }
+    if (c.group && c.group.wantsManager && st.managerGid && st.managerGid !== c.uid) { const m = (c.allGroups || []).find(g => g.id === st.managerGid); return m ? `<p class="smallnote" style="text-align:center;margin:10px 0 0">👑 מנהל/ת המשחק: קבוצת ${esc(m.name || '')} (רק קבוצה אחת יכולה להיות מנהלת)</p>` : ''; }
+  } catch (e) { }
+  return '';
+}
+/* (06.12.26) "⏳ wait one more minute" - the stage's clock gets 60 s more (at most 3 times a stage; the server does it) */
+window.managerWait = async function (btn) {
+  const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
+  if (!confirm('לתת לכל הקבוצות עוד דקה בשלב הזה?\n(אפשר עד 3 פעמים בכל שלב)')) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ מוסיפים דקה…'; }
+  try { await updateGroupDoc(c, { waitAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נוספה דקה'; }
+  catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏳ לחכות עוד דקה'; } alert('לא הצלחנו להוסיף זמן. נסו שוב.'); }
+};
+window.managerPush = async function (btn) {
+  const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
+  if (!confirm(`בטוחים שרוצים להעביר את המשחק לשלב הבא?\nעכשיו: ${SCREEN_TITLES[st.stage] || st.stage}.\nהשלב ייסגר כמו שהוא (מה שכבר ענו נשמר), וכל הקבוצות ימשיכו יחד לחלק שבא אחריו.`)) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ מעבירים…'; }
+  try { await updateGroupDoc(c, { pushAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נשלח — עוד כמה שניות'; }
+  catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏭️ להעביר לשלב הבא'; } alert('לא הצלחנו להעביר. נסו שוב.'); }
+};
 /* Ayelet 05.12.26 ("a button 'we don't want to go on' - it takes the group out, like you did now, and the game goes on"):
    leftAt = server time; the server puts the group in state.gone and the other groups go on without it */
 /* (05.12.26 night) "a group that left by mistake comes back" - backAt = server time; the server takes it out of state.gone */
