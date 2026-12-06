@@ -470,7 +470,7 @@ html.deeplink body>*{visibility:hidden}html.deeplink body::after{content:'⏳ נ
   if (!calm) setInterval(() => { if (onScreen && !document.hidden && Date.now() > pausedUntil) show(i + 1); }, 3500);
 })();
 </script>
-<p class="swipe-hint" style="font-weight:700">👨‍👦 נבנה במיוחד למשפחות עם ילדים — גדולים וילדים יחד! לפחות 4 קבוצות — הכי כיף בקבוצות של 3 משתתפים (כולם סביב טלפון אחד).</p>
+<p class="swipe-hint" style="font-weight:700">👨‍👦 נבנה במיוחד למשפחות עם ילדים — גדולים וילדים יחד! לפחות 3 קבוצות — הכי כיף בקבוצות של 3 משתתפים (כולם סביב טלפון אחד).</p>
 <section class="section" id="before"><div class="head"><h2>מה צריך כדי לשחק?</h2></div>
 <!-- Ayelet 11.11.26: Elkana gets a wide card of his own (in the grid his picture made the other cards look empty) - new for Chanukah: an AI host -->
 <div class="ai-feature"><!-- Ayelet 12.11.26: Elkana's opening video ("ברוכים הבאים, גיבורים!") instead of the round picture; loads only when pressed --><div class="ai-vid"><video id="elkanaIntroVid" src="./elkana-intro.mp4" poster="./how-elkana-welcome.jpg" preload="none" playsinline aria-label="סרטון: אלקנה החשמונאי מברך את המשפחות"></video><button type="button" onclick="const v=document.getElementById('elkanaIntroVid');this.hidden=true;v.controls=true;v.play().catch(()=>{this.hidden=false;})">▶ אלקנה מברך</button></div>
@@ -478,7 +478,7 @@ html.deeplink body>*{visibility:hidden}html.deeplink body::after{content:'⏳ נ
 <p>לראשונה — משחק משפחתי עם <strong>דמות AI</strong> שמנחה אותו בשבילכם! אלקנה מדבר בקול בכל הטלפונים, מסביר כל שלב, עוקץ בחיוך, מעביר הלאה לבד, ובסוף אומר מה הוא חושב על כל קבוצה ומכריז על המנצחים.</p>
 <p class="ai-pts"><span>🙌 אין מנהל משחק — כולם משחקים</span><span>🗣️ מדבר ומקליד כמו בוואטסאפ</span><span>😂 בדיחות חדשות בכל משחק</span></p></div></div>
 <div class="before-grid">
-<article class="info"><strong>👥 לבד, בזוג או ב־3</strong>לכל קבוצה טלפון אחד — אפשר לשחק לבד בטלפון שלך, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר), ואפשר לערבב. לפחות 4 קבוצות, מ־10 משתתפים. למה קטנות? כל הקבוצה משחקת סביב טלפון אחד, ובקבוצה גדולה לא כולם רואים את המסך ומשתתפים. אפשר עד 5, אבל רק אם חלק מהם ילדים קטנים — 5 מבוגרים סביב טלפון אחד זה לא נוח בכלל. כדאי לערבב בכל קבוצה גדולים וילדים.</article>
+<article class="info"><strong>👥 לבד, בזוג או ב־3</strong>לכל קבוצה טלפון אחד — אפשר לשחק לבד בטלפון שלך, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר), ואפשר לערבב. לפחות 3 קבוצות, מ־10 משתתפים. למה קטנות? כל הקבוצה משחקת סביב טלפון אחד, ובקבוצה גדולה לא כולם רואים את המסך ומשתתפים. אפשר עד 5, אבל רק אם חלק מהם ילדים קטנים — 5 מבוגרים סביב טלפון אחד זה לא נוח בכלל. כדאי לערבב בכל קבוצה גדולים וילדים.</article>
 <article class="info"><strong>🧒 נבנה במיוחד למשפחות עם ילדים!</strong>משחק משפחתי באמת: סבא, הורים, נוער וילדים משחקים יחד — בלי ילדים זה כבר לא אותו דבר 😉 ילדים מגיל 3 שיכולים להקליט בטלפון נספרים כמשתתפים, וילדים קטנים שעוד לא קוראים משחקים יחד עם הגדולים בקבוצה.</article>
 <article class="info"><strong>📱 טלפון אחד לכל קבוצה</strong>כל הקבוצה משחקת מטלפון אחד: מצלמים, כותבים ומקליטים בו — רק כשהמשחק מבקש. אפשר גם מחשב עם מצלמה ומיקרופון, אבל טלפון נוח יותר ומומלץ.</article>
 <article class="info"><strong>🤖 אלקנה החשמונאי — דמות AI — מנחה</strong>אין מנהל משחק ואין טלפון נוסף — כולם משחקים! אלקנה, דמות ה־AI המצחיקה שמנחה את המשחק, מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.</article>
@@ -520,7 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <section class="section" id="who"><div class="head"><h2>למי זה מתאים?</h2><p>במיוחד למשפחות עם ילדים — גדולים וקטנים משחקים יחד 🧒👴</p></div><div class="who-chips"><span>🏡 משפחות עם ילדים</span><span>🧑‍🤝‍🧑 חברים</span><span>👴 סבא, סבתא והנכדים</span><span>🕎 חגים ואירועים משפחתיים</span><span>🎉 וכל קבוצה</span></div><p style="text-align:center;margin:12px 0 0">🕍 מותאם לציבור הדתי</p></section>
 <section class="section" id="faq"><div class="head"><h2>שאלות נפוצות</h2></div>
 <details><summary>האם צריך להכין משהו מראש?</summary><p><strong>לא.</strong> המשחק מוכן מראש. לא מכינים תמונות, שאלות או חומרי משחק — האתר מנחה אתכם במהלך המשחק.</p></details>
-<details><summary>כמה אנשים בכל קבוצה?</summary><p>לכל קבוצה טלפון אחד — אפשר לשחק לבד בטלפון שלך, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר), ואפשר לערבב: למשל 15 משתתפים — 6 זוגות ו־3 לבד. לפחות 4 קבוצות, והמשחק מתאים ל־10 משתתפים ומעלה. למה? כל הקבוצה משחקת סביב טלפון אחד, ובקבוצה גדולה לא כולם רואים את המסך ומשתתפים. אפשר עד 5 בקבוצה, אבל רק כשחלק מהם ילדים קטנים — 5 מבוגרים זה צפוף ולא נוח, ועדיף לפצל לעוד קבוצה (למשל 15 משתתפים: 5 קבוצות של 3 — ולא 3 קבוצות של 5). <strong>כדאי לערבב בכל קבוצה גדולים וילדים</strong> — ככה כולם משחקים יחד.</p></details>
+<details><summary>כמה אנשים בכל קבוצה?</summary><p>לכל קבוצה טלפון אחד — אפשר לשחק לבד בטלפון שלך, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר), ואפשר לערבב: למשל 15 משתתפים — 6 זוגות ו־3 לבד. לפחות 3 קבוצות, והמשחק מתאים ל־10 משתתפים ומעלה. למה? כל הקבוצה משחקת סביב טלפון אחד, ובקבוצה גדולה לא כולם רואים את המסך ומשתתפים. אפשר עד 5 בקבוצה, אבל רק כשחלק מהם ילדים קטנים — 5 מבוגרים זה צפוף ולא נוח, ועדיף לפצל לעוד קבוצה (למשל 15 משתתפים: 5 קבוצות של 3 — ולא 3 קבוצות של 5). <strong>כדאי לערבב בכל קבוצה גדולים וילדים</strong> — ככה כולם משחקים יחד.</p></details>
 <details><summary>מאיזה גיל אפשר לשחק? מתאים לילדים?</summary><p><strong>כן — זה משחק לכל המשפחה, גם לילדים! 🎉</strong> סבא וסבתא, הורים, נוער וילדים משחקים יחד, ואפילו כדאי לערבב גילאים בכל קבוצה. ילדים מגיל 3 שיכולים להקליט בטלפון נספרים כמשתתפים. ילדים קטנים שעוד לא קוראים משחקים יחד עם הגדולים בקבוצה.</p></details>
 <details><summary>כמה טלפונים צריך?</summary><p>טלפון אחד לכל קבוצה — וזהו. אין מנהל משחק ואין טלפון נוסף. (אפשר גם מחשב עם מצלמה ומיקרופון — אבל טלפון נוח יותר ומומלץ.)</p></details>
 <details><summary>מי מנחה את המשחק?</summary><p>אלקנה החשמונאי — דמות AI: מנחה מצחיק שמופיע בכל הטלפונים ומדבר בקול: מקבל כל קבוצה, מסביר כל שלב בקצרה, מעביר הלאה לבד, מכריז על המנצחים ואומר מה הוא חושב על כל קבוצה. כולם משחקים — אף אחד לא צריך ”לנהל”.</p></details>
@@ -532,10 +532,10 @@ document.addEventListener('DOMContentLoaded', () => {
 <details><summary>האם חייבים מקרן?</summary><p>לא. כל קבוצה רואה ושומעת את אלקנה (דמות AI) בטלפון שלה.</p><p>📺 יש לכם מקרן? אפשר לפתוח במחשב שמחובר אליו ”מסך למקרן”: הקישור של המשחק, רק שבמקום <span dir="ltr">#join=</span> כותבים <span dir="ltr">#screen=</span> (למשל <span dir="ltr">getfamgame.com/#screen=123456</span>). המסך לא משחק — הוא מראה לכולם בגדול את אלקנה, השלב, השעון, מי סיים והניקוד.</p><p><strong>חשוב:</strong> קודם פותחים את מסך המקרן, ורק אחר כך כל הקבוצות נכנסות למשחק. מקרן שנפתח אחרי שהמשחק התחיל יראה את המשחק רק באופן חלקי.</p></details>
 <details><summary>אילו תמונות צריך לצלם?</summary><p>רק בשלב 1: כל משתתף מצטלם בטלפון של הקבוצה — פנים מקרוב — כשהמשחק מבקש. מישהו מהקבוצה מצלם אותו (או סלפי). בשלב 2 התמונות מגיעות מהאתר — לא מצלמים כלום. בשלב 3 לא מצלמים, רק מקליטים.</p></details>
 <details><summary>מה עושים בשלב 2?</summary><p>מקבלים מהאתר תמונה מלאה בפרטים, ומתחתיה שאלות עליה — אחת בכל פעם, עם 4 תשובות לבחירה. למשל: ”מה השעה בשעון?” או ”למי יש יום הולדת היום?”. כל פרט קטן חשוב, ומי שעונה נכון ויותר זריז מקבל יותר נקודות. גם ילדים נהנים מאוד מהשלב הזה 🔍</p></details>
-<details><summary>צריך אינטרנט? זה עובד בטלפון מסונן?</summary><p>כן, צריך אינטרנט: כל טלפון של קבוצה צריך קליטה טובה — וויי־פיי או גלישה. <strong>המשחק נבדק גם במכשירים מסוננים</strong>, אבל כל סינון קצת שונה — לכן כדאי לבדוק מראש כל טלפון שישמש קבוצה. במייל ההזמנה מגיע קישור לבדיקה קצרה — שולחים אותו לכל המשפחה (למשל בוואטסאפ), וכל אחד פותח אותו בטלפון שלו. אם משהו חסום, הבדיקה תגיד בדיוק אילו כתובות לבקש מחברת הסינון לפתוח.</p></details><details><summary>כמה משתתפים אפשר?</summary><p>בין 10 ל־100 משתתפים לאירוע (לפחות 4 קבוצות — לבד, בזוג או ב־3; הכי כיף בזוגות או ב־3), לפי המספר שרכשתם. כמה שיותר משתתפים — המשחק יותר מעניין, ולכן מומלץ להזמין את כל המשפחה. כשהמכסה מתמלאת, אי־אפשר להוסיף עוד משתתפים או קבוצות.</p></details>
+<details><summary>צריך אינטרנט? זה עובד בטלפון מסונן?</summary><p>כן, צריך אינטרנט: כל טלפון של קבוצה צריך קליטה טובה — וויי־פיי או גלישה. <strong>המשחק נבדק גם במכשירים מסוננים</strong>, אבל כל סינון קצת שונה — לכן כדאי לבדוק מראש כל טלפון שישמש קבוצה. במייל ההזמנה מגיע קישור לבדיקה קצרה — שולחים אותו לכל המשפחה (למשל בוואטסאפ), וכל אחד פותח אותו בטלפון שלו. אם משהו חסום, הבדיקה תגיד בדיוק אילו כתובות לבקש מחברת הסינון לפתוח.</p></details><details><summary>כמה משתתפים אפשר?</summary><p>בין 10 ל־100 משתתפים לאירוע (לפחות 3 קבוצות — לבד, בזוג או ב־3; הכי כיף בזוגות או ב־3), לפי המספר שרכשתם. כמה שיותר משתתפים — המשחק יותר מעניין, ולכן מומלץ להזמין את כל המשפחה. כשהמכסה מתמלאת, אי־אפשר להוסיף עוד משתתפים או קבוצות.</p></details>
 <details><summary>מה עושים אם קוד ההצטרפות לא עובד?</summary><p>בודקים שהקלדתם את 6 הספרות נכון, ומבקשים את הקישור שוב ממי שרכש. האתר כותב בדיוק מה הבעיה: קוד שגוי, המשחק עוד לא נפתח היום (נפתח רק ביום המשחק מ־6:00), או שהמשחק מלא.</p></details><details><summary>איך משלמים ומקבלים גישה?</summary><p>אחרי שליחת ההזמנה מופיעות הוראות לתשלום בביט. אחרי שהתשלום מתקבל, נשלח אליכם במייל קישור הצטרפות עם קוד — שולחים אותו לכל הקבוצות.</p><p><span class="contact-line" data-contact></span></p></details><details><summary>מתי אפשר לשחק?</summary><p>המשחק פתוח רק בתאריך שבחרתם ברכישה — מ־6:00 בבוקר עד 1:00 בלילה. לפני התאריך ואחריו אי־אפשר להיכנס למשחק.</p></details></section>
 <section class="section buy-cta" id="buyCta"><h2>רוצים לשחק? 🎉</h2><p>בוחרים מספר משתתפים ותאריך — ופרטי הכניסה מגיעים במייל.</p><button class="buy" type="button" onclick="openBuyPage()">🛒 לרכישת המשחק</button></section>
-<section class="section" id="purchase"><div class="buy-top"><button class="game-btn" type="button" onclick="closeBuyPage()">← חזרה לאתר</button><img class="buy-logo" src="logo.png" width="363" height="130" alt="משחק המשפחה"></div><div class="ayelet-note"><strong>היי, אני איילת ❤️</strong><p>תמיד הייתי אחראית על הפעילויות במשפחה, זאת שחושבת איך כולם ייהנו ביחד 😅</p><p>השנה יצרתי בעזרת AI משחק משפחתי אינטראקטיבי ומיוחד לחנוכה, עם חידות, תמונות, משימות והפתעות.</p><p>התחלתי בשביל המשפחה שלי, אבל חשבתי שחבל שרק אנחנו נהנה ממנו!</p><p>אז אם אתם מחפשים פעילות כיפית לכל המשפחה, בלי הכנות מראש – נראה לי שסידרתי לכם את תוכנית חנוכה 😉</p><p>רוצים פרטים? מוזמנים לכתוב לי כאן או בוואטסאפ ❤️</p><a class="wa-btn" data-wa hidden target="_blank" rel="noopener" href="#">💬 לכתוב לאיילת בוואטסאפ<span class="vh"> (נפתח בחלון חדש)</span></a></div><div class="head"><h2>רכישת המשחק</h2><p>בחרו את מספר המשתתפים ואת תאריך המשחק. ביום המשחק מתחלקים במקום לקבוצות — לבד, בזוג או ב־3 — הכי טוב זוגות או 3, גם 4 בסדר (לפחות 4 קבוצות). כל קבוצה משחקת סביב טלפון אחד — לכן קבוצות קטנות; עד 5 אפשר רק עם ילדים קטנים. <strong>🧒 המשחק נבנה במיוחד למשפחות עם ילדים</strong> — הכי כיף כשגדולים וילדים משחקים יחד באותה קבוצה. <strong>👥 כמה שיותר משתתפים — המשחק יותר מעניין!</strong></p></div><p class="smallnote" id="priceNote">מחיר נגיש, עם תקרה של 320 ₪ למשחק.</p>
+<section class="section" id="purchase"><div class="buy-top"><button class="game-btn" type="button" onclick="closeBuyPage()">← חזרה לאתר</button><img class="buy-logo" src="logo.png" width="363" height="130" alt="משחק המשפחה"></div><div class="ayelet-note"><strong>היי, אני איילת ❤️</strong><p>תמיד הייתי אחראית על הפעילויות במשפחה, זאת שחושבת איך כולם ייהנו ביחד 😅</p><p>השנה יצרתי בעזרת AI משחק משפחתי אינטראקטיבי ומיוחד לחנוכה, עם חידות, תמונות, משימות והפתעות.</p><p>התחלתי בשביל המשפחה שלי, אבל חשבתי שחבל שרק אנחנו נהנה ממנו!</p><p>אז אם אתם מחפשים פעילות כיפית לכל המשפחה, בלי הכנות מראש – נראה לי שסידרתי לכם את תוכנית חנוכה 😉</p><p>רוצים פרטים? מוזמנים לכתוב לי כאן או בוואטסאפ ❤️</p><a class="wa-btn" data-wa hidden target="_blank" rel="noopener" href="#">💬 לכתוב לאיילת בוואטסאפ<span class="vh"> (נפתח בחלון חדש)</span></a></div><div class="head"><h2>רכישת המשחק</h2><p>בחרו את מספר המשתתפים ואת תאריך המשחק. ביום המשחק מתחלקים במקום לקבוצות — לבד, בזוג או ב־3 — הכי טוב זוגות או 3, גם 4 בסדר (לפחות 3 קבוצות). כל קבוצה משחקת סביב טלפון אחד — לכן קבוצות קטנות; עד 5 אפשר רק עם ילדים קטנים. <strong>🧒 המשחק נבנה במיוחד למשפחות עם ילדים</strong> — הכי כיף כשגדולים וילדים משחקים יחד באותה קבוצה. <strong>👥 כמה שיותר משתתפים — המשחק יותר מעניין!</strong></p></div><p class="smallnote" id="priceNote">מחיר נגיש, עם תקרה של 320 ₪ למשחק.</p>
 <div class="price-grid" id="priceGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:18px 0"></div><div class="trust-box">🤝 <strong>קנייה בטוחה:</strong> פרטי הכניסה נשלחים אליכם במייל עד 24 שעות מהתשלום (בדרך כלל הרבה יותר מהר).<br>💬 יש שאלה, או שנוח לכם לדבר לפני שמזמינים? אשמח לעזור — כתבו לי או התקשרו 😊<span class="contact-line" data-contact></span></div>
 <!-- Ayelet 03.12.26 - the two notes (count exactly / internet) moved BEFORE the form, so all the details are filled together -->
 <!-- Ayelet 16.11.26 - count exactly: children are participants, and an extra number makes the game wait for people who will not come -->
@@ -553,7 +553,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <div class="purchase-summary" id="groupSummary">30 משתתפים</div>
 <div class="purchase-summary" id="phoneSummary" style="background:#dceefa">📱 טלפון אחד לכל קבוצה — וזהו</div>
 <div class="purchase-summary" id="totalSummary">עלות כוללת: 320 ₪</div>
-<p class="smallnote">חשוב לדעת: בין 10 ל־100 משתתפים. מתחלקים במקום לקבוצות — לבד, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר; אפשר לערבב; לפחות 4 קבוצות; עד 5 רק עם ילדים קטנים), ו<strong>לכל קבוצה טלפון אחד</strong> — כולם סביבו, ולכן קבוצה קטנה נוחה יותר.</p>
+<p class="smallnote">חשוב לדעת: בין 10 ל־100 משתתפים. מתחלקים במקום לקבוצות — לבד, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר; אפשר לערבב; לפחות 3 קבוצות; עד 5 רק עם ילדים קטנים), ו<strong>לכל קבוצה טלפון אחד</strong> — כולם סביבו, ולכן קבוצה קטנה נוחה יותר.</p>
 <!-- Ayelet 17.11.26 - one date field: type the day first (DD/MM/YY), or pick from the calendar (a phone in English showed month first) -->
 <label for="gdText"><strong>תאריך המשחק</strong> <span class="smallnote">(יום ואז חודש — השנה מתמלאת לבד)</span></label><div class="date-one" id="gdBox"><input id="gdText" inputmode="numeric" autocomplete="off" placeholder="יום/חודש — למשל 25/12" maxlength="8" dir="ltr" required aria-describedby="gdHelp" oninput="typeGameDate(this)" onblur="fillGameYear()"><button type="button" class="date-cal" onclick="openGameCalendar()" aria-label="בחירה מלוח השנה">📅</button><input id="gdPicker" type="date" tabindex="-1" aria-hidden="true" onchange="pickGameDate(this.value)"><input id="gameDate" type="hidden"></div><p id="gdWords" class="date-words" aria-live="polite"></p>
 <p class="smallnote" id="gdHelp">המשחק יהיה פתוח רק בתאריך הזה — מ־6:00 בבוקר עד 1:00 בלילה.</p>
@@ -791,9 +791,9 @@ document.addEventListener('DOMContentLoaded',renderPriceGrid);
 // גבולות המשחק: 10–100 משתתפים לאירוע, לפחות 3 קבוצות, עד 5 בקבוצה (אפשר פחות). נאכף גם בכללי האבטחה
 /* Ayelet 14.11.26 - the rule: at least 4 groups, 3-5 participants in a group -> at least 12 participants */
 /* Ayelet 03.12.26 ("each one alone with her own phone is fine too - e.g. 10 people, each on her phone") - from 10 participants, a group of 1 is allowed */
-const MIN_PARTICIPANTS=10,MAX_PARTICIPANTS=100,MIN_GROUPS=4,MIN_GROUP_SIZE=1; /* Ayelet 02.12.26 - "no blocking": a group of 2 may join too (Ayelet: 3 is best, 2 or 4 fine, up to 5 only with small children) */
+const MIN_PARTICIPANTS=10,MAX_PARTICIPANTS=100,MIN_GROUPS=3,MIN_GROUP_SIZE=1; /* Ayelet 02.12.26 - "no blocking": a group of 2 may join too (Ayelet: 3 is best, 2 or 4 fine, up to 5 only with small children) */
 const maxGroupsFor=n=>n;
-// מספר הקבוצות לפי גודל הקבוצה שנבחר (4 מומלץ, או 5) — ולפחות 4 קבוצות
+// מספר הקבוצות לפי גודל הקבוצה שנבחר (4 מומלץ, או 5) — ולפחות 3 קבוצות
 /* Ayelet 11.11.26 - a free test game (made in the admin area) may be played with only 2 groups */
 function minGroups(game){return game&&game.test?2:MIN_GROUPS}
 function groupCountFor(n,size){return Math.max(MIN_GROUPS,Math.ceil(n/(size||4)))}
@@ -812,7 +812,7 @@ function describeGroupSizes(sizes){
 function updateGroups(){
  const people=document.getElementById('people');
  const typed=parseInt(people.value)||0;
- if(typed<MIN_PARTICIPANTS){document.getElementById('groupSummary').textContent='מינימום 10 משתתפים — לפחות 4 קבוצות: לבד, בזוג או ב־3 (הכי טוב זוגות או 3)';document.getElementById('phoneSummary').textContent='📱 טלפון אחד לכל קבוצה — וזהו';document.getElementById('totalSummary').textContent=`עלות כוללת: ${PRICING.basePrice} ₪ (מחיר מינימום)`;return;}
+ if(typed<MIN_PARTICIPANTS){document.getElementById('groupSummary').textContent='מינימום 10 משתתפים — לפחות 3 קבוצות: לבד, בזוג או ב־3 (הכי טוב זוגות או 3)';document.getElementById('phoneSummary').textContent='📱 טלפון אחד לכל קבוצה — וזהו';document.getElementById('totalSummary').textContent=`עלות כוללת: ${PRICING.basePrice} ₪ (מחיר מינימום)`;return;}
  if(typed>MAX_PARTICIPANTS){document.getElementById('groupSummary').textContent='אפשר להזמין עד 100 משתתפים לאירוע';document.getElementById('phoneSummary').textContent='📱 טלפון אחד לכל קבוצה — וזהו';document.getElementById('totalSummary').textContent='';return;}
  const n=typed;
  document.getElementById('groupSummary').textContent=n+` משתתפים · מתחלקים במקום לקבוצות — לבד, בזוג או ב־3 (הכי טוב זוגות או 3), למשל ${describeGroupSizes(getGroupSizes(n,3))}`; /* (02.12.26, Ayelet: 2-3 in a group is best - all around one phone) */
@@ -1245,7 +1245,7 @@ function renderManagerGame(game) {
   clearTimeout(expiryTimer);
   const participants = Number(game.purchasedParticipants);
   const date = formatDateHe(game.gameDate);
-  const purchase = `רכשת ${participants} משתתפים. מתחלקים לקבוצות — הכי טוב 3 משתתפים, 2 או 4 גם בסדר (לפחות 4 קבוצות; עד 5 רק עם ילדים קטנים — כולם סביב טלפון אחד) — כל קבוצה כותבת כמה משתתפים יש בה. 📱 חובה טלפון אחד לכל קבוצה. 🎬 המכשיר הזה הוא של מנהל המשחק — הוא מפעיל את כל הקבוצות, ולכן לא משתמשים בו כטלפון של קבוצה.`;
+  const purchase = `רכשת ${participants} משתתפים. מתחלקים לקבוצות — הכי טוב 3 משתתפים, 2 או 4 גם בסדר (לפחות 3 קבוצות; עד 5 רק עם ילדים קטנים — כולם סביב טלפון אחד) — כל קבוצה כותבת כמה משתתפים יש בה. 📱 חובה טלפון אחד לכל קבוצה. 🎬 המכשיר הזה הוא של מנהל המשחק — הוא מפעיל את כל הקבוצות, ולכן לא משתמשים בו כטלפון של קבוצה.`;
   const logout = `<button class="game-btn" type="button" onclick="window.firebaseManagerLogout()">יציאה מהחשבון</button>`;
   const title = document.getElementById('gameAccessTitle'), intro = document.getElementById('gameAccessIntro'), box = document.getElementById('gameAccessContent');
   const state = gameWindow(game);
@@ -1761,8 +1761,9 @@ window.adminPushStage = async function (gid, btn) {
      with the groups that did not finish yet */
   let nd = null, st = {};
   try { const [s, gs] = await Promise.all([getDoc(liveDoc(gid, 'state')), getDocs(collection(db, 'familyGames', gid, 'groups'))]);
-    st = s.exists() ? s.data() : {}; nd = managerNotDone({ allGroups: gs.docs.map(d => ({ id: d.id, ...d.data() })) }, st); } catch (e) { console.warn(e); }
-  const min = Number(st.minGroups) || 4;
+    st = s.exists() ? s.data() : {}; const cc = { allGroups: gs.docs.map(d => ({ id: d.id, ...d.data() })) }; nd = managerNotDone(cc, st);
+    const pb = pushBlocked(cc, st); if (pb) { await managerAsk(pb, ''); return; } } catch (e) { console.warn(e); }
+  const min = Number(st.minGroups) || 3;
   if (st.stage === 'photos' && nd && nd.ready < min) {
     await managerAsk(`<h3>⏳ עוד אי אפשר להתחיל</h3><p>רק <strong>${nd.ready}</strong> קבוצות מוכנות — צריך לפחות ${min}.</p>${nd.names.length ? `<p>${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}.</p>` : ''}`, '');
     return;
@@ -2439,7 +2440,7 @@ async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const codePart = joinCode
     ? `👥 הקישור למשחק — שלחו אותו לכל הקבוצות (למשל בוואטסאפ של המשפחה):\n${SITE_URL}#join=${joinCode}\nקוד ההצטרפות: ${joinCode} (אפשר גם להיכנס לאתר ← ”אני רוצה לשחק” ← להקליד את הקוד).\n⚠️ חשוב: לא נכנסים לקישור לפני הזמן! נכנסים רק ביום המשחק, כשכולם יחד ואחרי שהתחלקתם לקבוצות — כל הקבוצות באותו זמן.\n\n📺 משחקים בקבוצה גדולה ויש לכם מקרן? אפשר לחבר אליו מחשב ולפתוח בו את ”מסך המקרן” — הוא מראה לכולם בגדול את אלקנה, את השלב, את השעון, מי כבר סיים ואת הניקוד (המסך לא משחק ולא נחשב קבוצה):\n${SITE_URL}#screen=${joinCode}\n⚠️ חשוב: קודם פותחים את מסך המקרן, ורק אחר כך כל הקבוצות נכנסות למשחק. מקרן שנפתח אחרי שהמשחק התחיל יראה את המשחק רק באופן חלקי.`
     : `👥 קוד ההצטרפות יישלח אליכם בנפרד. לשאלות: ${SITE_URL}`;
-  const text = `שלום ${o.buyerName}, ${opening}\n\n📅 יום המשחק: ${formatDateHe(o.gameDate)} — ${hoursText(o)}\n\n${codePart}\n\n🤖 אין מנהל משחק — כולם משחקים! אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק, מופיע בכל הטלפונים: מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.\n\nאיך משחקים ביום המשחק:\n1. מתחלקים לקבוצות — לבד, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר; אפשר לערבב; לפחות 4 קבוצות). לכל קבוצה טלפון אחד, וכולם משחקים סביבו — לכן קבוצה קטנה נוחה יותר. עד 5 אפשר רק אם חלק מהם ילדים קטנים; 5 מבוגרים — עדיף לפצל.\n2. כל קבוצה פותחת את הקישור, כותבת שם לקבוצה וכמה משתתפים יש בה.\n3. מצטלמים, לוחצים ”מוכנים” — ואלקנה מתחיל כשכולם מוכנים.\n4. מגבירים את הקול בטלפון כדי לשמוע את אלקנה. 🔊\nלא צריך להכין שום דבר מראש.\n\n📶 לפני יום המשחק: בדקו שכל טלפון שישמש קבוצה מתאים למשחק (חשוב במיוחד בטלפונים מסוננים) — שלחו לכל המשפחה את הקישור הזה:\n${SITE_URL}?check\n\nשיהיה בהצלחה ושיהיה כיף!`;
+  const text = `שלום ${o.buyerName}, ${opening}\n\n📅 יום המשחק: ${formatDateHe(o.gameDate)} — ${hoursText(o)}\n\n${codePart}\n\n🤖 אין מנהל משחק — כולם משחקים! אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק, מופיע בכל הטלפונים: מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.\n\nאיך משחקים ביום המשחק:\n1. מתחלקים לקבוצות — לבד, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר; אפשר לערבב; לפחות 3 קבוצות). לכל קבוצה טלפון אחד, וכולם משחקים סביבו — לכן קבוצה קטנה נוחה יותר. עד 5 אפשר רק אם חלק מהם ילדים קטנים; 5 מבוגרים — עדיף לפצל.\n2. כל קבוצה פותחת את הקישור, כותבת שם לקבוצה וכמה משתתפים יש בה.\n3. מצטלמים, לוחצים ”מוכנים” — ואלקנה מתחיל כשכולם מוכנים.\n4. מגבירים את הקול בטלפון כדי לשמוע את אלקנה. 🔊\nלא צריך להכין שום דבר מראש.\n\n📶 לפני יום המשחק: בדקו שכל טלפון שישמש קבוצה מתאים למשחק (חשוב במיוחד בטלפונים מסוננים) — שלחו לכל המשפחה את הקישור הזה:\n${SITE_URL}?check\n\nשיהיה בהצלחה ושיהיה כיף!`;
   window.lastCredText = text;
   const subject = subjectLine || 'פרטי הכניסה למשחק המשפחה';
   window.lastCred = { to: o.email, subject, text };
@@ -4169,6 +4170,18 @@ function managerNotDone(c, st) {
   const p = pick[st.stage]; if (!p) return null;
   return { names: gs.filter(p[0]).map(g => g.name || ''), what: p[1], ready: gs.filter(g => !p[0](g)).length };
 }
+/* Ayelet 06.12.26 ("managers said the button did not let them"): the server ignores a press in the first 8 s of a stage and in a stage
+   nobody played yet (up to 3 minutes) - say so in the box, instead of "sent" and then nothing happens. Same signs as the server */
+function pushBlocked(c, st) {
+  const ent = st && st.enteredAt && st.enteredAt.toMillis ? st.enteredAt.toMillis() : 0, age = ent ? Date.now() - ent : 1e9;
+  if (age < 8000) return '<h3>⏳ השלב רק נפתח</h3><p>חכו כמה שניות — הלחיצה הזאת הייתה נופלת על השלב החדש.</p>';
+  const gs = (c.allGroups || []).filter(g => !(st.gone || {})[g.id]);
+  const touched = { eyes: g => g.eyesDone || Number(g.eyesN) > 0, assoc: g => g.seeDone || Number(g.seeN) > 0,
+    whoRecord: g => g.whoDone || (Array.isArray(g.whoRecs) && g.whoRecs.length > 0), whoGuess: g => g.whoGuessDone || Number(g.whoGuessN) > 0 }[st.stage];
+  if (touched && !gs.some(touched) && age < 180000)
+    return `<h3>✋ עוד אי אפשר לדלג על השלב</h3><p>אף קבוצה עוד לא התחילה לשחק בשלב הזה — כנראה הלחיצה בטעות.</p><p class="smallnote">אם באמת כולם תקועים: הכפתור יעבוד בעוד ${Math.ceil((180000 - age) / 60000)} דק׳.</p>`;
+  return '';
+}
 function managerAsk(html, yesText) {
   return new Promise(res => {
     if (document.getElementById('pushAsk')) return res(false);
@@ -4183,7 +4196,8 @@ function managerAsk(html, yesText) {
 }
 window.managerPush = async function (btn) {
   const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
-  const nd = managerNotDone(c, st), min = Number(st.minGroups) || 4;
+  const nd = managerNotDone(c, st), min = Number(st.minGroups) || 3;
+  { const pb = pushBlocked(c, st); if (pb) { await managerAsk(pb, ''); return; } }
   if (st.stage === 'photos' && nd && nd.ready < min) {
     await managerAsk(`<h3>⏳ עוד אי אפשר להתחיל</h3><p>רק <strong>${nd.ready}</strong> קבוצות מוכנות — צריך לפחות ${min}.</p>${nd.names.length ? `<p>${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}.</p>` : ''}`, '');
     return;
@@ -6196,7 +6210,13 @@ window.whoSave = async function () {
     w.msg = `✓ נשמר! שאלה ${p.q + 1} (${WHO_SAID_QUESTIONS[p.q].title}) — ${whoName(c, p.pid)}`;
   } catch (e) {
     console.warn(e);
-    w.msg = e.code === 'permission-denied' ? 'זמן ההקלטות הסתיים — אי־אפשר לשמור עוד.' : 'השמירה נכשלה — בדקו את החיבור ולחצו שוב ”✓ שמירה”.';
+    /* Ayelet 06.12.26 (Maya's game: a slow phone - the 30 s passed, "השמירה נכשלה", but the recording DID reach the server a moment
+       later; the group got stuck on that question). A timeout is not a failure: the write stays queued and goes up by itself ->
+       count it as saved and let them go on to the next question */
+    if (e && e.message === 'timeout') {
+      c.whoUrl[rid] = p.url; w.pend = null; delete w.pick[p.q];
+      w.msg = `⏳ האינטרנט איטי — ההקלטה של שאלה ${p.q + 1} ממשיכה לעלות לבד ברקע. אפשר להמשיך לשאלה הבאה 🙂`;
+    } else w.msg = e.code === 'permission-denied' ? 'זמן ההקלטות הסתיים — אי־אפשר לשמור עוד.' : 'השמירה נכשלה — בדקו את החיבור ולחצו שוב ”✓ שמירה”.';
   }
   w.saving = false; renderWhoRec(true);
 };
