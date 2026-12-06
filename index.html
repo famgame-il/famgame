@@ -1104,7 +1104,7 @@ window.addEventListener('hashchange',routeFromHash);routeFromHash();
 // קבצי Firebase יושבים באתר עצמו, ליד index.html — כך הם נטענים גם כשסינון אינטרנט חוסם את gstatic.com
 import { initializeApp } from "./firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "./firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, orderBy, limit, serverTimestamp, Timestamp, arrayUnion } from "./firebase-firestore.js";
+import { getFirestore, collection, query, where, getDocs, getDoc, getDocFromServer, doc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, orderBy, limit, serverTimestamp, Timestamp, arrayUnion } from "./firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD2RqHxKKtaVNQcSfSmvun88noAr6YhFr8",
@@ -1117,6 +1117,10 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+/* Ayelet 06.12.26 (found in the live test): a phone that came back from another phone (rejoin) is signed in with a key from the
+   server (custom token) - it is NOT "anonymous", but it is a group, not the admin. So "a group's phone" = anonymous OR signed in
+   without any provider (no email / password). The admin always has the password provider */
+const isGroupUser = u => !!u && (u.isAnonymous || !(u.providerData && u.providerData.length));
 const db = getFirestore(app);
 // חיבור נפרד ליצירת משתמשים ללקוחות — כדי שהמנהלת לא תתנתק כשנוצר משתמש חדש
 const creatorAuth = initializeAuth(initializeApp(firebaseConfig, 'creator'), { persistence: inMemoryPersistence });
@@ -1353,7 +1357,7 @@ async function createOrderLogin(email) {
 // (עד הניקוי התוכן ממילא נעול: אחרי יום המשחק כללי האבטחה לא מאפשרים לאף אחד חוץ מהמנהלת לקרוא אותו)
 const GAME_SUBCOLLECTIONS = ['players', 'groups', 'assignments', 'answers', 'assoc', 'recordings', 'whoAssign', 'whoAnswers', 'live', 'host', 'prize', 'screens', 'eyesAns'];
 async function autoCleanupIfAdmin() {
-  const u = auth.currentUser; if (!u || u.isAnonymous) return;
+  const u = auth.currentUser; if (!u || isGroupUser(u)) return;
   try { if ((await getDoc(doc(db, 'admins', u.uid))).exists()) await cleanupOldGames(); } catch (e) { console.warn(e); }
 }
 authReady.then(() => autoCleanupIfAdmin());
@@ -1444,7 +1448,7 @@ window.adminCleanup = async function (quiet) {
 window.renderAdmin = async function () {
   const user = auth.currentUser || await authReady;
   // משתמש אנונימי (מכשיר שהצטרף כקבוצה) הוא לא מנהלת — מציגים טופס כניסה
-  if (user && !user.isAnonymous) return showAdminPanel(user);
+  if (user && !isGroupUser(user)) return showAdminPanel(user);
   adminBox().innerHTML = `<div class="info"><form class="game-form" onsubmit="event.preventDefault();window.firebaseAdminLogin()"><label>אימייל<input id="adminEmail" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" required></label><label>סיסמה<span class="pw-wrap"><input id="adminPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" required><button type="button" class="pw-eye" onclick="togglePw('adminPass',this)" aria-label="הצגת הסיסמה" title="הצגת הסיסמה">👁️</button></span></label><button class="buy" type="submit" id="adminLoginButton">כניסה לניהול</button><p id="adminMsg" class="smallnote" role="status"></p><a class="game-btn" href="#" style="text-align:center;text-decoration:none">← חזרה לאתר</a></form></div>`;
 };
 window.firebaseAdminLogin = async function () {
@@ -3216,7 +3220,7 @@ window.openJoin = function (code) {
      refresh with the link) - straight back to the group, no form */
   if (c) authReady.then(async user => {
     let mineId = null; try { mineId = localStorage.getItem(GROUP_KEY); } catch (e) { }
-    if (!user || !user.isAnonymous || !mineId) return;
+    if (!isGroupUser(user) || !mineId) return;
     try {
       const cd = await getDoc(doc(db, 'gameCodes', c));
       if (!cd.exists() || cd.data().gameId !== mineId) return;
@@ -3540,7 +3544,7 @@ window.joinGame = async function () {
   if (!(size >= 1 && size <= MAX_GROUP_SIZE)) { msg.textContent = size > MAX_GROUP_SIZE ? `בכל קבוצה עד ${MAX_GROUP_SIZE} משתתפים. אתם יותר? התחלקו לשתי קבוצות — לכל קבוצה טלפון משלה.` : `בכל קבוצה צריכים להיות ${MIN_GROUP_SIZE} עד ${MAX_GROUP_SIZE} משתתפים (אפשר לצרף גם ילדים מגיל 3). אתם פחות? הצטרפו לקבוצה אחרת.`; return; }
   /* (06.12.26) the mic is checked before joining: never checked -> the check runs now; blocked -> the steps, and the next press joins anyway */
   if (!joinMicState) { msg.textContent = ''; await window.joinMicTest(); if (joinMicState !== 'ok') { msg.textContent = 'המיקרופון לא עובד — סדרו לפי ההוראות ולחצו ”נסו שוב”, או לחצו שוב ”הצטרפות” כדי להצטרף בלי הקלטות.'; return; } }
-  if (auth.currentUser && !auth.currentUser.isAnonymous) {
+  if (auth.currentUser && !isGroupUser(auth.currentUser)) {
     if (!confirm('המכשיר הזה מחובר כמנהל המשחק. כדי להצטרף כקבוצה צריך לצאת מחשבון המנהל. להמשיך?')) return;
     await signOut(auth);
   }
@@ -6330,7 +6334,7 @@ function whoGuessGroupTick() {
 
 // טלפון של קבוצה שרוענן באמצע המשחק — חוזר ישר למסך הקבוצה. משחק שכבר הסתיים (הכרזה על המנצחים) — לא חוזרים אליו לבד
 authReady.then(async user => {
-  if (!user || !user.isAnonymous || location.hash === '#admin' || location.hash === '#ai-test' || /[?&]ai-test\b/.test(location.search) || location.hash === '#check' || /[?&]check\b/.test(location.search) || location.hash.startsWith('#join=') || location.hash.startsWith('#screen')) return;
+  if (!isGroupUser(user) || location.hash === '#admin' || location.hash === '#ai-test' || /[?&]ai-test\b/.test(location.search) || location.hash === '#check' || /[?&]check\b/.test(location.search) || location.hash.startsWith('#join=') || location.hash.startsWith('#screen')) return;
   let gameId = null; try { gameId = localStorage.getItem(GROUP_KEY); } catch (e) { }
   if (!gameId) return;
   /* (26.11.26 night test, weak internet): the check failed once ("offline") and the phone stayed on the home page with no way back.
@@ -6369,7 +6373,7 @@ window.showResume = async function () {
   const box = document.getElementById('resumeBox'); if (!box) return;
   let gameId = null; try { gameId = localStorage.getItem(GROUP_KEY); } catch (e) { }
   const user = auth.currentUser;
-  if (!gameId || !user || !user.isAnonymous) { box.hidden = true; return; }
+  if (!gameId || !isGroupUser(user)) { box.hidden = true; return; }
   try {
     const g = await getDoc(doc(db, 'familyGames', gameId, 'groups', user.uid));
     if (!g.exists()) { forgetGroupGame(); return; }
@@ -6436,7 +6440,7 @@ window.openScreen = async function (code) {
     c.meRef = me; c.logN = meSnap && meSnap.exists() ? (meSnap.data().log || []).length : 0;
     if (location.hash !== '#screen=' + code) history.replaceState(history.state, '', '#screen=' + code);
     const r = () => { if (screenCtx === c) renderScreen(); };
-    playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), { includeMetadataChanges: false }, s => { srvSample(s); screenSawState(c, s); c.state = s.exists() ? s.data() : null; screenVideo(c); if (c.hostLoaded) screenSpeak(c); r(); }, e => { console.warn('screen state', e); screenLog(c, 'העדכונים מהשרת נעצרו: ' + String((e && e.code) || e).slice(0, 40)); msg() && (msg().textContent = 'לא הצלחנו להתחבר למשחק. רעננו את הדף.'); }));
+    playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), { includeMetadataChanges: false }, s => { srvSample(s); screenSawState(c, s); c.state = s.exists() ? s.data() : null; screenVideo(c); if (c.hostLoaded) screenSpeak(c); r(); }, e => { console.warn('screen state', e); screenLog(c, 'העדכונים מהשרת נעצרו: ' + String((e && e.code) || e).slice(0, 40)); msg() && (msg().textContent = 'לא הצלחנו להתחבר למשחק. רעננו את הדף.'); screenErrReload(c, 'העדכונים מהשרת נעצרו (' + String((e && e.code) || e).slice(0, 30) + ')'); }));
     playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'groups'), s => { c.allGroups = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.index || 0) - (b.index || 0)); r(); }, () => { }));
     playUnsubs.push(onSnapshot(liveDoc(gameId, 'results'), s => { c.results = s.exists() ? s.data() : null; r(); }, () => { }));
     /* (30.11.26) the projector mode: the shared list of stage-3 recordings (ids, pitch, hint - no names), written by the server */
@@ -6475,7 +6479,14 @@ async function screenWakeLock() {
    2. it heals itself: no answer from the server for 45 s -> a big warning on the projector and (if the computer says it has internet)
       the page reloads by itself and comes back at the right stage. No internet -> the warning stays until it is back, then it reloads */
 /* (06.12.26, Ayelet: "why wait 90 more seconds - a pity on the time") - the reload comes at once with the warning, at 45 s */
-const SCR_LOG_MAX = 140, SCR_DEAD_MS = 45000, SCR_RELOAD_MS = 45000;
+/* (06.12.26, Ayelet: "the game runs all the time - let it check itself every few seconds and refresh, but ONLY if something really
+   happened, so it never throws it out of the game; if something is stuck - get up, or show a warning so people understand"):
+   a check every 5 s (SCR_BEAT_MS): (1) the check does not reach the server for 15 s -> yellow warning, 20 s -> refresh;
+   (2) the server is on a NEWER step than the projector shows (its live updates stopped, the internet is fine) for 6 s -> refresh.
+   A refresh comes back at the same stage; at most once a minute (never a loop) */
+const SCR_LOG_MAX = 140, SCR_DEAD_MS = 15000, SCR_RELOAD_MS = 20000, SCR_BEAT_MS = 5000, SCR_BEHIND_MS = 6000;
+function scrReloadAllowed() { try { return Date.now() - (+localStorage.getItem('scrLastAutoReload') || 0) >= 60000; } catch (e) { return true; } }
+function scrReloadMark() { try { localStorage.setItem('scrLastAutoReload', String(Date.now())); } catch (e) { } }
 function scrTime() { return new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour12: false }); }
 function screenLog(c, ev) {
   try {
@@ -6494,10 +6505,24 @@ function screenBeat(c, me) {
   if (screenCtx !== c) return;
   if (c.beatAt) return; /* the one before did not reach the server yet - the health check below counts it */
   const t = c.beatAt = Date.now();
-  updateDoc(me, { seenAt: serverTimestamp() }).then(() => {
-    if (c.beatAt !== t) return; c.beatAt = 0; c.okAt = Date.now();
+  /* the seenAt write every 5 s would be many writes - it is written every 15 s; the other checks are a READ of the game's step */
+  const write = !c.lastWriteAt || t - c.lastWriteAt >= 15000;
+  (write ? updateDoc(me, { seenAt: serverTimestamp() }) : getDocFromServer(liveDoc(c.gameId, 'state'))).then(snap => {
+    if (c.beatAt !== t) return; c.beatAt = 0; c.okAt = Date.now(); if (write) c.lastWriteAt = t;
     if (c.connBad) { c.connBad = false; scrConnBanner(false); screenLog(c, `החיבור חזר אחרי ${Math.round((Date.now() - t) / 1000)} שנ׳`); try { renderScreen(); } catch (e) { } }
-  }).catch(e => { if (c.beatAt === t) c.beatAt = 0; screenLog(c, 'כתיבה נכשלה: ' + String((e && e.code) || e).slice(0, 40)); });
+    /* (2) the server is on a newer step than the one on the screen - the live updates stopped although the internet works */
+    try {
+      if (!snap || !snap.exists || !snap.exists() || !c.state) return;
+      const sv = Number(snap.data().v) || 0, mine = Number(c.state.v) || 0;
+      if (sv > mine) {
+        c.behindSince = c.behindSince || Date.now();
+        if (Date.now() - c.behindSince >= SCR_BEHIND_MS && !c.reloading && scrReloadAllowed()) {
+          scrConnBanner(true, '⚠️ המקרן פספס עדכון — מתחברים מחדש…'); scrReloadMark();
+          screenReload(c, `המקרן לא קיבל עדכון (בשרת שלב ${snap.data().stage}, במקרן ${c.state.stage})`);
+        }
+      } else c.behindSince = 0;
+    } catch (e) { }
+  }).catch(e => { if (c.beatAt === t) c.beatAt = 0; screenLog(c, 'כתיבה נכשלה: ' + String((e && e.code) || e).slice(0, 40)); if (e && ['permission-denied', 'unauthenticated'].includes(e.code)) screenErrReload(c, 'השרת סירב לכתיבה (' + e.code + ')'); });
 }
 function screenHealth(c) {
   if (screenCtx !== c) return;
@@ -6508,11 +6533,23 @@ function screenHealth(c) {
   const waiting = c.beatAt ? now - c.beatAt : 0;
   if (waiting > SCR_DEAD_MS && !c.connBad) { c.connBad = true; screenLog(c, `אין תשובה מהשרת ${Math.round(waiting / 1000)} שנ׳${navigator.onLine ? '' : ' (המחשב אומר: אין אינטרנט)'}`); }
   if (c.connBad) scrConnBanner(true, navigator.onLine ? '⚠️ המקרן לא מקבל עדכונים — מתחברים מחדש…' : '⚠️ אין אינטרנט במחשב של המקרן — בדקו את החיבור. ממשיכים לבד כשהוא חוזר');
-  if (c.connBad && waiting >= SCR_RELOAD_MS && navigator.onLine && !c.reloading) screenReload(c, 'אין תשובה מהשרת');
+  if (c.connBad && waiting >= SCR_RELOAD_MS && navigator.onLine && !c.reloading && scrReloadAllowed()) { scrReloadMark(); screenReload(c, 'אין תשובה מהשרת'); }
   /* projector mode: in these stages the server moves on every few seconds - a long silence = the projector stopped getting updates */
   const st = c.state, busy = st && st.proj && ['eyes', 'assoc', 'whoGuess'].includes(st.stage) && !c.vidOn;
   if (busy && c.stateAt && now - c.stateAt > 75000 && !c.staleLogged) { c.staleLogged = true; screenLog(c, `אין עדכון מהשרת כבר ${Math.round((now - c.stateAt) / 1000)} שנ׳ (שלב ${st.stage})`); }
 }
+/* Ayelet 06.12.26 (found in the live test): the server may also REFUSE the projector (its sign-in was gone - e.g. the same browser
+   signed out in another tab), and then nothing is "silent": the updates stop with an error and the screen froze on the old picture.
+   Now a refusal = an automatic refresh too (it signs in again). At most once a minute, so it can never loop */
+function screenErrReload(c, why) {
+  if (screenCtx !== c || c.reloading || !navigator.onLine) return;
+  let last = 0; try { last = +localStorage.getItem('scrLastAutoReload') || 0; } catch (e) { }
+  if (Date.now() - last < 60000) return;
+  try { localStorage.setItem('scrLastAutoReload', String(Date.now())); } catch (e) { }
+  scrConnBanner(true, '⚠️ המקרן התנתק מהשרת — מתחברים מחדש…');
+  setTimeout(() => { if (screenCtx === c) screenReload(c, why); }, 3000);
+}
+onAuthStateChanged(auth, u => { if (!u && screenCtx) screenErrReload(screenCtx, 'החיבור של המחשב למשחק נותק'); });
 function screenReload(c, why) {
   c.reloading = true;
   try { localStorage.setItem('scrReloadNote', JSON.stringify({ code: c.code, why, at: scrTime() })); } catch (e) { }
@@ -6527,7 +6564,7 @@ function screenKeepAwake(c, me) {
   screenLog(c, `המקרן נפתח · ${dev} · ${br} · מסך ${screen.width}×${screen.height}${navigator.onLine ? '' : ' · בלי אינטרנט'}`);
   try { const n = JSON.parse(localStorage.getItem('scrReloadNote') || 'null'); if (n && n.code === c.code) { screenLog(c, `נפתח מחדש אחרי רענון אוטומטי (${n.at}: ${n.why})`); } localStorage.removeItem('scrReloadNote'); } catch (e) { }
   screenBeat(c, me);
-  clearInterval(window.__scrBeat); window.__scrBeat = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrBeat); screenBeat(c, me); }, 15000);
+  clearInterval(window.__scrBeat); window.__scrBeat = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrBeat); screenBeat(c, me); }, SCR_BEAT_MS);
   clearInterval(window.__scrHealth); window.__scrHealth = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrHealth); screenHealth(c); }, 1000);
   if (window.__scrVis) return; window.__scrVis = true;
   document.addEventListener('visibilitychange', () => {
