@@ -1660,7 +1660,8 @@ function liveErrHtml(errs, st, over) {
    no answer / reload) is marked */
 const scrLogOpen = new Set(); /* the box redraws every 20 s - an open diary stays open */
 window.scrLogToggle = el => { el.open ? scrLogOpen.add(el.dataset.g) : scrLogOpen.delete(el.dataset.g); };
-function scrLogHtml(scs, gid) {
+function scrLogHtml(scs, gid, phoneOnly) {
+  if (phoneOnly) { const h = scrLogHtml(scs, gid); return h.replace(/📺 יומן המקרן \((\d+) שורות[^)]*\)/, '📱 יומן הטלפון שפתח את קישור המקרן ($1 שורות · לא מפריע למשחק)'); }
   try {
     if (!scs || !scs.size) return '';
     const lines = []; scs.docs.forEach((d, i) => (d.data().log || []).forEach(l => lines.push((scs.size > 1 ? `מקרן ${i + 1}: ` : '') + String(l).replace(/ #\d+$/, ''))));
@@ -1709,9 +1710,17 @@ async function renderLiveGames() {
       const stuck = started && !over && LIVE_STUCK_MIN[stage] && mins >= LIVE_STUCK_MIN[stage] && !autoSoon, EH = liveErrHtml(myErrs, st, over);
       const calm = started && !over && !stuck && autoEnd && Date.now() < autoEnd ? ` · ⏳ ממשיך לבד עד ${hhmm(autoEnd)}` : '';
       /* (05.12.26) is the projector alive? seenAt every 30 s (a sleeping / slowed-down computer writes rarely or never) */
-      const scrSeen = scs && scs.size ? Math.max(...scs.docs.map(d => tsMs(d.data().seenAt) || tsMs(d.data().at))) : 0, scrAgo = scrSeen ? Math.floor((Date.now() - scrSeen) / 60000) : 0;
+      /* Ayelet 06.12.26 (Erez's game: "I see the projector connected, frozen, stage 2... does it not work for them?" - it was a GROUP'S
+         PHONE that opened the projector link and switched tabs): a phone screen is never "the projector" - it gets a calm line in plain
+         words; only a real projector (a computer) can turn orange, and then the line says WHY in plain words (from its log) */
+      const scrInfo = d => { const x = d.data(), first = String((x.log || [])[0] || ''), w = +((first.match(/מסך (\d+)×/) || [])[1] || 0);
+        const grp = groups.find(g => g.id === d.id); return { seen: tsMs(x.seenAt) || tsMs(x.at), phone: !!grp || /Android|iPhone|iPad/.test(first) || (w && w < 800), grp, last: String((x.log || []).slice(-1)[0] || '') }; };
+      const scrAll = scs && scs.size ? scs.docs.map(scrInfo) : [], scrReal = scrAll.filter(x => !x.phone), scrPhones = scrAll.filter(x => x.phone);
+      const scrSeen = scrReal.length ? Math.max(...scrReal.map(x => x.seen)) : 0, scrAgo = scrSeen ? Math.floor((Date.now() - scrSeen) / 60000) : 0;
       const scrDead = !over && scrSeen && Date.now() - scrSeen > 150000 && (st.proj || stage === 'photos');
-      const scrText = !scrSeen || over ? '' : scrDead ? `⚠️ המקרן לא מגיב כבר ${scrAgo} דק׳ — כדאי שירעננו את דף המקרן` : ' · 📺 מקרן מחובר ✓';
+      const scrLast = scrReal.slice().sort((a, b) => b.seen - a.seen)[0], why = !scrLast ? '' : /הוסתר/.test(scrLast.last) ? 'החלון של המקרן הוקטן, הוסתר מאחורי חלון אחר או שהמסך כבה' : /אינטרנט|אין תשובה/.test(scrLast.last) ? 'נפל האינטרנט במחשב של המקרן' : 'המחשב של המקרן נרדם או שהדף נסגר';
+      const phoneTxt = !over && !scrReal.length && scrPhones.length ? `<div class="smallnote" style="margin-top:4px;background:#f3f6ff;border-radius:8px;padding:4px 8px">📱 <strong>אין להם מקרן במחשב — זה בסדר.</strong> ${scrPhones.some(x => x.grp) ? `הטלפון של ${scrPhones.filter(x => x.grp).map(x => 'קבוצת ' + esc(x.grp.name || '')).join(', ')} פתח` : 'טלפון פתח'} את קישור המקרן. כשעוברים בטלפון ללשונית אחרת זה נראה ”קפוא” — זה לא מפריע: המשחק רץ בטלפונים של הקבוצות.</div>` : '';
+      const scrText = !scrSeen || over ? '' : scrDead ? `⚠️ המקרן (המחשב) לא מגיב כבר ${scrAgo} דק׳ — כנראה ${why}. מה עושים: מחזירים את חלון המקרן למסך מלא ולוחצים F5. המשחק עצמו ממשיך בטלפונים` : ' · 📺 מקרן מחובר ✓';
       const warn = [scrDead ? scrText : '', stuck ? `⚠️ כבר ${mins} דקות באותו שלב — יותר מהרגיל. אפשר לשלוח להם ”צריכים עזרה?“` : '', EH.warn].filter(Boolean);
       /* (06.12.26) a group that left is not an error - the game goes on without it (grey, not orange) */
       const goneN = Object.keys(gone).length, goneTxt = goneN ? `<div class="smallnote">🚪 ${goneN === 1 ? 'קבוצה אחת יצאה' : goneN + ' קבוצות יצאו'} — המשחק ממשיך בלעדיהן (הן יכולות לחזור לבד)</div>` : '';
@@ -1725,7 +1734,7 @@ async function renderLiveGames() {
       liveNeed.push(need ? o.buyerName : null); if (started && !over) liveRunning.n++;
       return `<div class="live-game${need ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
         <div><strong>${status}</strong>${calm}${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
-        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${goneTxt}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}${mgrSel}
+        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${phoneTxt}${goneTxt}${EH.list}${scrLogHtml(scs, gid, !scrReal.length && scrPhones.length > 0)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}${mgrSel}
         <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}${started && !over ? `<button class="game-btn" type="button" onclick="window.adminPushStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[stage] || stage)}">⏭️ להעביר לשלב הבא</button>` : ''}</div></div>`
         /* (06.12.26, Ayelet: "a game that ended - I don't want to see it in today's games; it can go to the history") */
         /* (06.12.26, later: "a game that needs care - on top; and the 'how was it' WhatsApp stays - an hour after the game") */
@@ -1748,7 +1757,19 @@ window.liveHistToggle = el => { liveHistOpen = el.open; };
    stage properly - as if every group pressed "המשחק תקוע?" (state.adminPushAt; live/adminPush wakes the server at once) */
 window.adminPushStage = async function (gid, btn) {
   const title = (btn && btn.dataset.stage) || 'השלב הזה';
-  if (!confirm(`להעביר את המשחק לשלב הבא?\nעכשיו: ${title}.\nהשלב ייסגר כמו שהוא (מה שהקבוצות כבר ענו נשמר), והמשחק ימשיך לחלק שבא אחריו — כמו כשכל הקבוצות לוחצות ”המשחק תקוע?”.`)) return;
+  /* Ayelet 06.12.26 ("in my admin too - a warning, so it is not pressed by mistake"): the same big box as the manager's phone,
+     with the groups that did not finish yet */
+  let nd = null, st = {};
+  try { const [s, gs] = await Promise.all([getDoc(liveDoc(gid, 'state')), getDocs(collection(db, 'familyGames', gid, 'groups'))]);
+    st = s.exists() ? s.data() : {}; nd = managerNotDone({ allGroups: gs.docs.map(d => ({ id: d.id, ...d.data() })) }, st); } catch (e) { console.warn(e); }
+  const min = Number(st.minGroups) || 4;
+  if (st.stage === 'photos' && nd && nd.ready < min) {
+    await managerAsk(`<h3>⏳ עוד אי אפשר להתחיל</h3><p>רק <strong>${nd.ready}</strong> קבוצות מוכנות — צריך לפחות ${min}.</p>${nd.names.length ? `<p>${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}.</p>` : ''}`, '');
+    return;
+  }
+  const list = nd && nd.names.length ? `<p>⚠️ ${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}!</p>` : '';
+  const after = st.stage === 'photos' ? '<p class="smallnote">אף קבוצה לא יוצאת מהמשחק — מי שלא סיים ישחק עם התמונות שכבר יש לו.</p>' : '<p class="smallnote">השלב ייסגר כמו שהוא — מה שהקבוצות כבר ענו נשמר.</p>';
+  if (!(await managerAsk(`<h3>⏭️ בטוחה שרוצה להעביר לשלב הבא?</h3><p>עכשיו: <strong>${esc(title)}</strong></p>${list}${after}`, '⏭️ כן, להעביר'))) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מעבירים…'; }
   try {
     const b = writeBatch(db);
@@ -4138,9 +4159,38 @@ window.managerWait = async function (btn) {
   try { await updateGroupDoc(c, { waitAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נוספה דקה'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏳ לחכות עוד דקה'; } alert('לא הצלחנו להוסיף זמן. נסו שוב.'); }
 };
+/* Ayelet 06.12.26 (Erez's game: the manager pressed "next" maybe by mistake, while groups were still taking photos): a big box (not the
+   phone's small dialog), the safe answer first, and it names the groups that did not finish yet ("still taking photos / recording") */
+function managerNotDone(c, st) {
+  const gone = st.gone || {}, gs = (c.allGroups || []).filter(g => !gone[g.id] && !(g.lateAt));
+  const pick = { photos: [g => !g.ready, 'עדיין מצטלמות'], whoRecord: [g => !g.whoDone, 'עדיין מקליטות'] };
+  if (!st.proj && !st.seeProj) pick.assoc = [g => !g.seeDone, 'עדיין עונות'];
+  if (!st.whoProj) pick.whoGuess = [g => !g.whoGuessDone, 'עדיין מנחשות'];
+  const p = pick[st.stage]; if (!p) return null;
+  return { names: gs.filter(p[0]).map(g => g.name || ''), what: p[1], ready: gs.filter(g => !p[0](g)).length };
+}
+function managerAsk(html, yesText) {
+  return new Promise(res => {
+    if (document.getElementById('pushAsk')) return res(false);
+    const ov = document.createElement('div'); ov.id = 'pushAsk';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML = `<div class="info" role="alertdialog" aria-modal="true" style="max-width:420px;text-align:center;background:#fff">${html}
+      <div class="order-actions" style="justify-content:center"><button class="buy" type="button" id="pushNo">✋ לא, ממשיכים לחכות</button>${yesText ? `<button class="game-btn" type="button" id="pushYes" style="background:#f3f3f3;color:#a00">${yesText}</button>` : ''}</div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#pushNo').onclick = () => { ov.remove(); res(false); };
+    const y = ov.querySelector('#pushYes'); if (y) y.onclick = () => { ov.remove(); res(true); };
+  });
+}
 window.managerPush = async function (btn) {
   const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
-  if (!confirm('לסיים את השלב הזה ולעבור הלאה?\n\nכל הקבוצות יעברו יחד. מה שכבר נענה נשמר.')) return;
+  const nd = managerNotDone(c, st), min = Number(st.minGroups) || 4;
+  if (st.stage === 'photos' && nd && nd.ready < min) {
+    await managerAsk(`<h3>⏳ עוד אי אפשר להתחיל</h3><p>רק <strong>${nd.ready}</strong> קבוצות מוכנות — צריך לפחות ${min}.</p>${nd.names.length ? `<p>${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}.</p>` : ''}`, '');
+    return;
+  }
+  const list = nd && nd.names.length ? `<p>⚠️ ${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}!</p>` : '';
+  const after = st.stage === 'photos' ? '<p class="smallnote">אף קבוצה לא יוצאת מהמשחק — מי שלא סיים ישחק עם התמונות שכבר יש לו.</p>' : '<p class="smallnote">כל הקבוצות עוברות יחד. מה שכבר נענה נשמר.</p>';
+  if (!(await managerAsk(`<h3>⏭️ בטוחים שרוצים לעבור לשלב הבא?</h3>${list}${after}`, '⏭️ כן, לעבור הלאה'))) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מעבירים…'; }
   try { await updateGroupDoc(c, { pushAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נשלח — עוד כמה שניות'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏭️ להעביר לשלב הבא'; } alert('לא הצלחנו להעביר. נסו שוב.'); }
