@@ -1103,8 +1103,8 @@ window.addEventListener('hashchange',routeFromHash);routeFromHash();
 <script type="module">
 // קבצי Firebase יושבים באתר עצמו, ליד index.html — כך הם נטענים גם כשסינון אינטרנט חוסם את gstatic.com
 import { initializeApp } from "./firebase-app.js";
-import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "./firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, orderBy, limit, serverTimestamp, Timestamp } from "./firebase-firestore.js";
+import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "./firebase-auth.js";
+import { getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, orderBy, limit, serverTimestamp, Timestamp, arrayUnion } from "./firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD2RqHxKKtaVNQcSfSmvun88noAr6YhFr8",
@@ -1486,6 +1486,7 @@ async function showAdminPanel(user) {
     <div id="credBox"></div>
     <style>.live-game{border:1px solid #e3e6ee;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}.live-game.live-warn{border-color:#f0a020;background:#fff8ec}.live-head{margin-bottom:4px}.live-g{display:inline-block;background:#eef3ff;border-radius:8px;padding:1px 7px;margin:2px}.live-g.gone{background:#f3f3f3;color:#999;text-decoration:line-through}</style><div class="info" id="liveBox"><h3>🎮 משחקים היום — בזמן אמת</h3><div id="liveGames"><p class="smallnote">טוענים…</p></div></div>
     <div class="info"><h3>📋 הזמנות</h3><div id="adminSum"></div><div class="admin-filter" id="adminFilter"></div><div id="ordersList"><p class="smallnote">טוענים הזמנות…</p></div></div>
+    <div id="shevaAdmin"></div>
     <h3 class="admin-group">⚙️ הגדרות וכלים <span class="smallnote">(לחיצה על כותרת פותחת אותה)</span></h3>
     <details class="info admin-sec"><summary>🧪 משחק בדיקה (חינם)</summary><p class="smallnote">משחק אמיתי להיום, בלי רכישה ובלי תשלום — כדי לבדוק את שלבים 1, 2, 3 בעצמך. אפשר לשחק עם 2 קבוצות בלבד (2 טלפונים), ומנהל המשחק במחשב או בטלפון שלישי.</p>
       <button class="game-btn" type="button" onclick="window.adminTestGame(this)">🧪 יצירת משחק בדיקה להיום</button></details>
@@ -1505,6 +1506,8 @@ async function showAdminPanel(user) {
       <div class="order-actions" style="margin-top:10px"><button class="game-btn" type="button" onclick="window.saveEmailCfg()">שמירה</button><button class="game-btn" type="button" onclick="window.testEmail()">שליחת מייל בדיקה אליי</button></div><p id="emMsg" class="smallnote" role="status"></p></details>
     <div id="adminTools"></div>`;
   window.loadAiUsage();
+  /* Ayelet 06.12.26 - the Sheva Brachot game's orders / coupons / test game (its own file, its own collections) */
+  import('./sheva-admin.js').then(m => m.start && document.getElementById('shevaAdmin') && !document.getElementById('svList') && m.start()).catch(e => console.warn('sheva admin', e));
   try { const s = await getDoc(doc(db, 'settings', 'payment')); if (s.exists()) { adminPay = { bitPhone: s.data().bitPhone || '', bitLink: s.data().bitLink || '' }; document.getElementById('bitPhoneInput').value = formatPhone(s.data().bitPhone || ''); document.getElementById('bitLinkInput').value = s.data().bitLink || ''; } } catch (e) { console.warn(e); }
   await loadPricing();
   [['pcBase', 'basePrice'], ['pcUpTo', 'baseUpTo'], ['pcExtra', 'perExtra'], ['pcCap', 'cap']].forEach(([id, k]) => document.getElementById(id).value = PRICING[k]);
@@ -1628,6 +1631,20 @@ function liveErrHtml(errs, st, over) {
   const list = '<ul class="smallnote" style="margin:4px 0;padding-inline-start:18px">' + items.map(i => `<li>${i.ok ? '✅ נפתר' : '⚠️ עוד לא נפתר'} · ${new Date(i.last).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' })} · ${esc(liveErrText(i.e))}${i.n > 1 ? ` (${i.n} ניסיונות)` : ''} · ${esc(SCREEN_TITLES[i.e.stage] || i.e.stage || '')} · ${phone(i.e.device)}${i.ok ? ' — המשחק המשיך אחרי זה' : ''}</li>`).join('') + '</ul>';
   return { warn: `🛠️ ${items.length === 1 ? 'תקלה אחת' : items.length + ' תקלות'}${open ? ` — ${open === 1 ? 'אחת עוד לא נפתרה' : open + ' עוד לא נפתרו'}` : ' — כולן נפתרו'}`, list, open };
 }
+/* (06.12.26) the projector's diary (screens/{uid}.log) - closed by default, the newest line first; a warning line (frozen / no internet /
+   no answer / reload) is marked */
+const scrLogOpen = new Set(); /* the box redraws every 20 s - an open diary stays open */
+window.scrLogToggle = el => { el.open ? scrLogOpen.add(el.dataset.g) : scrLogOpen.delete(el.dataset.g); };
+function scrLogHtml(scs, gid) {
+  try {
+    if (!scs || !scs.size) return '';
+    const lines = []; scs.docs.forEach((d, i) => (d.data().log || []).forEach(l => lines.push((scs.size > 1 ? `מקרן ${i + 1}: ` : '') + String(l).replace(/ #\d+$/, ''))));
+    if (!lines.length) return '';
+    const bad = l => /קפוא|נפל|אין תשובה|אין עדכון|נכשלה|נעצרו|רענון|הוסתר|מאחר|מקדים/.test(l);
+    const n = lines.filter(bad).length;
+    return `<details class="smallnote" style="margin:4px 0" data-g="${esc(gid)}"${scrLogOpen.has(gid) ? ' open' : ''} ontoggle="window.scrLogToggle(this)"><summary>📺 יומן המקרן (${lines.length} שורות${n ? ` · ⚠️ ${n} אירועים` : ' · הכול תקין'})</summary><ul style="margin:4px 0;padding-inline-start:18px;max-height:220px;overflow:auto">${lines.slice().reverse().map(l => `<li>${bad(l) ? '⚠️ ' : ''}${esc(l)}</li>`).join('')}</ul></details>`;
+  } catch (e) { return ''; }
+}
 async function renderLiveGames() {
   const box = document.getElementById('liveGames'); if (!box) { clearInterval(liveTimer); liveTimer = null; return; }
   const today = israelToday();
@@ -1657,7 +1674,7 @@ async function renderLiveGames() {
       const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}</span>`).join(' ');
       return `<div class="live-game${stuck || EH.open || scrDead ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
         <div><strong>${status}</strong>${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
-        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${EH.list}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
+        ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${EH.list}${scrLogHtml(scs, gid)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}
         <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}</div></div>`;
     } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
   }));
@@ -3174,11 +3191,27 @@ window.managerRevealResults = async function () {
 };
 
 // --- טלפון של קבוצה ---
+/* Ayelet 06.12.26 - a Sheva Brachot code (not a family code) -> the Sheva game page (sheva-play.html) */
+async function shevaCodeGo(c) {
+  try {
+    await authReady; if (!auth.currentUser) await signInAnonymously(auth);
+    if ((await getDoc(doc(db, 'gameCodes', c))).exists()) return;
+    if (!(await getDoc(doc(db, 'shevaCodes', c))).exists()) return;
+    const f = document.getElementById('joinCode'); if (!f || !f.isConnected || f.value.trim() !== c) return;
+    const m = document.getElementById('joinMsg'); if (m) m.textContent = '💍 זה קוד של משחק שבע ברכות — עוברים למשחק…';
+    location.href = 'sheva-play.html?c=' + c;
+  } catch (e) { console.warn('sheva code', e); }
+}
 window.openJoin = function (code) {
   const c = /^\d{6}$/.test(code || '') ? code : '';
   /* (27.11.26) a new version of the site was uploaded while this page was open - take it before joining */
   if ((window.__siteVer || {}).isNew) { location.hash = '#join=' + c; location.reload(); return; }
-  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3 (2 או 4 גם בסדר), כי כולם סביב טלפון אחד (עד 5 רק עם ילדים קטנים). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form><p class="smallnote" style="text-align:center;margin-top:10px">📺 יש מקרן? <a href="#screen=${c}" onclick="event.preventDefault();window.openScreen('${c}')">פותחים במחשב שלהם ”מסך למקרן”</a> — <strong>לפני</strong> שהקבוצות נכנסות. הוא לא קבוצה, רק מראה לכולם את המשחק בגדול.</p>${CONN_CHECK_HTML}</div>`);
+  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3 (2 או 4 גם בסדר), כי כולם סביב טלפון אחד (עד 5 רק עם ילדים קטנים). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><div id="joinMic">${joinMicHtml()}</div><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form><p class="smallnote" style="text-align:center;margin-top:10px">📺 יש מקרן? <a href="#screen=${c}" onclick="event.preventDefault();window.openScreen('${c}')">פותחים במחשב שלהם ”מסך למקרן”</a> — <strong>לפני</strong> שהקבוצות נכנסות. הוא לא קבוצה, רק מראה לכולם את המשחק בגדול.</p>${CONN_CHECK_HTML}</div>`);
+  /* Ayelet 06.12.26 - the Sheva Brachot game: its code is typed here too (like the family game). A code that is not a family game
+     but is a Sheva game (shevaCodes) -> straight to the Sheva phone page */
+  const jcIn = document.getElementById('joinCode');
+  if (jcIn) jcIn.addEventListener('input', () => { const v = jcIn.value.trim(); if (/^\d{6}$/.test(v)) shevaCodeGo(v); });
+  if (c) shevaCodeGo(c);
   /* Ayelet 28.11.26 ("I had to join again"): this phone is already a group in the game of this code (the link opened again, or a
      refresh with the link) - straight back to the group, no form */
   if (c) authReady.then(async user => {
@@ -3471,6 +3504,33 @@ window.aiTestAsk = async function () {
     btn.disabled = false;
   }
 };
+/* (06.12.26) this phone becomes the group that is already in the game: the server checks the code + the exact name in that game only,
+   and answers with a sign-in key for the group (rejoin.js). Then the game opens as that group, at the stage everyone is in */
+window.rejoinGroup = async function (b) {
+  const msg = document.getElementById('joinMsg'), code = document.getElementById('joinCode').value.trim(), name = document.getElementById('joinGroupName').value.trim();
+  if (b) { b.disabled = true; b.textContent = '⏳ מחברים את הטלפון לקבוצה…'; }
+  const fail = t => { msg.innerHTML = `<p class="warn">${t}</p>`; };
+  try {
+    if (!auth.currentUser) await signInAnonymously(auth);
+    const ref = doc(collection(db, 'rejoinReq'));
+    await setDoc(ref, { uid: auth.currentUser.uid, code, name, at: serverTimestamp() });
+    const r = await new Promise(resolve => {
+      let un = () => { };
+      const t = setTimeout(() => { un(); resolve({ err: 'timeout' }); }, 25000);
+      un = onSnapshot(ref, s => { const d = s.data(); if (d && (d.token || d.err)) { clearTimeout(t); un(); resolve(d); } }, () => { clearTimeout(t); un(); resolve({ err: 'conn' }); });
+    });
+    if (r.err) {
+      deleteDoc(ref).catch(() => { });
+      return fail({ name: 'לא מצאנו במשחק הזה קבוצה בשם הזה. בדקו שהשם כתוב בדיוק כמו קודם.', code: 'לא נמצא משחק עם הקוד הזה.', closed: 'המשחק לא פתוח עכשיו.', ended: '🏁 המשחק הזה כבר הסתיים.', timeout: 'לא קיבלנו תשובה. בדקו את האינטרנט ונסו שוב.' }[r.err] || 'לא הצלחנו לחבר את הטלפון לקבוצה. נסו שוב.');
+    }
+    await deleteDoc(ref).catch(() => { }); /* the key is used once - delete it while this phone may still do so */
+    await signInWithCustomToken(auth, r.token);
+    msg.textContent = `✓ הטלפון מחובר לקבוצת ”${r.groupName}”. ממשיכים…`;
+    startGroup(r.gameId);
+  } catch (e) { console.warn('rejoin', e); fail('לא הצלחנו לחבר את הטלפון לקבוצה. בדקו את האינטרנט ונסו שוב.'); }
+};
+/* (06.12.26) a group picked from the list of the game that is on - its exact name goes to the server, nothing to type */
+window.rejoinPick = function (b, groupName) { const n = document.getElementById('joinGroupName'); if (n) n.value = groupName; window.rejoinGroup(b); };
 window.joinGame = async function () {
   const code = document.getElementById('joinCode').value.trim(), name = document.getElementById('joinGroupName').value.trim();
   const size = parseInt(document.getElementById('joinGroupSize').value, 10);
@@ -3478,6 +3538,8 @@ window.joinGame = async function () {
   /* Ayelet 25.11.26 - a test game (id "test…") may have groups of 1 participant, so she can check the game alone; checked below */
   const sizeBad = () => { msg.textContent = `בכל קבוצה צריכים להיות ${MIN_GROUP_SIZE} עד ${MAX_GROUP_SIZE} משתתפים (אפשר לצרף גם ילדים מגיל 3). אתם פחות? הצטרפו לקבוצה אחרת.`; btn.disabled = false; };
   if (!(size >= 1 && size <= MAX_GROUP_SIZE)) { msg.textContent = size > MAX_GROUP_SIZE ? `בכל קבוצה עד ${MAX_GROUP_SIZE} משתתפים. אתם יותר? התחלקו לשתי קבוצות — לכל קבוצה טלפון משלה.` : `בכל קבוצה צריכים להיות ${MIN_GROUP_SIZE} עד ${MAX_GROUP_SIZE} משתתפים (אפשר לצרף גם ילדים מגיל 3). אתם פחות? הצטרפו לקבוצה אחרת.`; return; }
+  /* (06.12.26) the mic is checked before joining: never checked -> the check runs now; blocked -> the steps, and the next press joins anyway */
+  if (!joinMicState) { msg.textContent = ''; await window.joinMicTest(); if (joinMicState !== 'ok') { msg.textContent = 'המיקרופון לא עובד — סדרו לפי ההוראות ולחצו ”נסו שוב”, או לחצו שוב ”הצטרפות” כדי להצטרף בלי הקלטות.'; return; } }
   if (auth.currentUser && !auth.currentUser.isAnonymous) {
     if (!confirm('המכשיר הזה מחובר כמנהל המשחק. כדי להצטרף כקבוצה צריך לצאת מחשבון המנהל. להמשיך?')) return;
     await signOut(auth);
@@ -3509,7 +3571,15 @@ window.joinGame = async function () {
     }
     if (!mine.exists()) {
       const all = await getDocs(collection(db, 'familyGames', gameId, 'groups'));
-      if (all.docs.some(d => String(d.data().name).trim().toLowerCase() === name.toLowerCase())) { msg.textContent = 'כבר יש קבוצה בשם הזה. בחרו שם אחר.'; btn.disabled = false; return; }
+      /* (06.12.26, Ayelet: "a group whose phone disconnected comes back from another phone with the same name - only in the same game"):
+         the name is already in THIS game -> ask if it is their group; yes -> this phone continues as that group (rejoinGroup) */
+      const nn = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const same = all.docs.find(d => nn(d.data().name) === nn(name));
+      if (same) {
+        btn.disabled = false;
+        msg.innerHTML = `<div class="now-box" style="text-align:center;margin:6px 0"><p style="margin:0 0 6px"><strong>👋 קבוצת ”${esc(same.data().name)}” כבר במשחק.</strong></p><p style="margin:0 0 8px">זו הקבוצה שלכם? (למשל הטלפון הקודם התנתק, נגמרה לו הסוללה, או שיצאתם בטעות) — אפשר להמשיך ממנה בטלפון הזה, עם כל התמונות והנקודות.</p><div class="order-actions" style="justify-content:center"><button class="buy" type="button" onclick="window.rejoinGroup(this)">✅ כן, זו הקבוצה שלנו — ממשיכים מכאן</button><button class="game-btn" type="button" onclick="document.getElementById('joinMsg').textContent='בחרו שם אחר לקבוצה.';document.getElementById('joinGroupName').focus()">לא, נבחר שם אחר</button></div></div>`;
+        return;
+      }
       /* Ayelet 26.11.26 night (12-group test): a group could join when all the purchased places were already taken - and then no one of it
          could be photographed ("save failed"). Now it is told before joining how many places are left */
       try {
@@ -3534,7 +3604,21 @@ window.joinGame = async function () {
         tx.set(doc(db, 'familyGames', gameId, 'groups', uid), { name, size, index: count, ready: false, createdAt: serverTimestamp(), ...(late ? { lateAt: serverTimestamp() } : {}) });
         tx.update(liveDoc(gameId, 'groupCount'), { count });
       }), 6, true);
-      try { await joinTx(false); } catch (e) { if (e.code !== 'permission-denied') throw e; await joinTx(true); }
+      /* (06.12.26, Ayelet: "a strange name is hard to type again - when a group comes into a game that is already on, first ask: did
+         you leave? are you group X? - no = a new group") - the game is already on (the photos are over): the groups of THIS game
+         as buttons; one of them -> this phone continues as that group (rejoinGroup); "we are a new group" -> joins with lateAt */
+      const lateNew = window.__lateNewFor === gameId;
+      try { if (lateNew) await joinTx(true); else await joinTx(false); }
+      catch (e) {
+        if (e.code !== 'permission-denied' || lateNew) throw e;
+        const gs = all.docs.map(d => String(d.data().name || '')).filter(Boolean);
+        if (gs.length) {
+          btn.disabled = false;
+          msg.innerHTML = `<div class="now-box" style="text-align:center;margin:6px 0"><p style="margin:0 0 6px"><strong>⏱️ המשחק כבר באמצע.</strong></p><p style="margin:0 0 8px">יצאתם מהמשחק, או שהטלפון הקודם התנתק? לוחצים על הקבוצה שלכם — וממשיכים ממנה בטלפון הזה, עם כל התמונות והנקודות:</p><div class="order-actions" style="justify-content:center;flex-wrap:wrap">${gs.map(n => `<button class="game-btn" type="button" onclick="window.rejoinPick(this, decodeURIComponent('${encodeURIComponent(n).replace(/'/g, '%27')}'))">👥 ${esc(n)}</button>`).join('')}</div><p style="margin:10px 0 6px"><strong>לא, אנחנו קבוצה חדשה שמצטרפת עכשיו:</strong></p><button class="buy" type="button" onclick="window.__lateNewFor='${gameId}';window.joinGame()">➕ מצטרפים כקבוצה חדשה (”${esc(name)}”)</button></div>`;
+          return;
+        }
+        await joinTx(true);
+      }
     }
     try { localStorage.setItem(GROUP_KEY, gameId); } catch (e) { }
     startGroup(gameId);
@@ -4187,7 +4271,7 @@ function renderGroup() {
     }
     if (c.group.ready) {
       setTimeout(() => lobbyScroll(c), 0); /* (27.11.26) the "כולם כאן?" button in view */
-      setMain(main, lobbyHtml(c) + nowBox('מה עושים עכשיו?', ['כל המשתתפים הצטלמו.', 'לחצתם ”העלינו ואנחנו מוכנים”.', 'מחכים לשאר הקבוצות. כשכולן מוכנות — אלקנה מתחיל את המשחק לבד, עם שעון עצר.'], 2, `⏱️ כשיתחיל: יהיו לכם כ־${secsText(c.state.eyesPerPair || 15)} לכל תמונה, והשעון רץ למעלה במסך.<br><strong>⚡ מי שעונה מהר — מקבל יותר נקודות!</strong> (תשובה נכונה מיד = 100, בסוף הזמן = 50)`) + lobbyMicHtml(c) + `<p><strong>✅ העליתם ${c.players.length === 1 ? 'משתתף אחד' : c.players.length + ' משתתפים'}:</strong></p>${members}<button class="game-btn" type="button" onclick="window.setGroupReady(false)">רגע, עוד לא — חזרה לצילום (או לתיקון שם)</button>`);
+      setMain(main, lobbyHtml(c) + nowBox('מה עושים עכשיו?', ['כל המשתתפים הצטלמו.', 'לחצתם ”העלינו ואנחנו מוכנים”.', 'מחכים לשאר הקבוצות. כשכולן מוכנות — אלקנה מתחיל את המשחק לבד, עם שעון עצר.'], 2, `⏱️ כשיתחיל: יהיו לכם כ־${secsText(c.state.eyesPerPair || 15)} לכל תמונה, והשעון רץ למעלה במסך.<br><strong>⚡ מי שעונה מהר — מקבל יותר נקודות!</strong> (תשובה נכונה מיד = 100, בסוף הזמן = 50)`) + `<p><strong>✅ העליתם ${c.players.length === 1 ? 'משתתף אחד' : c.players.length + ' משתתפים'}:</strong></p>${members}<button class="game-btn" type="button" onclick="window.setGroupReady(false)">רגע, עוד לא — חזרה לצילום (או לתיקון שם)</button>`);
       add.hidden = true; crop.innerHTML = ''; pendingFace = null;
     } else {
       // ”העלינו ואנחנו מוכנים” נפתח רק כשהקבוצה העלתה בדיוק את מספר המשתתפים שלה
@@ -5482,25 +5566,27 @@ function micHelpHtml(retryJs) {
     + `<div class="order-actions"><button class="buy" type="button" onclick="${retryJs}">🔄 אישרתי — נסו שוב</button><button class="game-btn" type="button" onclick="location.reload()">↻ רענון הדף</button></div>`
     + `<p class="smallnote" style="margin:6px 0 0">עדיין לא הולך? לא נורא — המשחק ממשיך. רק ההקלטות שלכם לא ייכנסו, ואתם עדיין מנחשים את ההקלטות של כולם.</p></div>`;
 }
-/* Ayelet 05.12.26 ("when everyone joins - a button to check that the phone may record, so it is solved before stage 3"): while a ready
-   group waits in the lobby - a mic check. Blocked -> the same steps box for this phone (micHelpHtml) right now, not in stage 3 */
-function lobbyMicHtml(c) {
-  const m = c.lobbyMic || '';
-  if (m === 'ok') return '<div class="info" style="margin:8px 0"><strong>🎙️ ✓ המיקרופון עובד</strong> — מוכנים להקלטות של שלב 3.</div>';
-  if (m === 'none') return '<div class="net-tip" style="margin:8px 0"><strong>🎙️ הטלפון הזה לא יכול להקליט</strong><p style="margin:6px 0">בשלב 3 מקליטים קול. אם יש לכם טלפון אחר — כדאי לשחק ממנו (באייפון — לעדכן את המערכת). אפשר גם להמשיך כך: רק ההקלטות שלכם לא ייכנסו.</p></div>';
-  if (m === 'bad') return micHelpHtml('window.lobbyMicTest(this)');
+/* Ayelet 05.12.26 + 06.12.26 ("the microphone check is not about stage 1 - before joining a group: 'check the microphone', before pressing
+   join"): on the join form a mic check. Blocked -> the same steps box for this phone (micHelpHtml) right now, not in stage 3.
+   joinMicState: '' not checked / ok / none (cannot record) / bad (blocked) / dismiss (the question was closed) - only on this phone */
+let joinMicState = '';
+function joinMicHtml() {
+  const m = joinMicState;
+  if (m === 'ok') return '<div class="info" style="margin:4px 0"><strong>🎙️ ✓ המיקרופון עובד</strong> — אפשר להצטרף.</div>';
+  if (m === 'none') return '<div class="net-tip" style="margin:4px 0"><strong>🎙️ הטלפון הזה לא יכול להקליט</strong><p style="margin:6px 0">בשלב 3 מקליטים קול. אם יש לכם טלפון אחר — כדאי לשחק ממנו (באייפון — לעדכן את המערכת). אפשר גם להצטרף כך: רק ההקלטות שלכם לא ייכנסו.</p></div>';
+  if (m === 'bad') return micHelpHtml('window.joinMicTest()');
   const asked = m === 'dismiss' ? '<p style="margin:6px 0"><strong>השאלה על המיקרופון נסגרה</strong> — לוחצים שוב, וכשהיא עולה לוחצים ”אפשר / Allow”.</p>' : '';
-  return `<div class="now-box" style="margin:8px 0;text-align:center"><p style="margin:0 0 6px"><strong>🎙️ בזמן שמחכים — בודקים שהטלפון יכול להקליט</strong></p><p style="margin:0 0 8px">בשלב 3 מקליטים קול בטלפון הזה. בודקים עכשיו, כדי שלא תהיה הפתעה אחר כך.</p>${asked}<button class="buy" type="button" onclick="window.lobbyMicTest(this)">🎙️ בדיקת מיקרופון</button></div>`;
+  return `<div class="now-box" style="margin:4px 0;text-align:center"><p style="margin:0 0 6px"><strong>🎙️ לפני שמצטרפים — בודקים את המיקרופון</strong></p><p style="margin:0 0 8px">במשחק מקליטים קול בטלפון הזה. כשהטלפון שואל — לוחצים ”אפשר / Allow”.</p>${asked}<button class="buy" type="button" onclick="window.joinMicTest()">🎙️ בדיקת מיקרופון</button></div>`;
 }
-window.lobbyMicTest = async function (btn) {
-  const c = groupCtx; if (!c) return;
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ בודקים…'; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') c.lobbyMic = 'none';
+window.joinMicTest = async function () {
+  const box = document.getElementById('joinMic'), b = box && box.querySelector('.now-box button');
+  if (b) { b.disabled = true; b.textContent = '⏳ בודקים…'; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') joinMicState = 'none';
   else {
-    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); c.lobbyMic = 'ok'; }
-    catch (e) { console.warn(e); c.lobbyMic = /dismiss/i.test(String(e && e.message)) ? 'dismiss' : 'bad'; }
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); joinMicState = 'ok'; }
+    catch (e) { console.warn(e); joinMicState = /dismiss/i.test(String(e && e.message)) ? 'dismiss' : 'bad'; }
   }
-  if (groupCtx === c) renderGroup();
+  const box2 = document.getElementById('joinMic'); if (box2) box2.innerHTML = joinMicHtml();
 };
 const ridPid = rid => rid.slice(0, rid.lastIndexOf('_')), ridQ = rid => Number(rid.slice(rid.lastIndexOf('_') + 1));
 /* (28.11.26) whoRecHurryEnd / whoHurryEnd: half of the groups finished -> the others got a few more minutes (the server's clock) */
@@ -5842,10 +5928,23 @@ function whoPickMime() {
 function blobToDataUrl(blob, mime) {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const s = String(r.result); res('data:' + mime + ';base64,' + s.slice(s.indexOf(',') + 1)); }; r.onerror = rej; r.readAsDataURL(blob); });
 }
-window.whoRecStart = async function (q) {
-  const c = groupCtx, w = c && c.who; if (!w || w.rec || w.saving || w.starting || c.state.stage !== 'whoRecord') return;
+/* Ayelet 06.12.26 (Rieger's game: "they tried to record and it did not let them" - an iPhone, 23:07:31, "not allowed by the user agent
+   ... in the current context", 44 s after the recordings opened, while Elkana was still talking): a tap while Elkana talks waited for
+   him and only then asked for the microphone - no longer inside the tap, and an iPhone may refuse that (then "the microphone is
+   blocked" appeared, and every "try again" during his talk failed the same way). Now the microphone is asked for RIGHT IN THE TAP
+   (pre), and only the recording itself waits for him; not used within a minute -> the microphone is closed again */
+const WHO_MIC_OPTS = { audio: { echoCancellation: true, noiseSuppression: true } };
+window.whoRecStart = async function (q, pre) {
+  const c = groupCtx, w = c && c.who; if (!w || w.rec || w.saving || w.starting || c.state.stage !== 'whoRecord') { if (pre) pre.then(s => s.getTracks().forEach(t => t.stop())).catch(() => { }); return; }
   const pid = whoAnswerer(c, q); if (!pid) return;
-  if (c.hostPlaying) { w.msg = '🎙️ ההקלטה מתחילה ברגע שאלקנה מסיים את המשפט…'; renderWhoRec(true); afterHost(c, null, '', () => { w.msg = ''; window.whoRecStart(q); }); return; }
+  if (c.hostPlaying) {
+    w.msg = '🎙️ ההקלטה מתחילה ברגע שאלקנה מסיים את המשפט…'; renderWhoRec(true);
+    let p = null, used = false;
+    try { if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { p = navigator.mediaDevices.getUserMedia(WHO_MIC_OPTS); p.catch(() => { }); } } catch (e) { }
+    if (p) setTimeout(() => { if (!used) p.then(s => s.getTracks().forEach(t => t.stop())).catch(() => { }); }, 60000);
+    afterHost(c, null, '', () => { used = true; w.msg = ''; window.whoRecStart(q, p); });
+    return;
+  }
   whoStopAudio(); w.pend = null; w.msg = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { w.msg = 'המכשיר הזה לא יכול להקליט. אפשר להקליט מטלפון אחר של הקבוצה (באייפון — לעדכן את המערכת), או לדלג.'; return renderWhoRec(true); }
   w.starting = true;
@@ -5855,8 +5954,12 @@ window.whoRecStart = async function (q) {
   try { if (dzAudio()) { dzTone(660, 0, .1, 'sine', .3); dzTone(660, .14, .1, 'sine', .3); } } catch (e) { }
   try { navigator.vibrate && navigator.vibrate(60); } catch (e) { }
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  try { stream = await (pre || navigator.mediaDevices.getUserMedia(WHO_MIC_OPTS)); }
   catch (e) { console.warn(e); w.starting = false; w.micQ = q; return renderWhoRec(true); }
+  /* the stream opened in the tap may have ended meanwhile (the phone took the microphone back) -> ask again */
+  if (pre && !stream.getAudioTracks().some(t => t.readyState === 'live')) {
+    try { stream = await navigator.mediaDevices.getUserMedia(WHO_MIC_OPTS); } catch (e) { console.warn(e); w.starting = false; w.micQ = q; return renderWhoRec(true); }
+  }
   w.starting = false; w.micQ = null;
   if (groupCtx !== c || c.state.stage !== 'whoRecord') { stream.getTracks().forEach(t => t.stop()); return; }
   const mime = whoPickMime();
@@ -6326,11 +6429,14 @@ window.openScreen = async function (code) {
     const gameId = cd.data().gameId, gameDate = cd.data().gameDate, today = gameDayFor(shiftOf(cd.data()));
     if (gameDate && gameDate !== today) { msg().textContent = gameDate > today ? `הקוד נכון ✓ — המשחק נפתח רק ביום ${formatDateHe(gameDate)}, מ־6:00 בבוקר.` : `המשחק הזה היה ביום ${formatDateHe(gameDate)} וכבר הסתיים.`; return; }
     const me = doc(db, 'familyGames', gameId, 'screens', uid);
-    if (!(await getDoc(me).catch(() => null) || { exists: () => false }).exists()) await setDoc(me, { at: serverTimestamp() });
+    const meSnap = await getDoc(me).catch(() => null);
+    if (!(meSnap && meSnap.exists())) await setDoc(me, { at: serverTimestamp() });
     const c = screenCtx = { gameId, code, state: null, allGroups: [], results: null, host: [], sound: false, played: 0, uid: null };
+    /* (06.12.26) the diary goes on after a reload - its lines are counted from what is already there */
+    c.meRef = me; c.logN = meSnap && meSnap.exists() ? (meSnap.data().log || []).length : 0;
     if (location.hash !== '#screen=' + code) history.replaceState(history.state, '', '#screen=' + code);
     const r = () => { if (screenCtx === c) renderScreen(); };
-    playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), { includeMetadataChanges: false }, s => { srvSample(s); c.state = s.exists() ? s.data() : null; screenVideo(c); if (c.hostLoaded) screenSpeak(c); r(); }, e => { console.warn('screen state', e); msg() && (msg().textContent = 'לא הצלחנו להתחבר למשחק. רעננו את הדף.'); }));
+    playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), { includeMetadataChanges: false }, s => { srvSample(s); screenSawState(c, s); c.state = s.exists() ? s.data() : null; screenVideo(c); if (c.hostLoaded) screenSpeak(c); r(); }, e => { console.warn('screen state', e); screenLog(c, 'העדכונים מהשרת נעצרו: ' + String((e && e.code) || e).slice(0, 40)); msg() && (msg().textContent = 'לא הצלחנו להתחבר למשחק. רעננו את הדף.'); }));
     playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'groups'), s => { c.allGroups = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.index || 0) - (b.index || 0)); r(); }, () => { }));
     playUnsubs.push(onSnapshot(liveDoc(gameId, 'results'), s => { c.results = s.exists() ? s.data() : null; r(); }, () => { }));
     /* (30.11.26) the projector mode: the shared list of stage-3 recordings (ids, pitch, hint - no names), written by the server */
@@ -6361,16 +6467,92 @@ async function screenWakeLock() {
   const c = screenCtx; if (!c || document.hidden || !navigator.wakeLock) return;
   try { if (!c.wake || c.wake.released) c.wake = await navigator.wakeLock.request('screen'); } catch (e) { }
 }
-function screenBeat(c, me) { if (screenCtx === c) updateDoc(me, { seenAt: serverTimestamp() }).catch(() => { }); }
+/* Ayelet 06.12.26 ("check deeper what happened to Michal's projector" - the server and the phones were fine, and nothing at all was
+   written from the projector, because the error log skips internet errors on purpose):
+   1. the projector's diary (screens/{uid}.log, short lines with the time): opened (+ device + how far its clock is from the server),
+      every stage it got, page hidden / back, internet lost / back, the page frozen (the 0.5 s timer stopped), no update from the server,
+      a write that does not reach the server, a reload. The admin's "games today" box shows it;
+   2. it heals itself: no answer from the server for 45 s -> a big warning on the projector and (if the computer says it has internet)
+      the page reloads by itself and comes back at the right stage. No internet -> the warning stays until it is back, then it reloads */
+/* (06.12.26, Ayelet: "why wait 90 more seconds - a pity on the time") - the reload comes at once with the warning, at 45 s */
+const SCR_LOG_MAX = 140, SCR_DEAD_MS = 45000, SCR_RELOAD_MS = 45000;
+function scrTime() { return new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour12: false }); }
+function screenLog(c, ev) {
+  try {
+    if (!c || !c.meRef) return; c.logN = (c.logN || 0) + 1; if (c.logN > SCR_LOG_MAX) return;
+    /* the number keeps every line different (arrayUnion drops a line that is already there) */
+    updateDoc(c.meRef, { seenAt: serverTimestamp(), log: arrayUnion(scrTime() + ' · ' + ev + ' #' + c.logN) }).catch(() => { });
+  } catch (e) { }
+}
+function scrConnBanner(on, text) {
+  let b = document.getElementById('scrConn');
+  if (!on) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'scrConn'; b.setAttribute('role', 'alert'); b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9998;font-size:28px;font-weight:700;text-align:center;padding:12px;background:#fff3cd;color:#7a4b00;border-bottom:3px solid #e0a800'; document.body.appendChild(b); }
+  b.textContent = text;
+}
+function screenBeat(c, me) {
+  if (screenCtx !== c) return;
+  if (c.beatAt) return; /* the one before did not reach the server yet - the health check below counts it */
+  const t = c.beatAt = Date.now();
+  updateDoc(me, { seenAt: serverTimestamp() }).then(() => {
+    if (c.beatAt !== t) return; c.beatAt = 0; c.okAt = Date.now();
+    if (c.connBad) { c.connBad = false; scrConnBanner(false); screenLog(c, `החיבור חזר אחרי ${Math.round((Date.now() - t) / 1000)} שנ׳`); try { renderScreen(); } catch (e) { } }
+  }).catch(e => { if (c.beatAt === t) c.beatAt = 0; screenLog(c, 'כתיבה נכשלה: ' + String((e && e.code) || e).slice(0, 40)); });
+}
+function screenHealth(c) {
+  if (screenCtx !== c) return;
+  const now = Date.now();
+  /* the page was frozen (the computer slept / the browser stopped the page): the 0.5 s timer did not run */
+  if (c.tickAt && now - c.tickAt > 5000) screenLog(c, `הדף היה קפוא ${Math.round((now - c.tickAt) / 1000)} שנ׳`);
+  c.tickAt = now;
+  const waiting = c.beatAt ? now - c.beatAt : 0;
+  if (waiting > SCR_DEAD_MS && !c.connBad) { c.connBad = true; screenLog(c, `אין תשובה מהשרת ${Math.round(waiting / 1000)} שנ׳${navigator.onLine ? '' : ' (המחשב אומר: אין אינטרנט)'}`); }
+  if (c.connBad) scrConnBanner(true, navigator.onLine ? '⚠️ המקרן לא מקבל עדכונים — מתחברים מחדש…' : '⚠️ אין אינטרנט במחשב של המקרן — בדקו את החיבור. ממשיכים לבד כשהוא חוזר');
+  if (c.connBad && waiting >= SCR_RELOAD_MS && navigator.onLine && !c.reloading) screenReload(c, 'אין תשובה מהשרת');
+  /* projector mode: in these stages the server moves on every few seconds - a long silence = the projector stopped getting updates */
+  const st = c.state, busy = st && st.proj && ['eyes', 'assoc', 'whoGuess'].includes(st.stage) && !c.vidOn;
+  if (busy && c.stateAt && now - c.stateAt > 75000 && !c.staleLogged) { c.staleLogged = true; screenLog(c, `אין עדכון מהשרת כבר ${Math.round((now - c.stateAt) / 1000)} שנ׳ (שלב ${st.stage})`); }
+}
+function screenReload(c, why) {
+  c.reloading = true;
+  try { localStorage.setItem('scrReloadNote', JSON.stringify({ code: c.code, why, at: scrTime() })); } catch (e) { }
+  screenLog(c, 'רענון אוטומטי: ' + why);
+  setTimeout(() => location.reload(), 800);
+}
 function screenKeepAwake(c, me) {
-  c.meRef = me; screenWakeLock(); screenBeat(c, me);
-  clearInterval(window.__scrBeat); window.__scrBeat = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrBeat); screenBeat(c, me); }, 30000);
+  c.meRef = me; c.tickAt = Date.now(); screenWakeLock();
+  /* the opening line: device + how far this computer's clock is from the server (filled when the first update comes) */
+  const ua = navigator.userAgent || '', dev = /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : 'אחר';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '?';
+  screenLog(c, `המקרן נפתח · ${dev} · ${br} · מסך ${screen.width}×${screen.height}${navigator.onLine ? '' : ' · בלי אינטרנט'}`);
+  try { const n = JSON.parse(localStorage.getItem('scrReloadNote') || 'null'); if (n && n.code === c.code) { screenLog(c, `נפתח מחדש אחרי רענון אוטומטי (${n.at}: ${n.why})`); } localStorage.removeItem('scrReloadNote'); } catch (e) { }
+  screenBeat(c, me);
+  clearInterval(window.__scrBeat); window.__scrBeat = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrBeat); screenBeat(c, me); }, 15000);
+  clearInterval(window.__scrHealth); window.__scrHealth = setInterval(() => { if (screenCtx !== c) return clearInterval(window.__scrHealth); screenHealth(c); }, 1000);
   if (window.__scrVis) return; window.__scrVis = true;
   document.addEventListener('visibilitychange', () => {
-    const s = screenCtx; if (!s || document.hidden) return;
+    const s = screenCtx; if (!s) return;
+    if (document.hidden) { s.hiddenAt = Date.now(); screenLog(s, 'הדף הוסתר (חלון אחר / הוקטן / מסך כבוי)'); return; }
+    screenLog(s, 'הדף חזר להיות גלוי' + (s.hiddenAt ? ` אחרי ${Math.round((Date.now() - s.hiddenAt) / 1000)} שנ׳` : ''));
     screenWakeLock(); if (s.meRef) screenBeat(s, s.meRef);
     try { screenWhoTick(s); renderScreen(); screenSpeak(s); } catch (e) { console.warn('screen wake', e); }
   });
+  window.addEventListener('offline', () => { const s = screenCtx; if (s) { s.offAt = Date.now(); screenLog(s, 'האינטרנט נפל במחשב'); } });
+  window.addEventListener('online', () => {
+    const s = screenCtx; if (!s) return;
+    screenLog(s, 'האינטרנט חזר' + (s.offAt ? ` אחרי ${Math.round((Date.now() - s.offAt) / 1000)} שנ׳` : ''));
+    /* it was cut off long enough for the warning - start clean, at the right stage */
+    if (s.connBad && !s.reloading) setTimeout(() => { if (screenCtx === s && s.connBad && !s.reloading) screenReload(s, 'האינטרנט חזר'); }, 5000);
+  });
+}
+/* every state update the projector gets: when, the stage, and (once) the clock difference from the server */
+function screenSawState(c, s) {
+  try {
+    c.stateAt = Date.now(); c.staleLogged = false;
+    const d = s.exists() ? s.data() : null; if (!d) return;
+    if (!c.clockLogged && !s.metadata.fromCache && d.updatedAt && d.updatedAt.toMillis) { c.clockLogged = true; const off = Math.round((d.updatedAt.toMillis() - Date.now()) / 1000); if (Math.abs(off) >= 5) screenLog(c, `השעון של המחשב ${off > 0 ? 'מאחר' : 'מקדים'} ב-${Math.abs(off)} שנ׳ לעומת השרת`); }
+    if (d.stage !== c.lastStage) { c.lastStage = d.stage; screenLog(c, 'המקרן קיבל: ' + (SCREEN_TITLES[d.stage] || d.stage) + (s.metadata.fromCache ? ' (מהזיכרון, בלי חיבור)' : '')); }
+  } catch (e) { }
 }
 window.screenSound = function () {
   const c = screenCtx; if (!c) return;

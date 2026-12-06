@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טיפים לזוג הצעיר – מנהל המשחק (מקרן)</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="sheva-style.css">
+<style>
+  #app{max-width:900px}
+  .qs2{display:flex;gap:12px;margin-top:8px}
+  .qbox{flex:1;background:#fff;border-radius:16px;padding:12px;border:2px solid #e5dcc4;text-align:center}
+  .qbox .q{font-size:20px}
+  .tleft.big{font-size:22px}
+  .fc{width:150px;height:150px;font-size:90px;top:20px;left:20px}
+  /* !!!חשוב (06.12.26): קוד המשחק בגדול על המקרן — מקלידים אותו באתר (בלי QR, כמו משחק המשפחה) */
+  .joinbox{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;background:#fff;border:3px solid var(--gold);border-radius:20px;padding:14px;margin:12px 0}
+  .joinbox .qr svg{width:210px;height:210px;display:block}
+  .joinbox .jc{font-size:20px;text-align:center;color:var(--navy)}
+  .joinbox .jc b{display:block;font-size:64px;letter-spacing:8px;direction:ltr;line-height:1.1}
+  .joinbox .jc small{display:block;font-size:30px;font-weight:800;direction:ltr;word-break:break-all;color:var(--navy);margin:4px 0}
+  .codebar{text-align:center;font-weight:700;color:var(--navy);background:#fff3c4;border-radius:12px;padding:6px;margin:8px 0}
+  .keyform input{font-size:24px;text-align:center;letter-spacing:4px;direction:ltr;text-transform:uppercase}
+  @media (max-width:640px){ .qs2,.sides{flex-direction:column} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="sheva-stickers.js"></script>
+<script src="sheva-questions.js"></script>
+<script src="sheva-lines.js"></script>
+<script src="sheva-common.js"></script>
+<script>
+/* ===================== מסך המשחק (מחשב / מקרן / טלפון של המארגן) =====================
+   מנהל את המשחק: מי בפנים, השעון, השאלות, הכוכבים והתוצאות. הטלפונים רק מקבלים ממנו ושולחים אליו.
+   !!!חשוב (06.12.26): במשחק אמיתי (sheva-screen.html?c=קוד&k=סיסמת-מקרן) הכול עובר דרך השרת של משחק המשפחה (net-fire.js). */
+const $app = $('app');
+const PHONE_PAGE = 'sheva-play.html';           // באתר: sheva-play.html (build.ps1 מחליף)
+// מספר משחק ייחודי (גם אחרי רענון של המקרן — תשובות ממשחק קודם לא מתערבבות)
+const fresh = players => ({ gid: Date.now(), phase:'lobby', players, qs:{m:[],f:[]}, qi:0, endsAt:0,
+                            answers:[], ratings:[], done:[], rateSet:null, res:null, resStep:0, introPart:-1, vid:null });
+let S = fresh([]);
+let botTimers = [], botUsed = {}, viewKey = '', advKey = '', lastJoin = 0, lastNum = null;
+let GAME = null;                           // המשחק האמיתי: {code, gameId, test, ...}; null = הדגמה על מחשב אחד
+const ratedKeys = new Set();               // מי כבר נתן כוכבים לאיזו שאלה (שלא ייספר פעמיים)
+
+const pub = () => { const {answers, ratings, ...rest} = S; return {...rest, left: Math.max(0, S.endsAt - Date.now())}; };
+function push() { if (Net.online && !GAME) return; Net.send({t:'state', s: pub()}); renderScreen(); }
+const stepKey = () => S.gid + S.phase + S.qi;
+const playerById = id => S.players.find(p => p.id === id);
+const answerByAid = aid => S.answers.find(a => a.aid === aid);
+
+/* ===================== הודעות מהטלפונים ===================== */
+Net.on(m => {
+  if (Net.online && !GAME) return;
+  if (m.t === 'hello') return Net.send({t:'state', s: pub()});
+  if (m.t === 'join') {
+    if (playerById(m.id) || !['lobby','countdown'].includes(S.phase) || S.players.length >= 200) return;
+    const p = {id: m.id, name: String(m.name).trim().slice(0,20) || '?', g: m.g === 'm' ? 'm' : 'f'};
+    S.players.push(p); push(); announceJoin(p);
+    return;
+  }
+  if (m.t === 'answer') {
+    const p = playerById(m.id);
+    if (!p || (m.gid !== undefined && m.gid !== S.gid)) return;
+    // בהדגמה המקומית — רק עכשיו; במשחק האמיתי כללי האבטחה כבר בדקו שזה נשלח בזמן (גם אם זה הגיע רגע אחרי)
+    if (!Net.impl && (S.phase !== 'write' || m.qi !== S.qi)) return;
+    const aid = m.aid || `${p.id}_${S.gid}_${m.qi}`;
+    if (answerByAid(aid) || S.answers.some(a => a.pid === p.id && a.qi === m.qi)) return;
+    S.answers.push({aid, pid: p.id, bank: bankFor(p), qi: m.qi, emo: String(m.emo), text: String(m.text).slice(0,160)});
+    if (S.phase === 'write' && m.qi === S.qi && !S.done.includes(p.id)) S.done.push(p.id);
+    push(); checkAll();
+  }
+  if (m.t === 'rate') {
+    const p = playerById(m.id), k = p && p.id + '|' + m.qi;
+    if (!p || (m.gid !== undefined && m.gid !== S.gid) || ratedKeys.has(k)) return;
+    if (!Net.impl && (S.phase !== 'rate' || m.qi !== S.qi)) return;
+    ratedKeys.add(k);
+    // רק תשובות של הצד השני לאותה שאלה, ואם יש רשימה — רק מה שהוא קיבל; 5⭐ ו־4⭐ לכל היותר לשתיים
+    const allowed = S.phase === 'rate' && m.qi === S.qi && S.rateSet ? new Set((S.rateSet[p.id] || []).map(a => a.aid)) : null;
+    const cnt = {5:0, 4:0};
+    Object.entries(m.stars || {}).forEach(([aid, n]) => { n = +n; const a = answerByAid(aid);
+      if (!a || a.bank !== p.g || a.qi !== m.qi || (allowed && !allowed.has(aid)) || !(n >= 1 && n <= 5)) return;
+      if (cnt[n] !== undefined && cnt[n] >= LIMITS[n]) return; if (cnt[n] !== undefined) cnt[n]++;
+      S.ratings.push({rater: p.id, aid, stars: n}); });
+    if (S.phase === 'rate' && m.qi === S.qi && !S.done.includes(p.id)) S.done.push(p.id);
+    push(); checkAll();
+  }
+});
+
+/* כולם סיימו? ממשיכים לבד אחרי רגע */
+function checkAll() {
+  if (!S.players.every(p => S.done.includes(p.id))) return;
+  const k = stepKey(); setTimeout(() => { if (stepKey() === k) advance(); }, 1500);
+}
+function advance() {
+  const k = stepKey(); if (advKey === k) return; advKey = k;
+  if (S.phase === 'write') return S.qi < NQ-1 ? startWrite(S.qi+1) : startSwitch();
+  if (S.phase === 'rate')  return startReveal(S.qi);
+}
+/* הטיפ הכי טוב של כל צד בשאלה הזאת */
+function startReveal(qi) {
+  const best = b => {
+    let top = null, topAvg = -1;
+    S.answers.filter(a => a.bank === b && a.qi === qi).forEach(a => {
+      const rs = S.ratings.filter(r => r.aid === a.aid); if (!rs.length) return;
+      const av = rs.reduce((s,r) => s + r.stars, 0) / rs.length;
+      if (av > topAvg) { topAvg = av; top = {q: S.qs[b][qi], emo: a.emo, text: a.text, avg: av}; }
+    });
+    return top;
+  };
+  S.reveal = {m: best('m'), f: best('f')};
+  Object.assign(S, {phase:'reveal', qi, endsAt: Date.now() + REVEAL_SEC*1000}); push();
+}
+
+/* ===================== שלבי המשחק ===================== */
+function startCountdown() {
+  // השאלות הקבועות (MUST) תמיד בפנים, והשאר מוגרלות — ואז הכול בסדר אקראי
+  const pickQs = b => { const must = MUST[b].map(i => BANK[b][i]), rest = shuffle(BANK[b].filter(q => !must.includes(q)));
+                        return shuffle(must.concat(rest).slice(0, NQ)); };
+  S.qs = {m: pickQs('m'), f: pickQs('f')};
+  Object.assign(S, {phase:'countdown', endsAt: Date.now() + COUNTDOWN_SEC*1000}); push();
+}
+function startIntro()  { Object.assign(S, {phase:'intro', introPart:-1, endsAt:0}); push(); }
+function startWrite(qi){ Object.assign(S, {phase:'write', qi, done:[], vid:null, endsAt: Date.now() + WRITE_SEC*1000}); push(); scheduleBots(); }
+function startSwitch() { Object.assign(S, {phase:'switch', qi:0, done:[], endsAt: Date.now() + SWITCH_SEC*1000}); push(); }
+function startRate(qi) {
+  // מי שמדרג: עזרת גברים מדרגת את מה שעזרת נשים כתבו (בתפקיד החתן), ולהפך.
+  // !!!חשוב: כשיש הרבה משתתפים, כל אחד מקבל רק עד MAX_RATE תשובות לשאלה — כל אחד תשובות אחרות,
+  // ומחלקים כך שכל תשובה תקבל בערך אותו מספר שופטים. הציון הוא ממוצע כוכבים, אז זה הוגן.
+  S.rateSet = {};
+  ['m','f'].forEach(b => {
+    const ans = shuffle(S.answers.filter(a => a.bank === b && a.qi === qi)).map(a => ({aid:a.aid, emo:a.emo, text:a.text}));
+    const raters = shuffle(S.players.filter(p => p.g === b)), n = ans.length, k = Math.min(n, MAX_RATE);
+    raters.forEach((p, i) => { S.rateSet[p.id] = Array.from({length:k}, (_, j) => ans[(i*k + j) % n]); });
+  });
+  Object.assign(S, {phase:'rate', qi, done: S.players.filter(p => !(S.rateSet[p.id] || []).length).map(p => p.id),
+                    endsAt: Date.now() + RATE_SEC*1000});
+  push(); scheduleBots(); checkAll();
+}
+function startResults() { S.res = computeResults(); Object.assign(S, {phase:'results', resStep:0, endsAt:0}); push(); runResults(); }
+
+/* השעון של המסך */
+setInterval(() => {
+  const now = Date.now(), left = Math.max(0, S.endsAt - now);
+  if (S.phase === 'countdown') {
+    const n = $('num'), s = Math.ceil(left/1000);
+    if (n && lastNum !== s) { lastNum = s; n.textContent = s || '🎉'; n.classList.remove('pp'); void n.offsetWidth; n.classList.add('pp'); beep(s <= 3); }
+    if (left <= 0) startIntro();
+  }
+  if (S.phase === 'switch') { timerUI(left, SWITCH_SEC*1000); if (left <= 0) startRate(0); }
+  if (S.phase === 'reveal') { timerUI(left, REVEAL_SEC*1000); if (left <= 0) { if (S.qi < NQ-1) startRate(S.qi+1); else startResults(); } }
+  finalCount(left, someoneLeft(S));
+  if (S.phase === 'write' || S.phase === 'rate') {
+    timerUI(left, (S.phase==='write' ? WRITE_SEC : RATE_SEC) * 1000);
+    if (now > S.endsAt + 1200) advance();        // נגמר הזמן — ממשיכים גם בלי מי שלא סיים
+  }
+}, 250);
+
+/* ===================== משתתפים מדומים (🤖) — רק להדגמה ===================== */
+function addBots() {
+  [['יוסי','m'],['שמוליק','m'],['רחלי','f'],['מירי','f']].forEach(([name,g], i) => {
+    if (!S.players.some(p => p.name === name)) { const p = {id:'bot'+i+'-'+Date.now(), name, g, bot:true}; S.players.push(p); }
+  });
+  push();
+}
+const showBots = () => !Net.online || (GAME && GAME.test);   // 🤖 רק בהדגמה ובמשחק בדיקה — לא אצל לקוחות
+function scheduleBots() {
+  botTimers.forEach(clearTimeout); botTimers = [];
+  S.players.filter(p => p.bot).forEach((p, i) => botTimers.push(setTimeout(() => botAct(p, i), 4000 + Math.random()*14000)));
+}
+function botAct(p, i) {
+  if (S.done.includes(p.id) || !playerById(p.id)) return;
+  if (S.phase === 'write') {
+    const u = botUsed[p.id] = botUsed[p.id] || new Set();
+    let free = stickersFor(p).filter(x => !u.has(x)); if (!free.length) free = stickersFor(p);
+    const emo = rnd(free); u.add(emo);
+    const bank = bankFor(p);
+    S.answers.push({aid: `${p.id}_${S.gid}_${S.qi}`, pid: p.id, bank, qi: S.qi, emo, text: SAMPLE[bank][(S.qi + i) % SAMPLE[bank].length]});
+  } else if (S.phase === 'rate') {
+    const cnt = {5:0, 4:0};
+    shuffle((S.rateSet || {})[p.id] || []).forEach(a => { let n; do { n = 1 + Math.floor(Math.random()*5); } while (LIMITS[n] !== undefined && cnt[n] >= LIMITS[n]);
+      if (cnt[n] !== undefined) cnt[n]++; S.ratings.push({rater: p.id, aid: a.aid, stars: n}); });
+  } else return;
+  S.done.push(p.id); push(); checkAll();
+}
+
+/* ===================== ציור המסך ===================== */
+function renderScreen() {
+  const k = `${S.gid}-${S.phase}-${S.qi}${S.phase === 'results' ? '-' + S.resStep : ''}`;
+  if (k !== viewKey) { viewKey = k; drawScreen(); scrollTo(0,0); }
+  liveScreen();
+}
+const sidesHTML = (done, labels) => `<div class="sides">
+    <div class="side"><h3>${labels ? labels[0] : 'עזרת גברים'} <small id="cm"></small></h3><div class="chips" id="lm"></div></div>
+    <div class="side"><h3>${labels ? labels[1] : 'עזרת נשים'} <small id="cf"></small></h3><div class="chips" id="lf"></div></div></div>`;
+function liveScreen() {
+  const men = S.players.filter(p => p.g === 'm'), women = S.players.filter(p => p.g === 'f');
+  const done = (S.phase === 'write' || S.phase === 'rate') ? S.done : null;
+  const set = (id, h) => { const el = $(id); if (el && el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
+  set('lm', chipsHTML(men, done)); set('lf', chipsHTML(women, done));
+  const cnt = (list) => done ? `(${list.filter(p => done.includes(p.id)).length} מתוך ${list.length} סיימו)` : `(${list.length})`;
+  set('cm', cnt(men)); set('cf', cnt(women));
+  const go = $('go'); if (go && S.phase === 'lobby') go.disabled = !(men.length && women.length);
+}
+function drawScreen() {
+  switch (S.phase) {
+    case 'lobby':     return drawLobby();
+    case 'countdown': return drawCountdown();
+    case 'intro':     return drawIntro();
+    case 'write':     return drawStep('write');
+    case 'switch':    return drawSwitch();
+    case 'rate':      return drawStep('rate');
+    case 'reveal':    return $app.innerHTML = `<div class="card">${revealHTML(S)}</div>`;
+    case 'results':   return drawResults();
+  }
+}
+
+function drawLobby() {
+  $app.innerHTML = `<div class="card">
+    <h1>טיפים לזוג הצעיר 🎉</h1>
+    <p class="sub">משחק לשבע ברכות · 📽️ מנהל המשחק</p>
+    ${host('groom','welcome', sayS('lobby')).replace('class="host','id="hs" class="host')}
+    ${joinBoxHTML()}
+    <div class="lbl">📱 כל אחד נכנס מהטלפון שלו: מקליד את קוד המשחק (או נכנס לקישור שנשלח), כותב שם, בוחר עזרת גברים או עזרת נשים, ולוחץ "תכניסו אותי!"</div>
+    ${sidesHTML()}
+    <button class="btn goldb" id="go">כולם פה? מתחילים! ⏱️</button>
+    <p class="hint">אחרי הלחיצה יש עוד ${COUNTDOWN_SEC} שניות — מי שמאחר יכול עוד להיכנס</p>
+    ${showBots() ? '<button class="btn small" id="bots">🧪 הדגמה: להוסיף 4 משתתפים מדומים (🤖)</button>' : ''}
+  </div>`;
+  $('go').onclick = startCountdown;
+  if ($('bots')) $('bots').onclick = addBots;
+}
+/* !!!חשוב (06.12.26): הקישור לטלפונים — דף הטלפון עם קוד המשחק */
+function phoneLink() {
+  const base = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + PHONE_PAGE;
+  return GAME ? `${base}?c=${GAME.code}${Fire.emu ? '&emu=1&tab=1' : ''}` : base;
+}
+/* !!!חשוב (06.12.26): בלי QR — בדיוק כמו משחק המשפחה: נכנסים לאתר, "אני רוצה לשחק", ומקלידים את קוד המשחק */
+function joinBoxHTML() {
+  if (!GAME) return '';
+  return `<div class="joinbox"><div class="jc">📱 נכנסים מהטלפון ל־<small>getfamgame.com</small>לוחצים ”▶️ אני רוצה לשחק” ומקלידים את קוד המשחק:<b>${esc(GAME.code)}</b></div></div>`;
+}
+/* בזמן שמחכים — החתן מדבר כל כמה שניות */
+setInterval(() => {
+  if (S.phase !== 'lobby' || Date.now() - lastJoin < 7000) return;
+  hostSays('hs', 'groom', rnd(['welcome','cheer','wink','shrug']), Math.random() < .5 ? sayS('lobby') : pick(LINES.joke));
+}, 9000);
+function announceJoin(p) {
+  lastJoin = Date.now();
+  if (S.phase === 'lobby') hostSays('hs', 'groom', 'cheer', `<b>${esc(p.name)}</b> ${G(p,'נכנס','נכנסה')}! ${sayS('joinFun')}`);
+}
+
+function drawCountdown() {
+  lastNum = null;
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    ${host('groom','cheer','כולם פה? מתחילים עוד רגע! ⏱️<br>מי שעוד לא נכנס — עכשיו, או בשבע ברכות הבאות 😄')}
+    <div class="big-num" id="num"></div>
+    ${GAME ? `<div class="codebar">📱 עוד לא נכנסתם? קוד המשחק: <span dir="ltr">${esc(GAME.code)}</span></div>` : ''}
+    ${sidesHTML()}
+  </div>`;
+}
+
+/* הפתיחה: סרטון ה־AI של החתן (video\groom-intro.mp4). אם עוד אין סרטון — החתן זז ומדבר בתמונות */
+function drawIntro() {
+  const g = S.gid; let finished = false, fb = false;
+  const finish = () => { if (finished || S.gid !== g || S.phase !== 'intro') return; finished = true; startWrite(0); };
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    <video id="vid" playsinline style="display:none;margin:0 auto;max-width:100%;max-height:72vh;border-radius:22px;border:4px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.35)"></video>
+    <div id="fb"></div>
+    <button class="btn small" id="skip">⏩ דילוג על הפתיחה</button></div>`;
+  const v = $('vid');
+  // כל קטע בהסבר נשלח גם לטלפונים — כולם רואים את ההסבר ביחד
+  // !!!חשוב (06.12.26): הסרטון מוביל — הטלפונים מנגנים אותו בלי קול, באותה שנייה כמו המקרן (S.vid.t), ומתקדמים איתו
+  const vidNow = () => ({ t: Math.round(v.currentTime * 100) / 100, on: !v.paused && !v.ended });
+  const setPart = i => { if (S.gid === g && S.phase === 'intro' && S.introPart !== i) { S.introPart = i; if (!fb) S.vid = vidNow(); push(); } };
+  v.onplaying = v.onpause = v.onseeked = () => { if (!fb && S.gid === g && S.phase === 'intro') { S.vid = vidNow(); push(); } };
+  const fallback = () => {
+    if (fb || finished) return; fb = true; v.remove(); S.vid = null;
+    $('fb').innerHTML = `<div class="host big intro"><div class="hw"><img id="ip" class="talk" src="sheva-groom-cheer.jpg" alt="החתן"></div><div class="bubble" id="ib"></div></div>`;
+    const ip = $('ip'), ib = $('ib');
+    INTRO.forEach(([pose, html], i) => setTimeout(() => {
+      if (finished || !document.body.contains(ip)) return;
+      ip.src = `sheva-groom-${pose}.jpg`; ip.classList.remove('talk'); void ip.offsetWidth; ip.classList.add('talk');
+      ib.innerHTML = `<p class="ln">${html}</p>`;
+      setPart(i);
+    }, i * 3800));
+    setTimeout(finish, INTRO.length * 3800 + 1500);
+  };
+  v.onerror = fallback;
+  // סרטון הפתיחה: שני החלקים מדרימינה מחוברים לסרטון אחד (groom-intro.mp4, 34 שניות)
+  const CLIPS = ['sheva-groom-intro.mp4'], HALF = INTRO.length;
+  let clip = 0;
+  v.ontimeupdate = () => { if (v.duration) setPart(Math.min(INTRO.length-1, clip * HALF + Math.floor(v.currentTime / v.duration * HALF))); };
+  v.oncanplay = () => { if (fb) return; v.style.display = 'block'; v.play().catch(() => { v.muted = true; v.play().catch(fallback); }); };
+  v.onended = () => { if (++clip < CLIPS.length) { v.src = CLIPS[clip]; v.play().catch(() => {}); } else setTimeout(finish, 800); };
+  v.onerror = () => { if (clip > 0) setTimeout(finish, 300); else fallback(); };   // אין חלק 2? ממשיכים
+  v.src = CLIPS[0];
+  setTimeout(() => { if (v.readyState < 2) fallback(); }, 2500);
+  $('skip').onclick = finish;
+}
+
+function drawStep(kind) {
+  const w = kind === 'write';
+  const labels = w ? ['💐 עזרת גברים עונים בתפקיד הכלה', '🤵 עזרת נשים עונות בתפקיד החתן']
+                   : ['⭐ עזרת גברים נותנים כוכבים', '⭐ עזרת נשים נותנות כוכבים'];
+  // בכתיבה: עזרת גברים עונים על שאלות הכלה (f). בכוכבים: עזרת גברים מדרגים את שאלות החתן (m)
+  const qMen = w ? S.qs.f[S.qi] : S.qs.m[S.qi], qWomen = w ? S.qs.m[S.qi] : S.qs.f[S.qi];
+  $app.innerHTML = `<div class="card">
+    <div class="progress">${w ? '✍️ כותבים' : '⭐ נותנים כוכבים'} · שאלה ${S.qi+1} מתוך ${NQ}</div>
+    <div class="tleft big" id="tl"></div><div class="tbar"><i id="tb"></i></div>
+    ${host('groom', ['think','wink','shock','point','heart','shrug'][S.qi % 6], sayS(kind))}
+    <div class="qs2">
+      <div class="qbox"><span class="role">${labels[0]}</span><div class="q">${esc(qMen)}</div><div class="chips" id="lm"></div><small class="hint" id="cm"></small></div>
+      <div class="qbox"><span class="role">${labels[1]}</span><div class="q">${esc(qWomen)}</div><div class="chips" id="lf"></div><small class="hint" id="cf"></small></div>
+    </div>
+    <button class="btn small" id="skip">⏩ ממשיכים בלי לחכות</button>
+  </div>`;
+  $('skip').onclick = advance;
+}
+
+function drawSwitch() {
+  $app.innerHTML = `<div class="card">
+    <div class="tleft big" id="tl"></div><div class="tbar"><i id="tb"></i></div>
+    ${host('groom','yay','וואו, אספתי מלא טיפים! הפנקס שלי מלא עד הסוף 📒<br><b>מחליפים תפקידים:</b> כל צד מקבל בטלפון את מה שהצד השני כתב — <b>בלי שמות</b> — ונותן כוכבים ⭐<br>בכל שאלה: <b>5 כוכבים רק לשתי תשובות</b>, וגם <b>4 כוכבים רק לשתיים</b>. תשמרו אותם לטיפים ששווים זהב! 🥇','big')}
+  </div>`;
+}
+
+/* ===================== תוצאות ===================== */
+function computeResults() {
+  const A = new Map(S.answers.map(a => [a.aid, a])), R = S.ratings.filter(r => A.has(r.aid));
+  const score = S.players.map(p => {
+    const rs = R.filter(r => A.get(r.aid).pid === p.id), sum = rs.reduce((s,r) => s + r.stars, 0);
+    return {id: p.id, name: p.name, g: p.g, sum, avg: rs.length ? sum/rs.length : 0};
+  }).sort((a,b) => b.avg - a.avg || b.sum - a.sum);
+  score.forEach((s,i) => s.rank = i + 1);
+  const team = g => { const rs = R.filter(r => (playerById(A.get(r.aid).pid) || {}).g === g);
+    return rs.length ? rs.reduce((s,r) => s + r.stars, 0)/rs.length : 0; };
+  const per = {}; R.forEach(r => (per[r.aid] = per[r.aid] || []).push(r.stars));
+  let best = null, bestAvg = -1;
+  Object.entries(per).forEach(([aid, arr]) => { const av = arr.reduce((a,b) => a+b, 0)/arr.length; if (av > bestAvg) { bestAvg = av; best = A.get(aid); } });
+  return {score, tm: team('m'), tf: team('f'),
+          best: best ? {q: S.qs[best.bank][best.qi], emo: best.emo, text: best.text, avg: bestAvg} : null};
+}
+function runResults(from = 0) {     // מנהל המשחק מקדם את התוצאות, וכל הטלפונים מתקדמים איתו
+  const g = S.gid; let t = 0;
+  for (let i = from + 1; i <= RES_STEPS; i++) { t += RES_WAIT[i-1];
+    setTimeout(() => { if (S.gid === g && S.phase === 'results') { S.resStep = i; push(); } }, t); }
+}
+function drawResults() {
+  const r = S.res, score = r.score, step = S.resStep;
+  $app.innerHTML = `<div class="card">${resultsHTML(r, step)}<div id="rest"></div></div>`;
+  if (step === 7) confetti();
+  if (step < RES_STEPS) showNewest();
+  if (step === RES_STEPS) {
+    $('rest').innerHTML = `
+    ${r.best ? `<div class="best">💡 <b>הטיפ של הערב</b> (${f1(r.best.avg)}⭐):<br><span class="hint" style="text-align:right;display:block">${esc(r.best.q)}</span>
+      <div class="ans" style="margin:8px 0 0"><div class="top"><img class="si" src="${stickerSrc(r.best.emo)}" alt=""><span class="t">${esc(r.best.text)}</span></div></div></div>` : ''}
+    <table><tr><th>#</th><th>שם</th><th>ממוצע</th><th>סה״כ כוכבים</th></tr>
+      ${score.map(s => `<tr><td>${s.rank}</td><td>${esc(s.name)}</td><td>${f1(s.avg)}⭐</td><td>${s.sum}</td></tr>`).join('')}</table>
+    <button class="btn goldb" id="again">משחק חדש עם אותם משתתפים 🔄</button>`;
+    $('again').onclick = () => { botTimers.forEach(clearTimeout); usedLines = new Set(); ratedKeys.clear(); S = fresh(S.players); push(); };
+  }
+}
+
+/* ===================== משחק אמיתי: התחברות לשרת (06.12.26) =====================
+   הכתובת מהמייל: sheva-screen.html?c=<קוד המשחק>&k=<סיסמת המקרן>. בלי סיסמה — המקרן שואל אותה.
+   המקרן שומר את הסיסמה במחשב, כך שרענון הדף לא מבקש אותה שוב, וממשיך מאותו מקום במשחק. */
+const msgCard = (pose, html) => $app.innerHTML = `<div class="card" style="text-align:center"><h1>טיפים לזוג הצעיר 🎉</h1>${host('groom', pose, html, 'big')}</div>`;
+const heDate = d => { const [y, m, dd] = String(d || '').split('-'); return dd ? `${dd}/${m}/${y.slice(2)}` : ''; };
+const heTime = t => new Date(t).toLocaleString('he-IL', {timeZone:'Asia/Jerusalem', weekday:'long', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+async function bootOnline() {
+  msgCard('welcome', 'מתחברים למשחק... ⏳');
+  if (!window.Fire) await new Promise(r => window.addEventListener('fire-ready', r, {once: true}));
+  const g = await Fire.open();
+  if (g.error) return msgCard('shrug', g.error === 'bad-code' || g.error === 'no-code'
+    ? 'אוי, לא מצאתי משחק עם הקוד הזה 🤷<br>תבדקו את הקישור מהמייל ששלחנו לכם.'
+    : 'אוי, אין חיבור לשרת 📶<br>תבדקו שהמחשב מחובר לאינטרנט ותרעננו את הדף.');
+  const now = Date.now();
+  if (g.from && now < g.from) return msgCard('wink', `סבלנות, סבלנות... 😄<br>המשחק שלכם ייפתח ב<b>${esc(heTime(g.from))}</b>.<br>נתראה בשבע ברכות!`);
+  if (g.until && now > g.until) return msgCard('heart', 'המשחק הזה כבר הסתיים. תודה ששיחקתם איתנו! 💛');
+  const saved = localStorage.getItem('sheva-key-' + g.code) || '';
+  const tryKey = async (key, msg) => {
+    const r = await Fire.claim(g, key);
+    if (r.ok) { try { localStorage.setItem('sheva-key-' + g.code, r.key); } catch (e) {} return startGame(g); }
+    askKey(g, r.error === 'bad-key' ? 'הסיסמה לא נכונה 🤔 תבדקו שוב במייל.' : 'אין חיבור לשרת 📶 נסו שוב.');
+  };
+  window.tryKey = tryKey;
+  const urlKey = new URLSearchParams(location.search).get('k');
+  if (urlKey || saved) return tryKey(urlKey || saved);
+  askKey(g, '');
+}
+function askKey(g, err) {
+  $app.innerHTML = `<div class="card keyform" style="text-align:center"><h1>טיפים לזוג הצעיר 🎉</h1>
+    ${host('groom','point','זה מסך המקרן — מנהל המשחק 📽️<br>כדי להתחיל, צריך את <b>סיסמת המקרן</b> מהמייל ששלחנו לכם.')}
+    <input id="key" maxlength="12" placeholder="סיסמת המקרן" autocomplete="off">
+    <button class="btn goldb" id="kgo">כניסה ✔</button><div class="err">${esc(err)}</div>
+    <p class="hint">📱 משתתפים? לא נכנסים כאן — נכנסים ל־getfamgame.com ← ”אני רוצה לשחק” ומקלידים את הקוד שעל המקרן.</p></div>`;
+  $('kgo').onclick = () => { const k = $('key').value.trim(); if (k) { $('kgo').disabled = true; window.tryKey(k); } };
+  $('key').onkeydown = e => { if (e.key === 'Enter') $('kgo').click(); };
+  $('key').focus();
+}
+async function startGame(g) {
+  GAME = g;
+  // רענון באמצע המשחק? ממשיכים בדיוק מאיפה שהיינו (התשובות והכוכבים חוזרים מהשרת)
+  const prev = await Fire.readState(g);
+  if (prev && prev.gid && prev.phase && prev.phase !== 'lobby' && !(prev.phase === 'results' && prev.resStep >= RES_STEPS) && Date.now() - prev.gid < 6 * 3600e3) {
+    const { left, rateSet, at, ...rest } = prev;
+    S = { ...fresh([]), ...rest, answers: [], ratings: [], rateSet: null };
+    if (S.phase === 'results') runResults(S.resStep || 0);
+  }
+  Fire.startScreen(g, { onLost: lostHost });
+  viewKey = ''; push();
+}
+function lostHost() {
+  if (!GAME || window.lost) return; window.lost = true;
+  const g = GAME; GAME = null;
+  $app.innerHTML = `<div class="card" style="text-align:center">${host('groom','shock','המקרן נפתח במחשב אחר 📽️<br>רק מחשב אחד יכול לנהל את המשחק.','big')}
+    <button class="btn goldb" id="back">להחזיר את המקרן למחשב הזה</button></div>`;
+  $('back').onclick = async () => { const k = localStorage.getItem('sheva-key-' + g.code); const r = await Fire.claim(g, k); if (r.ok) location.reload(); else alert('לא הצלחנו — נסו לרענן את הדף.'); };
+}
+
+if (Net.online) {
+  const s = document.createElement('script'); s.type = 'module'; s.src = 'sheva-net.js'; document.head.appendChild(s);
+  bootOnline();
+} else push();
+</script>
+</body>
+</html>

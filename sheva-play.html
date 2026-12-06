@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טיפים לזוג הצעיר – הטלפון שלי</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="sheva-style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="sheva-stickers.js"></script>
+<script src="sheva-questions.js"></script>
+<script src="sheva-lines.js"></script>
+<script src="sheva-common.js"></script>
+<script>
+/* ===================== הטלפון של משתתף =====================
+   כל משתתף נכנס מהטלפון שלו. כולם עונים ביחד על אותה שאלה, והמסך מנהל את הזמן. */
+let myId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);   // במשחק האמיתי: הזהות מהשרת (Net.myId)
+let swapGid = null;                     // באיזה משחק כבר השתמשו בהחלפת האימוג'י (פעם אחת בכל המשחק)
+let me = null, S = null, localEnd = 0, viewKey = '', sent = {}, draftG = null, rateDraft = null, joining = false, GAME = null;
+let used = new Set();                   // אימוג'ים שהמשתתף כבר קיבל — לא חוזרים
+const $app = $('app');
+/* !!!חשוב (06.12.26): רענון הדף בטלפון לא מאבד כלום — אותו משתתף, אותם אימוג'ים, ההחלפה שכבר נוצלה */
+const memKey = () => GAME ? 'sheva-me-' + GAME.code : '';
+function saveMem() { try { if (memKey()) localStorage.setItem(memKey(), JSON.stringify({ used: [...used], swapGid, gid: S && S.gid })); } catch (e) {} }
+function loadMem() { try { const m = JSON.parse(localStorage.getItem(memKey()) || 'null'); if (m) { used = new Set(m.used || []); swapGid = m.swapGid || null; } } catch (e) {} }
+
+Net.on(m => {
+  if (m.t === 'send-error' && m.code === 'permission-denied') { if (m.what === 'players') joining = false; return; }
+  if (m.t !== 'state') return;
+  S = m.s; localEnd = Date.now() + (S.left || 0);
+  // אחרי רענון: אני כבר ברשימה? ממשיכים כמו קודם
+  if (!me && Net.myId) { const p = S.players.find(x => x.id === myId); if (p) me = {id: p.id, name: p.name, g: p.g}; }
+  render();
+});
+if (!Net.online) Net.send({t:'hello'});
+
+const stepKey = () => S.gid + S.phase + S.qi;
+const isDone = () => S.done.includes(me.id) || !!sent[stepKey()];
+
+function keyOf() {
+  if (!S) return 'none';
+  if (!me || !S.players.some(p => p.id === me.id)) return ['lobby','countdown'].includes(S.phase) ? (joining && me ? 'wait' : 'join') : 'late';
+  const d = (S.phase==='write' || S.phase==='rate') && isDone() ? 'd' : '';
+  // הכוכבים: הרשימה של הטלפון הזה מגיעה רגע אחרי השלב — מציירים מחדש כשהיא מגיעה
+  const r = S.phase === 'rate' && !d ? (S.rateSet && S.rateSet[me.id] ? '-r' : '-w') : '';
+  const intro = S.phase === 'intro' ? '-' + (S.vid && !vidFailed ? 'v' : S.introPart) : '';
+  return `${S.gid}-${S.phase}-${S.qi}${d}${r}${intro}${S.phase==='results' ? '-' + S.resStep : ''}`;
+}
+function render() {
+  const k = keyOf();
+  if (k !== viewKey) { viewKey = k; draw(k); scrollTo(0,0); }
+  live();
+}
+function draw(k) {
+  if (k === 'none') return $app.innerHTML = `<div class="card"><h2>מתחברים למשחק... ⏳</h2></div>`;
+  if (k === 'join') return drawJoin();
+  if (k === 'wait') return $app.innerHTML = `<div class="card" style="text-align:center">${host('groom','welcome','נכנסים... ⏳','big')}</div>`;
+  if (k === 'late') return $app.innerHTML = `<div class="card">${host('groom','shrug','אוי, המשחק כבר התחיל 🙈<br>במשחק הבא — את/ה הראשון/ה בפנים!','big')}</div>`;
+  switch (S.phase) {
+    case 'lobby':     return drawLobby();
+    case 'countdown': return drawCountdown();
+    case 'intro': {                    // ההסבר של החתן — גם בטלפון, יחד עם המקרן
+      // !!!חשוב (06.12.26): הסרטון של החתן מתנגן גם בטלפון (בלי קול — הקול מהמקרן), באותה שנייה כמו במקרן
+      if (S.vid && !vidFailed) return drawIntroVideo();
+      const part = INTRO[S.introPart];
+      return $app.innerHTML = `<div class="card" style="text-align:center">${part
+        ? host('groom', part[0], part[1], 'big intro') : host('groom','point','👀 תסתכלו על המקרן — החתן מסביר איך משחקים!','big')}</div>`;
+    }
+    case 'write':     return isDone() ? drawWaiting('waiting') : drawWrite();
+    case 'switch':    return drawSwitch();
+    case 'rate':      return isDone() ? drawWaiting('rated') : drawRate();
+    case 'reveal':    return $app.innerHTML = `<div class="card">${revealHTML(S)}</div>`;
+    case 'results':   return drawResults();
+  }
+}
+
+/* סרטון הפתיחה בטלפון — מסונכרן למקרן */
+let vidFailed = false;
+const VIDEO_SRC = 'sheva-groom-intro.mp4';
+function drawIntroVideo() {
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    <video id="pv" muted playsinline autoplay preload="auto" src="${VIDEO_SRC}" style="width:100%;max-height:62vh;border-radius:18px;border:3px solid var(--gold);background:#000"></video>
+    <p class="hint" style="margin-top:8px">🔊 הקול של החתן מגיע מהמקרן</p></div>`;
+  const v = $('pv'), t0 = Date.now();
+  v.muted = true;
+  const fail = () => { if (vidFailed) return; vidFailed = true; viewKey = ''; render(); };
+  v.onerror = fail;
+  setTimeout(() => { if (document.body.contains(v) && v.readyState < 2) fail(); }, 6000);
+  syncVideo();
+}
+function syncVideo() {
+  const v = $('pv'); if (!v || !S || !S.vid) return;
+  const target = S.vid.t + (S.vid.on ? (Date.now() - (S._recv || Date.now())) / 1000 + 0.3 : 0);
+  if (v.readyState >= 1 && Math.abs(v.currentTime - target) > 0.8 && (!v.duration || target < v.duration)) v.currentTime = target;
+  if (S.vid.on && v.paused && !v.ended) v.play().catch(() => {});
+  if (!S.vid.on && !v.paused) v.pause();
+}
+
+/* מה שמתעדכן כל רבע שנייה: שעון, מי בפנים, מי סיים */
+let lastNum = null;
+function live() {
+  if (!S || !me) return;
+  if (S.phase === 'intro') syncVideo();
+  const left = Math.max(0, localEnd - Date.now());
+  if (S.phase === 'countdown') {
+    const n = $('num'), s = Math.ceil(left/1000);
+    if (n && lastNum !== s) { lastNum = s; n.textContent = s || '🎉'; n.classList.remove('pp'); void n.offsetWidth; n.classList.add('pp'); beep(s <= 3); }
+  }
+  if (['write','rate','switch','reveal'].includes(S.phase))
+    timerUI(left, ({write:WRITE_SEC, rate:RATE_SEC, switch:SWITCH_SEC, reveal:REVEAL_SEC})[S.phase] * 1000);
+  finalCount(left, someoneLeft(S));
+  const ch = $('chips'); if (ch) { const h = chipsHTML(S.players); if (ch.dataset.h !== h) { ch.innerHTML = h; ch.dataset.h = h; } }
+  const cnt = $('cnt'); if (cnt) cnt.textContent = `${S.done.length} מתוך ${S.players.length} כבר סיימו`;
+  const pc = $('pc'); if (pc) pc.textContent = S.players.length;
+  // הזמן נגמר באמצע הכתיבה? שולחים את מה שכבר נכתב
+  if (left <= 400 && S.phase === 'write' && !isDone()) { const tx = $('tx'); if (tx && tx.value.trim()) sendAnswer($app.dataset.emo, tx.value.trim()); }
+  if (left <= 400 && S.phase === 'rate' && !isDone() && rateDraft && Object.keys(rateDraft).length) sendRate(rateDraft);
+}
+setInterval(live, 250);
+
+/* ===================== כניסה ===================== */
+function drawJoin() {
+  $app.innerHTML = `<div class="card">
+    <h1>טיפים לזוג הצעיר 🎉</h1>
+    <p class="sub">משחק לשבע ברכות</p>
+    ${host('groom','welcome','ברוכים הבאים! תכתבו שם, תבחרו לאן אתם שייכים — ופנימה! 🚪')}
+    <input type="text" id="nm" placeholder="השם שלך" maxlength="20" value="${me ? esc(me.name) : ''}">
+    <div class="lbl">לאן את/ה שייך/ת?</div>
+    <div class="row">
+      <button class="gbtn ${draftG==='m'?'on':''}" data-g="m">עזרת גברים</button>
+      <button class="gbtn ${draftG==='f'?'on':''}" data-g="f">עזרת נשים</button>
+    </div>
+    <button class="btn goldb" id="in">תכניסו אותי! 🚪</button>
+    <div class="err" id="err"></div>
+  </div>`;
+  document.querySelectorAll('.gbtn').forEach(b => b.onclick = () => {
+    draftG = b.dataset.g; document.querySelectorAll('.gbtn').forEach(x => x.classList.toggle('on', x === b)); });
+  $('in').onclick = () => {
+    const name = $('nm').value.trim(), err = $('err');
+    if (!name) { err.textContent = 'צריך לכתוב שם'; return; }
+    if (!draftG) { err.textContent = 'צריך לבחור עזרת גברים או עזרת נשים'; return; }
+    me = {id: myId, name, g: draftG}; joining = true;
+    Net.send({t:'join', id: myId, name, g: draftG});
+    $('in').disabled = true; $('in').textContent = 'נכנסים... ⏳';
+    render();
+  };
+  $('nm').onkeydown = e => { if (e.key === 'Enter') $('in').click(); };
+}
+
+/* ===================== מחכים שכולם ייכנסו ===================== */
+function drawLobby() {
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    ${host(hostFor(me), 'welcome', say('joined', me), 'big')}
+    <span class="role">${G(me,'עזרת גברים','עזרת נשים')}</span>
+    <p class="sub">כשכולם בפנים — מנהל המשחק מתחיל מהמקרן 📽️</p>
+    <div class="lbl">בפנים כבר: <span id="pc"></span></div>
+    <div class="chips" id="chips"></div>
+  </div>`;
+}
+function drawCountdown() {
+  lastNum = null;
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    ${host(hostFor(me), 'cheer', G(me,'מוכן? עוד רגע מתחילים! 🎉','מוכנה? עוד רגע מתחילים! 🎉'))}
+    <div class="big-num" id="num"></div>
+    <div class="lbl">בפנים: <span id="pc"></span></div>
+    <div class="chips" id="chips"></div>
+  </div>`;
+}
+
+/* ===================== שאלה: האימוג'ים רצים ונעצרים, וכותבים ===================== */
+function nextSticker() {
+  let free = stickersFor(me).filter(id => !used.has(id));
+  if (!free.length) { stickersFor(me).forEach(id => used.delete(id)); free = stickersFor(me); }
+  const id = rnd(free); used.add(id); saveMem(); return id;
+}
+function spinReel(reel, target, done) {
+  const pool = stickersFor(me), W = 120;          // רוחב אימוג'י + רווח
+  const N = 28 + Math.floor(Math.random()*6);
+  const seq = []; let bag = [];
+  for (let i=0;i<N;i++) { if (!bag.length) bag = shuffle(pool.filter(x=>x!==target)); seq.push(bag.pop()); }
+  seq.push(target); for (let i=0;i<3;i++) seq.push(rnd(pool));
+  const strip = reel.querySelector('.strip');
+  strip.innerHTML = seq.map((id,i)=>`<img class="ri ${i===N?'win':''}" src="${stickerSrc(id)}" alt="">`).join('');
+  const center = reel.clientWidth/2 - 55, endX = -(N*W) + center, startX = center + 2*W;
+  const dur = 3400, t0 = performance.now(); let lastIdx = -1;
+  const ease = t => 1 - Math.pow(1 - t, 3.2);
+  (function frame(now){
+    if (!document.body.contains(reel)) return;          // עברו כבר למסך אחר
+    const t = Math.min(1, (now - t0)/dur), x = startX + (endX - startX)*ease(t);
+    strip.style.transform = `translateX(${x}px)`;
+    const idx = Math.floor((center - x + 55)/W); if (idx !== lastIdx) { lastIdx = idx; tick(false); }
+    if (t < 1) requestAnimationFrame(frame);
+    else { tick(true); reel.classList.add('done'); setTimeout(done, 650); }
+  })(t0);
+}
+function drawWrite() {
+  const p = me, bank = bankFor(p), q = S.qs[bank][S.qi], who = hostFor(p);
+  let st = nextSticker();
+  const role = bank==='m' ? `${G(p,'אתה','את')} בתפקיד <b>החתן</b> 🤵 — מה הוא עונה?` : `${G(p,'אתה','את')} בתפקיד <b>הכלה</b> 💐 — מה היא עונה?`;
+  $app.dataset.emo = st;
+  $app.innerHTML = `<div class="card">
+    <div class="progress">שאלה ${S.qi+1} מתוך ${NQ}</div>
+    <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
+    ${host(who, ['point','wink','cheer','heart','shrug','point'][S.qi % 6], say('handoff', p)).replace('class="host','id="hs" class="host')}
+    <div class="who">${esc(p.name)}, מה הטיפ שלך על:</div>
+    <div class="q">${esc(q)}</div>
+    <div style="text-align:center"><span class="role">${role}</span></div>
+    <div class="reel" id="reel"><div class="mark">▼</div><div class="strip"></div></div>
+    <div class="after" id="after">
+      ${swapGid !== S.gid ? `<button class="btn small" id="swap">🎰 להחליף אימוג׳י (אפשר רק פעם אחת בכל המשחק)</button>
+      <div id="sure" style="display:none" class="best">
+        <b>${G(p,'אתה בטוח?','את בטוחה?')}</b> 🤔<br>אפשר להחליף אימוג׳י <b>רק פעם אחת בכל המשחק</b> — לא תהיה עוד הזדמנות.<br>רק אם הוא ממש לא מתאים 😉
+        <div class="row"><button class="btn goldb" id="yes">כן, להחליף</button><button class="btn" id="no">לא, נשאר</button></div>
+      </div>` : ''}
+      <textarea id="tx" placeholder="${G(p,'כתוב','כתבי')} תשובה שמתאימה לאימוג׳י..." maxlength="160"></textarea>
+      <button class="btn goldb" id="send">שליחה ✔</button>
+    </div></div>`;
+  const reel = $('reel'), after = $('after');
+  const land = () => {
+    if (!document.body.contains(reel)) return;
+    after.classList.add('show');
+    hostSays('hs', who, 'think', say('question', p));
+  };
+  /* Ayelet 06.12.26 - first the question alone for 3 seconds (time to read it), only then the emojis spin */
+  setTimeout(() => spinReel(reel, st, land), 3000);
+  if ($('swap')) {
+    $('swap').onclick = () => { $('swap').style.display = 'none'; $('sure').style.display = 'block'; };
+    $('no').onclick = () => { $('sure').style.display = 'none'; $('swap').style.display = 'block'; };
+    $('yes').onclick = () => {           // ההחלפה היחידה במשחק
+      swapGid = S.gid; saveMem(); $('sure').remove(); $('swap').remove();
+      after.classList.remove('show'); reel.classList.remove('done');
+      st = nextSticker(); $app.dataset.emo = st;
+      spinReel(reel, st, land);
+    };
+  }
+  $('send').onclick = () => {
+    const text = $('tx').value.trim();
+    if (!text) { hostSays('hs', who, 'shrug', say('noText', p)); return; }
+    sendAnswer(st, text);
+  };
+}
+function sendAnswer(emo, text) {
+  if (isDone()) return;
+  sent[stepKey()] = true;
+  Net.send({t:'answer', id: me.id, gid: S.gid, qi: S.qi, emo, text});
+  render();
+}
+function drawWaiting(pool) {
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    <div class="progress">שאלה ${S.qi+1} מתוך ${NQ}</div>
+    <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
+    ${host(hostFor(me), 'yay', say(pool, me), 'big')}
+    <p class="sub" id="cnt"></p>
+  </div>`;
+}
+
+/* ===================== מחליפים תפקידים ===================== */
+function drawSwitch() {
+  const other = G(me, 'עזרת נשים', 'עזרת גברים');
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
+    ${host(hostFor(me), 'cheer', `<b>מחליפים תפקידים!</b> 🔄<br>${G(me,'אתה מקבל','את מקבלת')} את מה ש${other} ${G(me,'כתבו','כתבו')} — בלי שמות — ${G(me,'ונותן','ונותנת')} כוכבים ⭐<br>בכל שאלה: <b>5 כוכבים רק לשתיים</b>, וגם <b>4 כוכבים רק לשתיים</b>.`, 'big')}
+  </div>`;
+}
+
+/* ===================== כוכבים ===================== */
+function drawRate() {
+  const p = me, q = S.qs[p.g][S.qi], who = hostFor(p);
+  if (!S.rateSet || !S.rateSet[p.id]) return $app.innerHTML = `<div class="card" style="text-align:center">${host(who, 'think', 'רגע, מביאים לך את הטיפים לדרג... ⏳', 'big')}</div>`;
+  const list = S.rateSet[p.id];
+  if (!list.length) { setTimeout(() => sendRate({}), 0); return $app.innerHTML = `<div class="card"><h2>אין תשובות לשאלה הזאת 🤷</h2></div>`; }
+  const draft = rateDraft = {}, usedN = n => Object.values(draft).filter(v=>v===n).length, left = n => LIMITS[n]-usedN(n);
+  let hostHtml = host(who, ['think','heart','wink','shock','think','heart'][S.qi % 6], say('rate', p)).replace('class="host','id="hs" class="host');
+  let first = true;
+  const paint = () => {
+    $app.innerHTML = `<div class="card">
+      <div class="progress">${G(p,'נותן','נותנת')} כוכבים · שאלה ${S.qi+1} מתוך ${NQ}</div>
+      <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
+      ${hostHtml}
+      <div class="q">${esc(q)}</div>
+      <p class="sub">הנה מה ש${G(p,'עזרת נשים כתבו','עזרת גברים כתבו')} — כמה כוכבים מגיע לכל תשובה?</p>
+      <div class="limits"><span>5⭐ נשארו: ${left(5)}</span><span>4⭐ נשארו: ${left(4)}</span></div>
+      ${list.map(a => `<div class="ans"><div class="top"><img class="si" src="${stickerSrc(a.emo)}" alt=""><span class="t">${esc(a.text)}</span></div>
+        <div class="stars">${[5,4,3,2,1].map(n=>`<button class="st ${draft[a.aid]===n?'on':''}" data-a="${esc(a.aid)}" data-n="${n}"
+          ${LIMITS[n]!==undefined && left(n)<=0 && draft[a.aid]!==n ? 'disabled':''}>${n}⭐</button>`).join('')}</div></div>`).join('')}
+      <button class="btn goldb" id="send" ${list.every(a=>draft[a.aid])?'':'disabled'}>שליחה ✔</button></div>`;
+    if (!first) $app.querySelector('.host img').classList.remove('talk');
+    first = false;
+    live();
+    document.querySelectorAll('.st').forEach(b => b.onclick = () => {
+      const a = b.dataset.a, n = +b.dataset.n;
+      if (draft[a] === n) delete draft[a]; else draft[a] = n;
+      if (n===5 && draft[a]===5 && left(5)===0) { hostHtml = host(who, 'shrug', say('limit', p)).replace('class="host','id="hs" class="host'); first = true; }
+      const y = scrollY; paint(); scrollTo(0, y); });
+    $('send').onclick = () => sendRate(draft);
+  };
+  paint();
+}
+function sendRate(stars) {
+  if (isDone()) return;
+  sent[stepKey()] = true; rateDraft = null;
+  Net.send({t:'rate', id: me.id, gid: S.gid, qi: S.qi, stars});
+  render();
+}
+
+/* ===================== תוצאות ===================== */
+function drawResults() {
+  const r = S.res, step = S.resStep;
+  if (step < RES_STEPS) {               // אותן תוצאות כמו במקרן, באותו רגע
+    $app.innerHTML = `<div class="card">${resultsHTML(r, step)}</div>`;
+    if (step === 7) confetti();
+    showNewest();
+    return;
+  }
+  const mine = r.score.find(s => s.id === me.id);
+  if (!mine) return;
+  const won = mine.rank === 1;
+  const line = won ? `${esc(me.name)}! מהיום ${G(me,'אתה היועץ הרשמי','את היועצת הרשמית')} שלנו 🏆`
+                   : `תודה על הטיפים, ${esc(me.name)}! ${hostFor(me)==='groom' ? 'אני כבר רושם הכול בפנקס 📒' : 'אני כבר רושמת הכול במחברת 📒'}`;
+  const myTeam = me.g === 'm' ? r.tm : r.tf, otherTeam = me.g === 'm' ? r.tf : r.tm;
+  $app.innerHTML = `<div class="card" style="text-align:center">
+    ${host(hostFor(me), won ? 'trophy' : 'heart', line, 'big')}
+    <div class="place ${won?'first':''}">המקום שלך: ${mine.rank} מתוך ${r.score.length}<br>${f1(mine.avg)}⭐ בממוצע</div>
+    <div class="hint">🏆 ${esc(r.score[0].name)} · 🥈 ${r.score[1] ? esc(r.score[1].name) : ''} · 🥉 ${r.score[2] ? esc(r.score[2].name) : ''}</div>
+    <p class="sub">${myTeam === otherTeam ? 'תיקו בין עזרת גברים לעזרת נשים! 🤝' : myTeam > otherTeam ? `${G(me,'עזרת גברים','עזרת נשים')} ניצחה! 🎉` : `הפעם ${G(me,'עזרת נשים','עזרת גברים')} ניצחה... בפעם הבאה! 💪`}</p>
+  </div>`;
+}
+
+/* ===================== משחק אמיתי: כניסה עם קוד המשחק (06.12.26) =====================
+   הקישור מהמייל: sheva-play.html?c=<קוד>. מי שמקליד את הקוד באתר (”אני רוצה לשחק”) מגיע לכאן לבד. בלי קוד בכתובת — מקלידים אותו. */
+const msgCard = (pose, html) => $app.innerHTML = `<div class="card" style="text-align:center"><h1>טיפים לזוג הצעיר 🎉</h1>${host('groom', pose, html, 'big')}</div>`;
+const heTime = t => new Date(t).toLocaleString('he-IL', {timeZone:'Asia/Jerusalem', weekday:'long', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+function askCode(err) {
+  $app.innerHTML = `<div class="card" style="text-align:center"><h1>טיפים לזוג הצעיר 🎉</h1>
+    ${host('groom','welcome','ברוכים הבאים! מה קוד המשחק? הוא כתוב על המקרן 📽️')}
+    <input id="cd" inputmode="numeric" maxlength="6" placeholder="קוד המשחק — 6 ספרות" style="text-align:center;font-size:26px;letter-spacing:6px" dir="ltr">
+    <button class="btn goldb" id="cgo">כניסה 🚪</button><div class="err">${esc(err || '')}</div></div>`;
+  $('cgo').onclick = () => { const c = $('cd').value.replace(/\D/g, ''); if (c.length !== 6) { $('cd').focus(); return; } location.search = '?c=' + c + location.search.replace(/^\?/, '&').replace(/&c=\d*/g, ''); };
+  $('cd').onkeydown = e => { if (e.key === 'Enter') $('cgo').click(); };
+}
+async function bootOnline() {
+  msgCard('welcome', 'מתחברים למשחק... ⏳');
+  if (!window.Fire) await new Promise(r => window.addEventListener('fire-ready', r, {once: true}));
+  const g = await Fire.open();
+  if (g.error === 'bad-code' || g.error === 'no-code') return askCode(g.error === 'bad-code' ? 'לא מצאנו משחק עם הקוד הזה. תבדקו את הקוד שעל המקרן.' : '');
+  if (g.error) return msgCard('shrug', 'אוי, אין חיבור לאינטרנט 📶<br>תבדקו שהטלפון מחובר (וויי־פיי או גלישה), ותרעננו את הדף.');
+  const now = Date.now();
+  if (g.from && now < g.from) return msgCard('wink', `סבלנות... 😄<br>המשחק ייפתח ב<b>${esc(heTime(g.from))}</b>.`);
+  if (g.until && now > g.until) return msgCard('heart', 'המשחק הזה כבר הסתיים. תודה ששיחקתם איתנו! 💛');
+  GAME = g; myId = g.uid; loadMem();
+  Fire.startPhone(g);
+  // אין עדיין מקרן? מחכים לו
+  setTimeout(() => { if (!S) msgCard('point', 'מחכים שהמקרן ייפתח... 📽️<br>ברגע שמנהל המשחק יפתח אותו — נכנסים.'); }, 4000);
+}
+if (Net.online) {
+  const s = document.createElement('script'); s.type = 'module'; s.src = 'sheva-net.js'; document.head.appendChild(s);
+  bootOnline();
+} else if (/sheva-play/.test(location.pathname)) askCode('');
+else render();
+</script>
+</body>
+</html>

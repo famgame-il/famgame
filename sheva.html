@@ -126,6 +126,13 @@
   .cmsg{font-size:15px;margin-top:6px;min-height:20px;color:#2e8b57}
   .err{color:#c0392b;font-size:15px;min-height:20px;margin-top:10px;text-align:center}
   .safe{font-size:15px;color:var(--muted);text-align:center;margin-top:12px}
+  .total{text-align:center;font-size:20px;color:var(--navy);margin-top:14px}
+  .total s{color:var(--muted);font-size:17px}
+  .paybox h3{font-size:22px}
+  .paybox p{margin:10px 0;font-size:17px}
+  .paybox .opt{background:#fff;border:2px solid #e6dcc0;border-radius:16px;padding:12px 14px;margin:10px 0}
+  .paybox .note{background:#fff4cc;border:2px solid #f0b400;border-radius:14px;padding:10px 14px;margin:12px 0}
+  .paybox .copy{font:inherit;font-weight:700;border:0;border-radius:10px;padding:6px 12px;background:var(--navy);color:#fff;cursor:pointer}
   .contact{text-align:center;color:#c8d0e6;margin-top:22px;font-size:16px}
   .contact a{color:var(--gold2)}
   /* כפתור רכישה שתמיד נראה בפינה (נעלם כשכבר נמצאים בחלק הרכישה) */
@@ -316,7 +323,7 @@
       <a class="btn gold" href="./#check" target="_blank" rel="noopener">🔌 בדיקה שהטלפון מתאים למשחק</a>
     </div>
 
-    <div class="form">
+    <div class="form" id="orderForm">
       <h3>🛒 רכישת המשחק</h3>
       <label for="d">תאריך השבע ברכות</label>
       <input id="d" type="date">
@@ -330,9 +337,12 @@
       <div class="crow"><input id="cp" type="text" maxlength="30" autocomplete="off" placeholder="קוד הנחה"><button type="button" id="cpb">הפעלת הקופון</button></div>
       <div class="cmsg" id="cmsg"></div>
       <div class="err" id="err"></div>
+      <div class="total" id="tot">לתשלום: <b>200 ₪</b></div>
       <div style="text-align:center;margin-top:8px"><button class="btn gold" id="send" type="button">🛒 לרכישה: שליחת ההזמנה</button></div>
-      <div class="safe">🤝 אחרי שליחת ההזמנה נחזור אליכם עם פרטי התשלום (ביט), ואחרי התשלום פרטי הכניסה מגיעים אליכם.</div>
+      <div class="safe">🤝 מיד אחרי שליחת ההזמנה מופיעים כאן פרטי התשלום (ביט). אחרי התשלום נשלחים אליכם במייל קוד המשחק, הקישור לטלפונים והקישור למקרן.</div>
     </div>
+    <!-- Ayelet 06.12.26 - after the order: how to pay (like the family game) -->
+    <div class="form paybox" id="payBox" hidden></div>
     <div class="contact">לכל שאלה או בירור: 📞 <a href="tel:0548920993">054-8920993</a> · ✉️ <a href="mailto:allclick2027@gmail.com">allclick2027@gmail.com</a></div>
   </div>
 </section>
@@ -348,32 +358,112 @@ const v = document.getElementById('v'), pl = document.getElementById('pl');
 pl.onclick = () => { v.muted = false; v.loop = false; v.currentTime = 0; v.play(); pl.style.display = 'none'; };
 v.onended = () => { v.muted = true; v.loop = true; v.play(); pl.style.display = ''; };
 
-/* הזמנה: אין עדיין שרת למשחק הזה, אז ההזמנה נשלחת כהודעת וואטסאפ מוכנה.
-   הקופון נבדק ידנית (במשחק המשפחה הבדיקה נעשית בשרת). */
 const $ = id => document.getElementById(id);
 if ('IntersectionObserver' in window) new IntersectionObserver(es => $('bf').classList.toggle('hide', es[0].isIntersecting), {threshold: 0.15}).observe($('buy'));
-const LAUNCH = 'SHEVA10';      // !!! מבצע השקה — 10% הנחה, 200 ₪ → 180 ₪
-let price = 200;
-$('cpb').onclick = () => {
-  const c = $('cp').value.trim().toUpperCase();
-  if (!c) { $('cmsg').textContent = 'כתבו קוד קופון ואז לחצו "הפעלת הקופון"'; return; }
-  if (c === LAUNCH) {
-    price = 180; $('pr').innerHTML = '<bdi>180 ₪</bdi> <span class="old"><bdi>200 ₪</bdi></span>';
-    $('cmsg').textContent = '🎉 הקופון הופעל! 10% הנחה, המחיר עכשיו 180 ₪';
-  } else {
-    price = 200;
-    $('cmsg').textContent = `✔ הקופון ${c} יצורף להזמנה, וההנחה תעודכן כשנאשר אותה.`;
+</script>
+<script type="module">
+/* ===================== הזמנה (06.12.26) — כמו במשחק המשפחה, על אותו שרת =====================
+   !!!חשוב: ההזמנה נשמרת בשרת (shevaOrders). הקופון נבדק מול השרת (shevaCoupons — רק "טביעת אצבע" של הקוד, לא הקוד עצמו).
+   מיד אחרי השליחה מופיעים פרטי התשלום. המיילים ("ההזמנה נקלטה", ואחרי התשלום — קוד המשחק והקישורים) נשלחים מהשרת.
+   המחיר: 200 ₪. מבצע השקה: הקופון SHEVA10 = 10% (180 ₪) — מוגדר בניהול, "💍 שבע ברכות". */
+import { initializeApp } from './firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from './firebase-firestore.js';
+const app = initializeApp({ apiKey: 'AIzaSyD2RqHxKKtaVNQcSfSmvun88noAr6YhFr8', authDomain: 'minyan-540d0.firebaseapp.com', projectId: 'minyan-540d0',
+  storageBucket: 'minyan-540d0.firebasestorage.app', messagingSenderId: '564612348806', appId: '1:564612348806:web:091f4f1ebbb9a4fb9f8a07' }, 'sheva-buy');
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const PRICE = 200;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), ms))]);
+const israelToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+const heDate = s => { const [y, m, d] = s.split('-'); return `${d}/${m}/${y.slice(2)}`; };
+const fmtPhone = p => p && p.length === 10 ? p.slice(0, 3) + '-' + p.slice(3) : (p || '');
+$('d').min = israelToday();
+
+/* ---- קופון: כמו במשחק המשפחה — גם עם רווחים / סימנים נסתרים / כשהמקלדת בעברית ---- */
+const norm = s => String(s || '').trim().toUpperCase();
+const HEB = {'ק':'E','ר':'R','א':'T','ט':'Y','ו':'U','ן':'I','ם':'O','פ':'P','ש':'A','ד':'S','ג':'D','כ':'F','ע':'G','י':'H','ח':'J','ל':'K','ך':'L','ף':';','ז':'Z','ס':'X','ב':'C','ה':'V','נ':'B','מ':'N','צ':'M','ת':',','ץ':'.'};
+const variants = s => { const raw = norm(s), clean = norm(String(s || '').normalize('NFKC').replace(/[\s​-‏‪-‮⁦-⁩﻿]/g, ''));
+  return [...new Set([raw, clean, [...clean].map(ch => HEB[ch] || ch).join('')])].filter(Boolean); };
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm(s))))].map(b => b.toString(16).padStart(2, '0')).join('');
+let percent = 0, couponCode = '';
+const total = () => Math.round(PRICE * (100 - percent) / 100);
+function showTotal() {
+  $('tot').innerHTML = percent >= 100 ? `לתשלום: <b>0 ₪</b> — בחינם! 🎁 <s>${PRICE} ₪</s>` : percent ? `לתשלום: <b>${total()} ₪</b> <s>${PRICE} ₪</s> (${percent}% הנחה)` : `לתשלום: <b>${PRICE} ₪</b>`;
+  if (percent) $('pr').innerHTML = `<bdi>${total()} ₪</bdi> <span class="old"><bdi>${PRICE} ₪</bdi></span>`;
+}
+async function applyCoupon() {
+  const typed = $('cp').value;
+  if (!norm(typed)) { $('cmsg').textContent = 'כתבו קוד קופון ואז לחצו "הפעלת הקופון"'; return false; }
+  $('cmsg').textContent = 'בודקים…';
+  let found = null, err = false;
+  for (const v of variants(typed)) {
+    try { const s = await withTimeout(getDoc(doc(db, 'shevaCoupons', await sha(v))), 12000); if (s.exists() && s.data().active) { found = { code: v, ...s.data() }; break; } }
+    catch (e) { console.warn(e); err = true; }
   }
+  if (found) { percent = Math.min(100, Number(found.percent) || 0); couponCode = found.code;
+    $('cmsg').textContent = percent >= 100 ? '🎁 הקופון הופעל — המשחק בחינם!' : `🎉 הקופון הופעל! ${percent}% הנחה, המחיר עכשיו ${total()} ₪`; }
+  else { percent = 0; couponCode = '';
+    $('cmsg').textContent = err ? 'לא הצלחנו לבדוק את הקופון — כנראה האינטרנט איטי או מסונן. נסו שוב בעוד רגע, או כתבו לנו 😊' : 'הקוד לא תקף. בדקו שהוא כתוב בדיוק כמו שקיבלתם.'; }
+  showTotal(); return !!found;
+}
+$('cpb').onclick = applyCoupon;
+$('cp').oninput = () => { if (percent) { percent = 0; couponCode = ''; $('cmsg').textContent = ''; showTotal(); } };
+
+/* ---- שליחת ההזמנה: אותו מזהה בכל ניסיון — לחיצה חוזרת לא יוצרת הזמנה כפולה ---- */
+let pending = null;
+$('send').onclick = async () => {
+  const d = $('d').value, nm = $('nm').value.trim(), em = $('em').value.trim().toLowerCase();
+  let ph = $('ph').value.replace(/\D/g, ''); if (ph.startsWith('972')) ph = '0' + ph.slice(3);
+  const err = t => { $('err').textContent = t; };
+  if (!d) return err('צריך לבחור את תאריך השבע ברכות');
+  if (d < israelToday()) return err('התאריך כבר עבר — בחרו תאריך מהיום והלאה');
+  if (nm.length < 2) return err('צריך לכתוב שם');
+  if (!/^0\d{8,9}$/.test(ph)) return err('מספר הטלפון לא תקין. לדוגמה: 050-1234567');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return err('האימייל לא נראה תקין');
+  if (norm($('cp').value) && !percent && !(await applyCoupon())) return err('קוד הקופון לא תקף — תקנו אותו או מחקו אותו, ואז שלחו שוב.');
+  err('');
+  if (!pending) { const n = new Uint32Array(1); crypto.getRandomValues(n); pending = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), code: String(100000 + n[0] % 900000), tried: false }; }
+  const order = { code: pending.code, buyerName: nm.slice(0, 60), email: em, phone: ph, gameDate: d, total: total(), status: 'pending', createdAt: serverTimestamp() };
+  if (couponCode) order.coupon = couponCode.slice(0, 30);
+  $('send').disabled = true; $('send').textContent = 'שולחים… ⏳';
+  try { await withTimeout(setDoc(doc(db, 'shevaOrders', pending.id), order), 15000); }
+  catch (e) {
+    console.warn(e);
+    // ניסיון קודם כבר נשמר (רק התשובה נתקעה) — השרת לא מאפשר לשמור שוב, וזה סימן שההזמנה כבר אצלנו
+    if (!(pending.tried && e.code === 'permission-denied')) {
+      pending.tried = true; $('send').disabled = false; $('send').textContent = '🛒 לרכישה: שליחת ההזמנה';
+      return err('לא הצלחנו לוודא שההזמנה נשלחה — אולי האינטרנט איטי או מסונן. לחצו שוב — זה לא ייצור הזמנה כפולה.');
+    }
+  }
+  const o = { ...order, id: pending.id }; pending = null;
+  showPay(o);
 };
-$('send').onclick = () => {
-  const d = $('d').value, nm = $('nm').value.trim(), ph = $('ph').value.trim(), em = $('em').value.trim(), cp = $('cp').value.trim();
-  if (!d || !nm || !ph || !em) { $('err').textContent = 'צריך למלא תאריך, שם, טלפון ואימייל'; return; }
-  if (!/^\S+@\S+\.\S+$/.test(em)) { $('err').textContent = 'האימייל לא נראה תקין'; return; }
-  $('err').textContent = '';
-  const [y, m, dd] = d.split('-');
-  const msg = `היי, אני רוצה להזמין את המשחק לשבע ברכות 🎉\nתאריך: ${dd}/${m}/${y}\nשם: ${nm}\nטלפון: ${ph}\nאימייל: ${em}` + (cp ? `\nקוד קופון: ${cp}` : '') + `\nמחיר: ${price} ₪`;
-  window.open('https://wa.me/972548920993?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-};
+async function showPay(o) {
+  let bitPhone = '', bitLink = '';
+  try { const s = await withTimeout(getDoc(doc(db, 'settings', 'payment')), 10000); if (s.exists()) { bitPhone = s.data().bitPhone || ''; bitLink = /^https:\/\//.test(s.data().bitLink || '') ? s.data().bitLink : ''; } } catch (e) { console.warn(e); }
+  const t = o.total.toLocaleString('he-IL');
+  const box = $('payBox');
+  if (!o.total) {
+    box.innerHTML = `<h3>✅ ההזמנה נקלטה — בחינם! 🎁 מספר הזמנה: ${esc(o.code)}</h3><p><b>אין צורך לשלם.</b></p>
+      <p>📧 בדקות הקרובות יגיע לאימייל <b dir="ltr">${esc(o.email)}</b> מייל עם קוד המשחק, הקישור לטלפונים והקישור למקרן.</p>
+      <div class="note">📩 <b>לא רואים את המייל? חפשו גם בספאם ובקידומי מכירות</b>, ואם הוא שם — סמנו "לא ספאם".</div>
+      <p>המשחק יהיה פתוח ביום <b>${heDate(o.gameDate)}</b>, מ־6:00 בבוקר עד 1:00 בלילה.</p>`;
+  } else {
+    const opt1 = bitLink ? `<div class="opt"><b>${bitPhone ? 'אפשרות 1 — ' : ''}בקישור (פייבוקס)</b><p><a class="btn gold" href="${esc(bitLink)}" target="_blank" rel="noopener">💳 לתשלום — ${t} ₪</a></p></div>` : '';
+    const opt2 = bitPhone ? `<div class="opt"><b>${bitLink ? 'אפשרות 2 — ' : ''}בביט</b><p>פותחים את אפליקציית ביט ומעבירים <b>${t} ₪</b> למספר <b dir="ltr">${esc(fmtPhone(bitPhone))}</b> <button class="copy" type="button" data-copy="${esc(bitPhone)}">העתקת המספר</button></p></div>` : '';
+    box.innerHTML = `<h3>✅ ההזמנה נקלטה! מספר הזמנה: ${esc(o.code)}</h3><p>נשאר רק לשלם <b>${t} ₪</b>:</p>
+      ${opt1 || opt2 ? opt1 + opt2 : '<p>פרטי התשלום יישלחו אליכם בהקדם.</p>'}
+      <p>בהערה לתשלום כותבים: <b>הזמנה ${esc(o.code)}</b></p>
+      <p>📧 שלחנו לכם מייל עם פרטי ההזמנה והתשלום.</p>
+      <div class="note"><b>⚠️ אחרי שהתשלום מאושר, נשלח אליכם מייל עם קוד המשחק, הקישור לטלפונים והקישור למקרן</b> לכתובת <b dir="ltr">${esc(o.email)}</b> (עד 24 שעות מהתשלום, בדרך כלל הרבה יותר מהר).<br>📩 <b>המייל עלול להיכנס לספאם — חפשו גם שם!</b></div>
+      <p>המשחק יהיה פתוח ביום <b>${heDate(o.gameDate)}</b>, מ־6:00 בבוקר עד 1:00 בלילה.</p>`;
+  }
+  box.insertAdjacentHTML('beforeend', `<p>💬 יש שאלה? כתבו לנו 😊</p><a class="btn wa" href="https://wa.me/972548920993?text=${encodeURIComponent(`היי, הזמנתי את המשחק לשבע ברכות (הזמנה ${o.code}) ויש לי שאלה`)}" target="_blank" rel="noopener">💬 וואטסאפ</a>`);
+  box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'הועתק ✓'; });
+  $('orderForm').hidden = true; box.hidden = false; box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+showTotal();
 </script>
 </body>
 </html>
