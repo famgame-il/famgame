@@ -4455,7 +4455,7 @@ function renderGroup() {
   }
   if (c.state.stage === 'photos') {
     const editable = !c.group.ready, need = requiredFor(c.state, { ...c.group, id: c.uid }, c.players.length), cap = maxFor(c.state, need), missing = need - c.players.length;
-    const members = c.players.map(p => `<div class="member"><img src="${esc(p.eyes)}" alt="העיניים של ${esc(p.name)}"><div><strong>${esc(p.name)}</strong>${editable ? ` <button class="game-btn" type="button" onclick="window.renameMember('${esc(p.id)}')">✏️ שינוי שם</button> <button class="game-btn" type="button" onclick="window.removeMember('${esc(p.id)}')">מחיקה</button>` : ''}</div></div>`).join('');
+    const members = c.players.map(p => `<div class="member">${p.eyes ? `<img src="${esc(p.eyes)}" alt="העיניים של ${esc(p.name)}">` : '<span style="font-size:32px" aria-hidden="true">✍️</span>'}<div><strong>${esc(p.name)}</strong>${editable ? ` <button class="game-btn" type="button" onclick="window.renameMember('${esc(p.id)}')">✏️ שינוי שם</button> <button class="game-btn" type="button" onclick="window.removeMember('${esc(p.id)}')">מחיקה</button>` : ''}</div></div>`).join('');
     /* Ayelet 27.11.26 ("I joined and it went straight to stage 1, I did not see Elkana's videos - as if I came in the middle"): a group
        that joins after the others already opened the registration still gets Elkana's videos + the explanation + "הבנתי" first */
     if ((!c.state.photosOpen || !(c.group.gotIt && c.group.gotIt.s1)) && !c.group.ready && !c.players.length) {
@@ -6040,6 +6040,30 @@ function renderGroupWho(main) {
       + scoreboard(c.results.stage3, '🏆 טבלת הניקוד — שלב 3') + '<div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>🥁 מי ניצח במשחק כולו? זה סוד — עוד רגע ההכרזה הגדולה!</strong></p></div>' + nextStepHtml(c) + '</div>';
   }
 }
+/* (06.12.26) a participant by name only (no photo) - in stage 3, for a group that has no participants with photos. The same counter as
+   the photos (never more participants than were bought); the security rules allow it only in whoIntro / whoRecord, only noPhoto */
+window.whoAddName = async function (btn) {
+  const c = groupCtx, inp = document.getElementById('whoNameIn'), msg = document.getElementById('whoNameMsg'); if (!c || !inp) return;
+  const name = inp.value.trim().replace(/\s+/g, ' ');
+  if (name.split(' ').length < 2 || name.length < 3) { msg.textContent = 'כותבים שם ושם משפחה (למשל: דוד כהן)'; return; }
+  if (c.players.some(x => namesMatch(x.name, name) && namesMatch(name, x.name))) { msg.textContent = `”${name}” כבר ברשימה.`; return; }
+  const used = new Set(c.players.map(x => x.id)); let slot = null;
+  for (let i = 1; i <= 5 && !slot; i++) if (!used.has(c.uid + '_' + i)) slot = c.uid + '_' + i;
+  if (!slot) { msg.textContent = 'אפשר עד 5 משתתפים בקבוצה.'; return; }
+  btn.disabled = true; btn.textContent = '⏳ שומרים…';
+  try {
+    await retryBusy(() => runTransaction(db, async tx => {
+      const counter = await tx.get(liveDoc(c.gameId, 'playerCount'));
+      tx.set(doc(db, 'familyGames', c.gameId, 'players', slot), { groupId: c.uid, name, noPhoto: true, createdAt: serverTimestamp() });
+      tx.update(liveDoc(c.gameId, 'playerCount'), { count: counter.data().count + 1, lastPlayer: slot });
+    }), 6, true);
+    if (!c.players.some(x => x.id === slot)) c.players = [...c.players, { id: slot, groupId: c.uid, name, noPhoto: true }].sort((a, b) => a.id.localeCompare(b.id));
+    const b = document.getElementById('whoRec'); if (b) b.innerHTML = ''; renderWhoRec(true);
+  } catch (e) {
+    console.warn(e); btn.disabled = false; btn.textContent = '➕ הוספה';
+    msg.textContent = e && e.code === 'permission-denied' ? 'אי אפשר להוסיף עכשיו — כל המקומות שהוזמנו כבר תפוסים, או ששלב ההקלטות נגמר.' : 'השמירה לא הצליחה — כנראה האינטרנט נפל לרגע. לוחצים שוב.';
+  }
+};
 window.whoMicTest = async function (btn) {
   const msg = document.getElementById('whoMicMsg');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { msg.textContent = 'המכשיר הזה לא יכול להקליט. אפשר להקליט מטלפון אחר של הקבוצה (באייפון — לעדכן את המערכת).'; return; }
@@ -6068,7 +6092,17 @@ function renderWhoRec(force) {
   const w = c.who;
   if (!force && (w.rec || w.pend || w.saving || c.whoPlaying)) return;
   /* (05.12.26 night) a group that joined after the photos has no participants to record - it waits for the guessing */
-  if (!c.players.length) { box.innerHTML = '<div class="info" style="text-align:center"><h3>👋 הצטרפתם באמצע</h3><p>בשלב ההקלטות משתתפים רק מי שהצטלם בתחילת המשחק. כשכולם יסיימו להקליט — כולם מנחשים מי אמר מה, גם אתם! 🎧</p></div>'; return; }
+  /* Ayelet 06.12.26 (Avital's game: a group whose phone could not take photos had no participants, so it could not record): a group
+     with no participants (no photos / joined late) writes its names here - name only, no photo - and then records like everybody */
+  if (!c.players.length || c.players.every(p => p.noPhoto)) {
+    const mine = c.players.filter(p => p.noPhoto);
+    const form = `<div class="info" style="text-align:center"><h3>✍️ ${mine.length ? 'אפשר להוסיף עוד שמות' : 'לא הצטלמתם? אין בעיה!'}</h3><p>כותבים את השם של כל משתתף בקבוצה (שם ושם משפחה) — ואז מקליטים כמו כולם 🎙️</p>
+      <div class="order-actions" style="justify-content:center"><input id="whoNameIn" type="text" maxlength="40" placeholder="שם ושם משפחה" aria-label="שם ושם משפחה של משתתף" style="font-size:18px;padding:8px;border-radius:10px;border:2px solid #ccc;min-width:200px"><button class="buy" type="button" id="whoNameBtn" onclick="window.whoAddName(this)">➕ הוספה</button></div>
+      <p class="smallnote" id="whoNameMsg" aria-live="polite"></p>${mine.length ? `<p>✅ ${mine.map(p => esc(p.name)).join(' · ')}</p>` : ''}</div>`;
+    if (!mine.length) { if (!box.querySelector('#whoNameIn')) box.innerHTML = form; return; } /* never wipe a name being typed */
+    /* names were added: the recordings below, and the form stays on top (to add the rest of the family) */
+    if (!c.group.whoDone) setTimeout(() => { const b = document.getElementById('whoRec'); if (b && !b.querySelector('#whoNameIn')) b.insertAdjacentHTML('afterbegin', form); }, 0);
+  }
   const done = whoDoneCount(c), total = WHO_SAID_QUESTIONS.length;
   if (c.group.whoDone) {
     box.innerHTML = nowBox('מה עושים עכשיו?', ['הקלטתם את התשובות.', 'לחצתם ”סיימנו להקליט”.', 'מחכים לשאר הקבוצות. כשכולן יסיימו — מתחילים לנחש מי אמר מה!'], 2, '🎧 בניחוש — כל קבוצה בקצב שלה. לא צריך לרענן ולא לסגור את המסך.')
