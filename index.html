@@ -1363,7 +1363,7 @@ async function createOrderLogin(email) {
 // ---------- ניקוי אוטומטי: יום אחרי המשחק נמחק כל תוכן המשחק (תמונות, שמות, קבוצות, תשובות) ----------
 // ההזמנות עצמן נשארות (רישום תשלומים). הניקוי רץ לבד, ברקע, בכל פעם שהאתר נפתח במכשיר שמחובר כמנהלת — ועוד פעם בשעה כל עוד הוא פתוח.
 // (עד הניקוי התוכן ממילא נעול: אחרי יום המשחק כללי האבטחה לא מאפשרים לאף אחד חוץ מהמנהלת לקרוא אותו)
-const GAME_SUBCOLLECTIONS = ['players', 'groups', 'assignments', 'answers', 'assoc', 'recordings', 'whoAssign', 'whoAnswers', 'live', 'host', 'prize', 'screens', 'eyesAns', 'seeFb'];
+const GAME_SUBCOLLECTIONS = ['players', 'groups', 'assignments', 'answers', 'assoc', 'recordings', 'whoAssign', 'whoAnswers', 'live', 'host', 'prize', 'screens', 'eyesAns', 'seeFb', 'whoFb'];
 async function autoCleanupIfAdmin() {
   const u = auth.currentUser; if (!u || isGroupUser(u)) return;
   try { if ((await getDoc(doc(db, 'admins', u.uid))).exists()) await cleanupOldGames(); } catch (e) { console.warn(e); }
@@ -3819,6 +3819,7 @@ function startGroup(gameId) {
   playUnsubs.push(onSnapshot(doc(db, 'familyGames', gameId, 'whoAssign', uid), s => { c.whoAssign = s.exists() ? s.data() : null; r(); }, () => { }));
   /* (07.12.26) stage 2: right/wrong after "הבא" (written by the server) - only the emoji, no new drawing of the screen */
   playUnsubs.push(onSnapshot(doc(db, 'familyGames', gameId, 'seeFb', uid), s => { c.seeFb = s.exists() ? s.data() : null; seeFbShow(c); }, () => { }));
+  playUnsubs.push(onSnapshot(doc(db, 'familyGames', gameId, 'whoFb', uid), s => { c.whoFb = s.exists() ? s.data() : null; whoFbShow(c); }, () => { }));
   hostListen(c);
 }
 // מצב כל הקבוצות — כמו שמנהל המשחק רואה: בצילום (מי מוכנה), בניחוש העיניים (מי אישרה), בהקלטות (כמה הוקלטו ומי סיימה)
@@ -5611,6 +5612,19 @@ function seeFbShow(c) {
   let au = false; try { au = !!dzAudio(); } catch (e) { }
   seeFbFly(v, document.getElementById('seeNextBtn'), au ? dzTone : null);
 }
+/* Ayelet 07.12.26 ("stage 3 like the preview without the projector"): after "השאלה הבאה" (own pace, no way back) the server writes
+   whoFb/{uid}.r[round] = [true/false/null per recording] (server whoFeedback.js) and locks that question. Here: one emoji per recording,
+   one after the other, out of the "השאלה הבאה" button. Only for the question the group just left, only of this stage-3 start */
+function whoFbShow(c) {
+  if (!c || c.whoFbWant == null || !c.whoFb || !c.state || c.state.stage !== 'whoGuess' || c.state.whoProj) return;
+  const fb = c.whoFb, st = c.state;
+  if (!(fb.k && fb.k.toMillis && st.whoStartedAt && st.whoStartedAt.toMillis && fb.k.toMillis() === st.whoStartedAt.toMillis())) return;
+  const v = (fb.r || {})[String(c.whoFbWant)];
+  if (!Array.isArray(v)) return;
+  c.whoFbWant = null;
+  let au = false; try { au = !!dzAudio(); } catch (e) { }
+  v.filter(x => x === true || x === false).forEach((x, j) => setTimeout(() => { try { seeFbFly(x, document.getElementById('whoNextBtn'), au ? dzTone : null); } catch (e) { } }, j * 1350));
+}
 /* the emoji jumps out of the button (or the bottom middle of the screen, if there is no button now), flies up and bursts into dots.
    tone = dzTone or null (no sound). Ayelet 07.12.26: "it jumps from 'הבא', goes up and explodes" */
 function seeFbFly(v, btn, tone) {
@@ -6351,7 +6365,7 @@ function renderWhoPace(main) {
   const r = rounds[wp.pos], q = qs[r], Q = WHO_SAID_QUESTIONS[q] || {}, items = whoItemsFor(c, q), last = wp.pos === rounds.length - 1;
   c.whoBoxRound = r;
   main.innerHTML = `${wp.pos === 0 ? '<div class="stage-headline c3"><span class="sh-num">שלב 3 — חלק ב׳</span><span class="sh-top">ההקלטות מוכנות!</span><span class="sh-word">עכשיו מנחשים 🎧</span></div>'
-      + nowBox('🎧 מה עושים עכשיו?', ['לוחצים ”▶ שמע הקלטה” ומקשיבים (הקול קצת מעוות — בכוונה 😉)', 'מחליטים יחד: מי אמר את זה? בוחרים שם מהרשימה', 'לוחצים ”השאלה הבאה ◀” — כל קבוצה בקצב שלה'], 0, '🔊 הגבירו את הווליום! ⚡ נכון ומהר = יותר נקודות') : ''}
+      + nowBox('🎧 מה עושים עכשיו?', ['לוחצים ”▶ שמע הקלטה” ומקשיבים (הקול קצת מעוות — בכוונה 😉)', 'מחליטים יחד: מי אמר את זה? בוחרים שם מהרשימה', 'לוחצים ”השאלה הבאה ◀” — כל קבוצה בקצב שלה', 'מיד אחרי ”השאלה הבאה” תראו אם צדקתם 👍 או לא 👎 (ואז כבר אי אפשר לחזור ולשנות)'], 0, '🔊 הגבירו את הווליום! ⚡ נכון ומהר = יותר נקודות') : ''}
     ${clock}
     <p style="text-align:center;margin:6px 0"><strong>שאלה ${wp.pos + 1} מתוך ${rounds.length}</strong></p>
     <div class="who-q active"><strong>🎙️ ${esc(Q.title || '')}</strong><p>${esc(Q.q || '')}</p></div>
@@ -6528,10 +6542,12 @@ window.whoPaceNext = async function () {
   const ok = await whoSaveGuesses(false);
   c.whoNexting = false;
   if (!ok) { whoPaceMark(c); const h = document.getElementById('whoHint'); if (h) h.textContent = 'השמירה נכשלה — בדקו את החיבור ולחצו שוב.'; return; }
-  wp.pos++; whoPaceSave(c);
   const rounds = whoPaceRounds(c);
+  c.whoFbWant = rounds[wp.pos]; /* (07.12.26) the server says right/wrong for this question - whoFbShow pops the emojis */
+  wp.pos++; whoPaceSave(c);
   groupProgress(c, 'whoGot', { r: Math.min(wp.pos, 30), n: Math.min(wp.pos, rounds.length), of: rounds.length }); /* the progress board */
-  try { if (dzAudio()) { dzTone(988, 0, .12, 'sine', .14); dzTone(1319, .09, .18, 'sine', .12); } } catch (e) { }
+  /* (Ayelet 07.12.26) no "ding" - the sound is the emoji's own melody (happy / sad) */
+  try { dzAudio(); } catch (e) { }
   if (wp.pos < rounds.length) flashCard(['🎧', 'שאלה הבאה!', `שאלה ${wp.pos + 1} מתוך ${rounds.length}`], 'pink');
   const main = document.getElementById('grpMain'); if (main) renderWhoPace(main);
   scrollTop();
