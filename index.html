@@ -170,6 +170,10 @@ footer .nagish-bottom{margin:6px 0 0;display:block}
 .see-zoom{position:fixed;inset:0;z-index:9000;background:#111;overflow:auto;-webkit-overflow-scrolling:touch}.see-zoom img{display:block;width:calc(100% * var(--z,1));max-width:none;height:auto}
 .see-zoom-bar{position:sticky;top:0;left:0;display:flex;gap:8px;justify-content:center;padding:8px;background:#111d;z-index:1}.see-zoom-bar button{font:inherit;font-size:17px;font-weight:bold;border:0;border-radius:12px;padding:8px 14px;background:#fff;color:#123;cursor:pointer}
 .step-flash.pink .sf-card{background:#ffd6e8}
+/* Ayelet 07.12.26 - stage 2: right/wrong after "הבא" = only the emoji: it jumps out of the "הבא" button, flies up and bursts
+   (no box over the picture; clicks go through it) */
+.fb-fly{position:fixed;z-index:9500;pointer-events:none;font-size:64px;line-height:1;left:0;top:0;will-change:transform,opacity;filter:drop-shadow(0 4px 6px #0003)}
+.fb-dot{position:fixed;z-index:9499;pointer-events:none;width:12px;height:12px;border-radius:50%;left:0;top:0;will-change:transform,opacity}
 /* Ayelet 18.11.26 - Hanukkah dreidel bonus (stage 2, before the last picture) */
 .dreidel-badge{margin:4px 0 8px;padding:7px 10px;border-radius:14px;background:linear-gradient(90deg,#fff3c4,#ffe08a);border:2px solid #e0a800;font-size:15px;text-align:center;color:#5a3a00}
 .dz{position:fixed;inset:0;z-index:9100;overflow:hidden;color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;
@@ -1359,7 +1363,7 @@ async function createOrderLogin(email) {
 // ---------- ניקוי אוטומטי: יום אחרי המשחק נמחק כל תוכן המשחק (תמונות, שמות, קבוצות, תשובות) ----------
 // ההזמנות עצמן נשארות (רישום תשלומים). הניקוי רץ לבד, ברקע, בכל פעם שהאתר נפתח במכשיר שמחובר כמנהלת — ועוד פעם בשעה כל עוד הוא פתוח.
 // (עד הניקוי התוכן ממילא נעול: אחרי יום המשחק כללי האבטחה לא מאפשרים לאף אחד חוץ מהמנהלת לקרוא אותו)
-const GAME_SUBCOLLECTIONS = ['players', 'groups', 'assignments', 'answers', 'assoc', 'recordings', 'whoAssign', 'whoAnswers', 'live', 'host', 'prize', 'screens', 'eyesAns'];
+const GAME_SUBCOLLECTIONS = ['players', 'groups', 'assignments', 'answers', 'assoc', 'recordings', 'whoAssign', 'whoAnswers', 'live', 'host', 'prize', 'screens', 'eyesAns', 'seeFb'];
 async function autoCleanupIfAdmin() {
   const u = auth.currentUser; if (!u || isGroupUser(u)) return;
   try { if ((await getDoc(doc(db, 'admins', u.uid))).exists()) await cleanupOldGames(); } catch (e) { console.warn(e); }
@@ -1396,7 +1400,8 @@ function logError(err, where) {
 // כל מקום בקוד שתופס שגיאה כותב console.warn(e) — משם היא נכנסת ליומן
 /* (11.11.26) the label written next to the error (console.warn('aiUsage', e)) goes into the log, so we know WHAT failed */
 console.warn = (...a) => { rawWarn(...a); const e = a.find(x => x instanceof Error || (x && typeof x === 'object' && x.code)); const label = a.find(x => typeof x === 'string'); if (e) logError(e, label ? 'warn: ' + label : 'warn: ' + String((new Error().stack || '').split('\n')[2] || '').trim().slice(0, 50)); };
-window.addEventListener('error', e => logError(e.error || e.message, 'error'));
+/* (Ayelet 07.12.26) 48 "Invalid or unexpected token" / "Unexpected EOF" a day with no place - now the file and line go into the log too */
+window.addEventListener('error', e => { let f = ''; try { f = e.filename ? String(e.filename).split('/').pop().split('?')[0].slice(0, 30) + ':' + (e.lineno || 0) + ':' + (e.colno || 0) : ''; } catch (x) { } logError(e.error || e.message, 'error' + (f ? ' ' + f : '')); });
 window.addEventListener('unhandledrejection', e => logError(e.reason, 'promise'));
 function deviceName(ua) { return /iPhone|iPad/.test(ua) ? '📱 אייפון' : /Android/.test(ua) ? '📱 אנדרואיד' : /Windows/.test(ua) ? '💻 Windows' : /Mac/.test(ua) ? '💻 מק' : '❓'; }
 window.loadErrorLog = async function () {
@@ -3330,7 +3335,7 @@ window.openJoin = function (code) {
   const c = /^\d{6}$/.test(code || '') ? code : '';
   /* (27.11.26) a new version of the site was uploaded while this page was open - take it before joining */
   if ((window.__siteVer || {}).isNew) { location.hash = '#join=' + c; location.reload(); return; }
-  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3 (2 או 4 גם בסדר), כי כולם סביב טלפון אחד (עד 5 רק עם ילדים קטנים). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;margin:8px 0"><input type="checkbox" id="joinManager" style="width:22px;height:22px;margin:2px 0 0;flex:none" onchange="if(this.checked&&!confirm('בטוחים שאתם מנהלי המשחק?\n\nלמנהל יש כפתור לסיים שלב ולעבור הלאה — אם משהו נתקע, או אם רוצים להמשיך.\nרק קבוצה אחת יכולה להיות המנהלת — תחליטו ביחד מי.'))this.checked=false"><span>👑 <strong>אני מנהל/ת המשחק</strong> — אם משהו נתקע, או אם רוצים להמשיך, המנהל יכול לסיים שלב ולעבור הלאה. <span class="smallnote">(רק קבוצה אחת יכולה להיות המנהלת — תחליטו ביחד מי)</span></span></label><div id="joinMic">${joinMicHtml()}</div><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form><p class="smallnote" style="text-align:center;margin-top:10px">📺 יש מקרן? <a href="#screen=${c}" onclick="event.preventDefault();window.openScreen('${c}')">פותחים במחשב שלהם ”מסך למקרן”</a> — <strong>לפני</strong> שהקבוצות נכנסות. הוא לא קבוצה, רק מראה לכולם את המשחק בגדול.</p>${CONN_CHECK_HTML}</div>`);
+  showPlay(`<div class="play-wrap"><h2>הצטרפות למשחק</h2>${nowBox('מה עושים עכשיו?', [c ? 'הקוד כבר ממולא (הגעתם מהקישור).' : 'מקלידים את הקוד בן 6 הספרות שמנהל המשחק נתן.', 'כותבים שם לקבוצה (למשל: הנמרים).', 'כותבים כמה משתתפים יש בקבוצה — הכי כיף 3 (2 או 4 גם בסדר), כי כולם סביב טלפון אחד (עד 5 רק עם ילדים קטנים). אתם יותר? מתחלקים לשתי קבוצות.', 'לוחצים ”הצטרפות”.'], c ? 1 : 0, 'טלפון אחד לכל קבוצה — כל הקבוצה משחקת ממנו. את הקוד מקבלים ממנהל המשחק.')}<form class="game-form" onsubmit="event.preventDefault();window.joinGame()"><label>קוד משחק<input id="joinCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="קוד בן 6 ספרות" value="${c}"></label><label>שם הקבוצה<input id="joinGroupName" maxlength="30" required placeholder="למשל: הנמרים"></label><label>כמה משתתפים בקבוצה?<input id="joinGroupSize" type="number" inputmode="numeric" min="1" max="${MAX_GROUP_SIZE}" required placeholder="למשל: 4"></label><p class="smallnote" style="margin:-4px 0 0">כל משתתף בקבוצה יצטלם — המשחק ימשיך רק אחרי שכולם הצטלמו.</p><label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;margin:8px 0"><input type="checkbox" id="joinManager" style="width:22px;height:22px;margin:2px 0 0;flex:none" onchange="if(this.checked&&!confirm('בטוחים שאתם מנהלי המשחק?\\n\\nלמנהל יש כפתור לסיים שלב ולעבור הלאה — אם משהו נתקע, או אם רוצים להמשיך.\\nרק קבוצה אחת יכולה להיות המנהלת — תחליטו ביחד מי.'))this.checked=false"><span>👑 <strong>אני מנהל/ת המשחק</strong> — אם משהו נתקע, או אם רוצים להמשיך, המנהל יכול לסיים שלב ולעבור הלאה. <span class="smallnote">(רק קבוצה אחת יכולה להיות המנהלת — תחליטו ביחד מי)</span></span></label><div id="joinMic">${joinMicHtml()}</div><button class="buy" type="submit" id="joinBtn">הצטרפות</button><p id="joinMsg" class="smallnote" role="status"></p><button class="game-btn" type="button" onclick="leavePlay()">← חזרה</button></form><p class="smallnote" style="text-align:center;margin-top:10px">📺 יש מקרן? <a href="#screen=${c}" onclick="event.preventDefault();window.openScreen('${c}')">פותחים במחשב שלהם ”מסך למקרן”</a> — <strong>לפני</strong> שהקבוצות נכנסות. הוא לא קבוצה, רק מראה לכולם את המשחק בגדול.</p>${CONN_CHECK_HTML}</div>`);
   /* Ayelet 06.12.26 - the Sheva Brachot game: its code is typed here too (like the family game). A code that is not a family game
      but is a Sheva game (shevaCodes) -> straight to the Sheva phone page */
   const jcIn = document.getElementById('joinCode');
@@ -3812,6 +3817,8 @@ function startGroup(gameId) {
   }, playError));
   playUnsubs.push(onSnapshot(doc(db, 'familyGames', gameId, 'assignments', uid), s => { c.assignment = s.exists() ? s.data() : null; r(); }, playError));
   playUnsubs.push(onSnapshot(doc(db, 'familyGames', gameId, 'whoAssign', uid), s => { c.whoAssign = s.exists() ? s.data() : null; r(); }, () => { }));
+  /* (07.12.26) stage 2: right/wrong after "הבא" (written by the server) - only the emoji, no new drawing of the screen */
+  playUnsubs.push(onSnapshot(doc(db, 'familyGames', gameId, 'seeFb', uid), s => { c.seeFb = s.exists() ? s.data() : null; seeFbShow(c); }, () => { }));
   hostListen(c);
 }
 // מצב כל הקבוצות — כמו שמנהל המשחק רואה: בצילום (מי מוכנה), בניחוש העיניים (מי אישרה), בהקלטות (כמה הוקלטו ומי סיימה)
@@ -5495,7 +5502,7 @@ function renderGroupSee(main) {
     videoGate(main, c, 's2', ['elkana-stage2.mp4'], 'e-instructions.jpg', 'אלקנה מסביר את שלב 2 🔊', stageHeadline(2) + LEARN_TITLE + nowBox('שלב 2 — מה ראיתם? 🔍', [
       '3 תמונות מלאות בפרטים — כל הקבוצות מקבלות את אותן תמונות.',
       'התמונה נשארת למעלה. 👆 לחיצה עליה מגדילה אותה — ככה רואים כל פרט קטן.',
-      'מתחת לתמונה: שאלה אחת עם 4 תשובות. בוחרים תשובה ולוחצים ”הבא” — ומגיעה השאלה הבאה.',
+      'מתחת לתמונה: שאלה אחת עם 4 תשובות. בוחרים תשובה ולוחצים ”הבא” — ומגיעה השאלה הבאה. מיד אחרי ”הבא” תראו אם צדקתם 👍 או לא 👎 (אחרי ”הבא” כבר אי אפשר לחזור ולשנות).',
       /* (30.11.26) projector mode: everybody on the same picture, it is on the projector too */
       st.proj ? `⏱️ ${secsText(SEE_PIC_SECS)} לכל תמונה — כל הקבוצות על אותה תמונה, והיא מוצגת גם במקרן 📺. סיימתם קודם? מחכים, וכולם עוברים יחד לתמונה הבאה. ⚡ המהירות קובעת: תשובה נכונה שווה 100 נקודות בהתחלה, ופחות ופחות ככל שהזמן עובר (עד 50). תשובה לא נכונה = 0.`
         : `⏱️ עד ${secsText(SEE_PIC_SECS)} לכל תמונה. סיימתם קודם? עוברים מיד לתמונה הבאה. ⚡ המהירות קובעת: תשובה נכונה שווה 100 נקודות בהתחלה, ופחות ופחות ככל שהזמן עובר (עד 50). תשובה לא נכונה = 0.`,
@@ -5582,13 +5589,60 @@ window.seeNext = async function () {
   const btn = document.getElementById('seeNextBtn'); if (btn) btn.disabled = true;
   try { if (c.seeSave) await c.seeSave; }
   catch (e) { const h = document.getElementById('seeHint'); if (h) h.textContent = 'השמירה נכשלה — בדקו את החיבור ובחרו שוב.'; if (btn) btn.disabled = false; return; }
+  c.seeFbWant = s.pos; /* (07.12.26) the server says right/wrong for this question - seeFbShow pops it */
   const from = SEE_LIST[s.pos]; s.pos++; c.seeSave = null; seeSaveLocal(c);
   if (s.pos < SEE_LIST.length) groupProgress(c, 'seeN', s.pos); /* (27.11.26) the progress board (the last one = seeDone) */
-  /* Ayelet 25.11.26 - a short "ding" when the next question comes */
-  try { if (dzAudio()) { dzTone(988, 0, .12, 'sine', .14); dzTone(1319, .09, .18, 'sine', .12); } } catch (e) { }
+  /* (Ayelet 07.12.26) no "ding" on "הבא" any more - the sound is the emoji's own melody (happy / sad), see seeFbFly */
+  try { dzAudio(); } catch (e) { } /* only wakes the sound up (phones allow sound only after a tap) */
   if (s.pos < SEE_LIST.length && SEE_LIST[s.pos].pi !== from.pi && !(SEE_LIST[s.pos].pi === SEE_BONUS_PIC && !s.spun) && !seeProjWait(c)) flashCard(['🖼️', 'תמונה הבאה!', `תמונה ${SEE_LIST[s.pos].pi + 1} מתוך ${SEE_PICS.length}`], 'pink');
   renderSeeStep();
 };
+/* Ayelet 07.12.26 ("after 'הבא' they should know if they were right: 😄 / 💯 / 👍, or 😢 / 👎 - and never go back"):
+   the correct answers are only on the server - after "הבא" it writes seeFb/{uid}.r[index] = true/false (server seeFeedback.js),
+   and locks that answer. Here: pop the emoji for the question they just left (only that one, only of this stage-2 start) */
+function seeFbShow(c) {
+  if (!c || c.seeFbWant == null || !c.seeFb || !c.state || c.state.stage !== 'assoc') return;
+  const fb = c.seeFb, st = c.state;
+  if (!(fb.k && fb.k.toMillis && st.assocStartedAt && st.assocStartedAt.toMillis && fb.k.toMillis() === st.assocStartedAt.toMillis())) return;
+  const v = (fb.r || {})[String(c.seeFbWant)];
+  if (v === undefined) return;
+  c.seeFbWant = null;
+  if (v !== true && v !== false) return; /* not answered (the time ended) - nothing to show */
+  let au = false; try { au = !!dzAudio(); } catch (e) { }
+  seeFbFly(v, document.getElementById('seeNextBtn'), au ? dzTone : null);
+}
+/* the emoji jumps out of the button (or the bottom middle of the screen, if there is no button now), flies up and bursts into dots.
+   tone = dzTone or null (no sound). Ayelet 07.12.26: "it jumps from 'הבא', goes up and explodes" */
+function seeFbFly(v, btn, tone) {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  document.querySelectorAll('.fb-fly,.fb-dot').forEach(e => e.remove());
+  const r = btn && btn.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
+  const x = r && r.width ? r.left + r.width / 2 : vw / 2, y = r && r.width && r.top > 0 && r.top < vh ? r.top + r.height / 2 : vh * .72;
+  const rise = Math.max(90, Math.min(260, y - 90));
+  const el = document.createElement('div'); el.className = 'fb-fly'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', v ? 'נכון' : 'לא נכון');
+  el.textContent = v ? pick(['😄', '💯', '👍', '⭐', '🌟']) : pick(['😢', '👎', '🙈', '😬', '❌']);
+  document.body.appendChild(el);
+  const at = (dy, s) => `translate(${x}px,${y - dy}px) translate(-50%,-50%) scale(${s})`;
+  if (!el.animate) { setTimeout(() => el.remove(), 1200); return; }
+  el.animate([{ transform: at(0, .2), opacity: 0 }, { transform: at(30, 1.15), opacity: 1, offset: .15 }, { transform: at(rise, 1), opacity: 1, offset: .7 },
+    { transform: at(rise, 1.9), opacity: 0 }], { duration: 1250, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'forwards' }).onfinish = () => el.remove();
+  /* (Ayelet 07.12.26: 'a melody - a happy one when right, a sad one when wrong') right = a quick happy tune going up; wrong = the sad 'wah-wah-wah-waaah' going down */
+  if (tone) {
+    if (v) [[784, 0, .09], [988, .08, .09], [1175, .16, .09], [1568, .24, .16], [1319, .4, .07], [1568, .47, .22]].forEach(([f, t, d]) => tone(f, t, d, 'sine', .13));
+    else [[392, 0, .26], [370, .28, .26], [349, .56, .26], [330, .84, .7]].forEach(([f, t, d]) => tone(f, t, d, 'triangle', .15));
+  }
+  /* the burst, at the top of the flight */
+  setTimeout(() => {
+    const cols = v ? ['#ffd54f', '#4caf50', '#ff6fae', '#42a5f5'] : ['#90a4ae', '#b0bec5', '#78909c'];
+    for (let i = 0; i < 12; i++) {
+      const d = document.createElement('div'); d.className = 'fb-dot'; d.style.background = cols[i % cols.length];
+      document.body.appendChild(d);
+      const ang = (i / 12) * Math.PI * 2 + Math.random() * .4, dist = 55 + Math.random() * 55, cx = x, cy = y - rise;
+      const p = (k, s) => `translate(${cx + Math.cos(ang) * dist * k}px,${cy + Math.sin(ang) * dist * k + (v ? 0 : 30 * k * k)}px) translate(-50%,-50%) scale(${s})`;
+      d.animate([{ transform: p(0, 1), opacity: 1 }, { transform: p(1, .4), opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.4,1)', fill: 'forwards' }).onfinish = () => d.remove();
+    }
+  }, 880);
+}
 function seeTick(st) {
   const c = groupCtx, stageLeft = seeEndMs(st) - Date.now();
   /* (25.11.26) the group's clock = the clock of its picture */
