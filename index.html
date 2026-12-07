@@ -6013,13 +6013,48 @@ function dataUrlToBlobUrl(d) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return URL.createObjectURL(new Blob([bytes], { type: mime }));
 }
+/* Ayelet 07.12.26 ("people had to put their ear to the phone to hear the recordings - they must be loud like Elkana"): every recording
+   is made loud before it plays - decoded once (OfflineAudioContext: no tap needed, nothing plays), made louder by how quiet it is
+   (up to x12), a compressor so loud words do not break, then the peak is set to 0.95 -> a WAV file in the phone's memory.
+   The same <audio> player plays it (the funny voice = playbackRate stays). Any problem (an old phone, a format it cannot decode,
+   more than 5 s) -> the original recording, exactly like before */
+const LOUD_RATE = 24000;
+function wavFromBuffer(buf) {
+  const d = buf.getChannelData(0), n = d.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, buf.sampleRate, true); v.setUint32(28, buf.sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 2, true);
+  let peak = 0; for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+  const k = peak > 0.0005 ? 0.95 / peak : 1;
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, d[i] * k)); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+async function loudBlobUrl(dataUrl) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) throw new Error('no OfflineAudioContext');
+  const comma = dataUrl.indexOf(','), bin = atob(dataUrl.slice(comma + 1)), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const src = await new Promise((res, rej) => { const p = new OAC(1, 1, LOUD_RATE).decodeAudioData(bytes.buffer, res, rej); if (p && p.catch) p.catch(rej); });
+  const d = src.getChannelData(0); let sum = 0, cnt = 0;
+  for (let i = 0; i < d.length; i += 4) { const a = Math.abs(d[i]); if (a > 0.01) { sum += d[i] * d[i]; cnt++; } } /* only where somebody talks */
+  const rms = cnt ? Math.sqrt(sum / cnt) : 0.1, gain = Math.max(1, Math.min(12, 0.22 / Math.max(rms, 0.005)));
+  const ctx = new OAC(1, src.length, src.sampleRate), s = ctx.createBufferSource(), g = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+  s.buffer = src; g.gain.value = gain;
+  comp.threshold.value = -18; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
+  s.connect(g); g.connect(comp); comp.connect(ctx.destination); s.start(0);
+  const out = await new Promise((res, rej) => { ctx.oncomplete = e => res(e.renderedBuffer); const p = ctx.startRendering(); if (p && p.then) p.then(res, rej); });
+  return URL.createObjectURL(wavFromBuffer(out));
+}
+function loudOrPlain(dataUrl) {
+  return Promise.race([loudBlobUrl(dataUrl), new Promise((_, rej) => setTimeout(() => rej(new Error('loud timeout')), 5000))])
+    .catch(e => { try { console.warn('loud', e && e.message); } catch (x) { } return dataUrlToBlobUrl(dataUrl); });
+}
 // טוענים הקלטה פעם אחת ושומרים בזיכרון של הטלפון
 function whoLoad(rid) {
   const c = groupCtx; if (!c) return Promise.resolve(null);
   if (c.whoUrl[rid]) return Promise.resolve(c.whoUrl[rid]);
-  if (!c.whoLoads[rid]) c.whoLoads[rid] = getDoc(doc(db, 'familyGames', c.gameId, 'recordings', rid)).then(s => {
+  if (!c.whoLoads[rid]) c.whoLoads[rid] = getDoc(doc(db, 'familyGames', c.gameId, 'recordings', rid)).then(async s => {
     if (!s.exists()) throw new Error('missing');
-    return (c.whoUrl[rid] = dataUrlToBlobUrl(s.data().audio));
+    return (c.whoUrl[rid] = await loudOrPlain(s.data().audio)); /* (07.12.26) loud like Elkana */
   }).catch(e => { delete c.whoLoads[rid]; throw e; });
   return c.whoLoads[rid];
 }
@@ -6231,7 +6266,8 @@ function blobToDataUrl(blob, mime) {
    him and only then asked for the microphone - no longer inside the tap, and an iPhone may refuse that (then "the microphone is
    blocked" appeared, and every "try again" during his talk failed the same way). Now the microphone is asked for RIGHT IN THE TAP
    (pre), and only the recording itself waits for him; not used within a minute -> the microphone is closed again */
-const WHO_MIC_OPTS = { audio: { echoCancellation: true, noiseSuppression: true } };
+/* (07.12.26) + autoGainControl: the phone itself also raises a quiet voice while recording */
+const WHO_MIC_OPTS = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
 window.whoRecStart = async function (q, pre) {
   const c = groupCtx, w = c && c.who; if (!w || w.rec || w.saving || w.starting || c.state.stage !== 'whoRecord') { if (pre) pre.then(s => s.getTracks().forEach(t => t.stop())).catch(() => { }); return; }
   const pid = whoAnswerer(c, q); if (!pid) return;
@@ -7028,7 +7064,7 @@ function screenRecLoad(c, rid) {
   c.recUrl = c.recUrl || {}; c.recLoads = c.recLoads || {};
   if (c.recUrl[rid] || c.recLoads[rid]) return;
   c.recLoads[rid] = getDoc(doc(db, 'familyGames', c.gameId, 'recordings', rid))
-    .then(s => { if (s.exists()) c.recUrl[rid] = dataUrlToBlobUrl(s.data().audio); else setTimeout(() => { delete c.recLoads[rid]; }, 3000); })
+    .then(async s => { if (s.exists()) c.recUrl[rid] = await loudOrPlain(s.data().audio); /* (07.12.26) loud like Elkana */ else setTimeout(() => { delete c.recLoads[rid]; }, 3000); })
     .catch(e => { console.warn('screen recording', e); setTimeout(() => { delete c.recLoads[rid]; }, 3000); });
 }
 function screenRecStop(c) { try { if (c.whoAudio) c.whoAudio.pause(); } catch (e) { } c.whoAudio = null; c.whoAudioOn = false; }
