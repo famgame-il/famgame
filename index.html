@@ -1826,7 +1826,7 @@ window.adminBackStage = async function (gid, btn) {
   const title = (btn && btn.dataset.stage) || 'השלב הזה', n = Number(btn && btn.dataset.target) || 1;
   const what = { 1: ['שלב 1 — של מי העיניים? 👀', 'כל הניחושים של העיניים'], 2: ['שלב 2 — מה ראיתם? 🔍', 'כל התשובות על התמונות'], 3: ['הניחושים של שלב 3 — מי אמר את זה? 🎤', 'כל הניחושים של מי אמר מה (ההקלטות עצמן נשארות)'] }[n];
   const after = n < 3 ? '<p>וגם מה שנעשה בשלבים שאחריו נמחק — ממשיכים משם כרגיל.</p>' : '';
-  if (!(await managerAsk(`<h3>⏮️ להתחיל מחדש את ${what[0]}?</h3><p>עכשיו: <strong>${esc(title)}</strong></p><p>כל הטלפונים והמקרן חוזרים <strong>לתחילת</strong> השלב, כאילו אף אחד עוד לא שיחק בו.</p><p style="background:#fff3f3;border-radius:10px;padding:8px">🗑️ <strong>נמחקים:</strong> ${what[1]} והנקודות שלהם. אי אפשר לבטל את זה.</p>${after}`, '⏮️ כן, להתחיל מחדש'))) return;
+  if (!(await managerAsk(`<h3>⏮️ להתחיל מחדש את ${what[0]}?</h3><p>עכשיו: <strong>${esc(title)}</strong></p><p>כל הטלפונים והמקרן חוזרים <strong>לתחילת</strong> השלב, כאילו אף אחד עוד לא שיחק בו.</p><p style="background:#fff3f3;border-radius:10px;padding:8px">🗑️ <strong>נמחקים:</strong> ${what[1]} והנקודות שלהם. אי אפשר לבטל את זה.</p>${after}`, '⏮️ כן, להתחיל מחדש', '✋ לא, נשארים איפה שהם'))) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מחזירים…'; }
   try {
     const b = writeBatch(db);
@@ -4262,13 +4262,13 @@ function pushBlocked(c, st) {
     return `<h3>✋ עוד אי אפשר לדלג על השלב</h3><p>אף קבוצה עוד לא התחילה לשחק בשלב הזה — כנראה הלחיצה בטעות.</p><p class="smallnote">אם באמת כולם תקועים: הכפתור יעבוד בעוד ${Math.ceil((180000 - age) / 60000)} דק׳.</p>`;
   return '';
 }
-function managerAsk(html, yesText) {
+function managerAsk(html, yesText, noText) { /* (08.12.26) noText - e.g. the admin's back: "no, stay here" */
   return new Promise(res => {
     if (document.getElementById('pushAsk')) return res(false);
     const ov = document.createElement('div'); ov.id = 'pushAsk';
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = `<div class="info" role="alertdialog" aria-modal="true" style="max-width:420px;text-align:center;background:#fff">${html}
-      <div class="order-actions" style="justify-content:center"><button class="buy" type="button" id="pushNo">✋ לא, ממשיכים לחכות</button>${yesText ? `<button class="game-btn" type="button" id="pushYes" style="background:#f3f3f3;color:#a00">${yesText}</button>` : ''}</div></div>`;
+      <div class="order-actions" style="justify-content:center"><button class="buy" type="button" id="pushNo">${noText || '✋ לא, ממשיכים לחכות'}</button>${yesText ? `<button class="game-btn" type="button" id="pushYes" style="background:#f3f3f3;color:#a00">${yesText}</button>` : ''}</div></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#pushNo').onclick = () => { ov.remove(); res(false); };
     const y = ov.querySelector('#pushYes'); if (y) y.onclick = () => { ov.remove(); res(true); };
