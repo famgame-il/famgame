@@ -1695,7 +1695,9 @@ const hhmm = ms => new Date(ms).toLocaleTimeString('he-IL', { timeZone: 'Asia/Je
 async function renderLiveGames() {
   const box = document.getElementById('liveGames'); if (!box) { clearInterval(liveTimer); liveTimer = null; return; }
   const today = israelToday();
-  const games = adminOrders.filter(o => o.status === 'paid' && (o.gameDate === today || (isTestOrder(o) && o.gameDate >= today)));
+  /* Ayelet 09.12.26 (Ruti in Brazil: after midnight in Israel her game - still open by her clock - was gone from the box): a game
+     abroad is "today" by its own clock (gameDayFor(shift)), like its join code */
+  const games = adminOrders.filter(o => o.status === 'paid' && (o.gameDate === today || (shiftOf(o) && o.gameDate === gameDayFor(shiftOf(o))) || (isTestOrder(o) && o.gameDate >= today)));
   if (!games.length) { box.innerHTML = '<p class="smallnote">אין היום משחקים.</p>'; return; }
   const liveNeed = [], liveRunning = { n: 0 };
   let errs = [];
