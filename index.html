@@ -1795,8 +1795,17 @@ window.adminPushStage = async function (gid, btn) {
    "⏮️ back to the stage before" (the server restores the state from before the last stage change - phones and projector follow it) */
 const REVEALED_STAGES = ['eyesDone', 'assocIntro', 'assocDone', 'whoIntro', 'whoDone', 'final'];
 const ADMIN_BACK_ON = true; /* (08.12.26) on again: the server restarts the stage from its start (engine-core backPlan) */
-/* the stage the back restarts (the same table as the server's BACK_TARGET) */
-const BACK_TARGET_UI = { eyes: 1, eyesDone: 1, assocIntro: 1, assoc: 1, assocCheck: 1, assocDone: 2, whoIntro: 2, whoRecord: 2, whoGuess: 3, whoDone: 3, final: 3 };
+/* Ayelet 08.12.26 ("a button for every stage - I press it and the whole game goes back to the START of that stage, so I know exactly
+   where I return them, without guessing"): the game's 5 parts (the same order as the server's BACK_PARTS); the screens between them
+   (results, explanations) belong to the part before / after */
+const BACK_PARTS_UI = [
+  { to: 'photos', label: '📸 צילומים', title: 'הצילומים', del: 'כל הניחושים והתשובות של כל המשחק, וכל ההקלטות. <strong>התמונות שכבר צולמו נשארות</strong> — אפשר להוסיף ולצלם מחדש, ואחר כך כל קבוצה לוחצת שוב ”העלינו ואנחנו מוכנים”' },
+  { to: 'eyes', label: '👀 ניחוש עיניים', title: 'ניחוש העיניים (שלב 1)', del: 'כל הניחושים של העיניים, וכל מה שנעשה אחריהם (שלב 2, ההקלטות, הניחושים של שלב 3). התמונות נשארות' },
+  { to: 'assoc', label: '🖼️ שאלות על התמונות', title: 'השאלות על התמונות (שלב 2)', del: 'כל התשובות על התמונות, וכל מה שנעשה אחריהן (ההקלטות והניחושים של שלב 3). שלב 1 נשאר' },
+  { to: 'whoRecord', label: '🎙️ הקלטות', title: 'ההקלטות (שלב 3)', del: '<strong>כל ההקלטות</strong> — מקליטים הכול מחדש — וגם הניחושים של מי אמר מה. שלבים 1–2 נשארים' },
+  { to: 'whoGuess', label: '🎤 ניחוש מי אמר מה', title: 'הניחושים של מי אמר מה (שלב 3)', del: 'הניחושים של מי אמר מה והנקודות שלהם. <strong>ההקלטות נשארות</strong>' },
+];
+const PART_OF_UI = { photos: 0, eyes: 1, eyesDone: 1, assocIntro: 2, assoc: 2, assocCheck: 2, assocDone: 2, whoIntro: 3, whoRecord: 3, whoGuess: 4, whoDone: 4, final: 4 };
 function adminStageButtons(gid, st, started) {
   let h = '';
   const cd = pushCdValid(st);
@@ -1804,9 +1813,10 @@ function adminStageButtons(gid, st, started) {
   if (PAUSE_STAGES_UI.includes(st.stage)) h += st.paused
     ? `<button class="game-btn" type="button" onclick="window.adminStageCmd('${esc(gid)}', 'resume', this)">▶ ממשיכים (עצור עכשיו)</button>`
     : `<button class="game-btn" type="button" onclick="window.adminStageCmd('${esc(gid)}', 'pause', this)">⏸️ לעצור על התוצאות</button>`;
-  /* (08.12.26 test game: the stage came back with its clock at its END and every group still "done" -> it closed again 30 s later).
-     Hidden until it restarts the stage from its beginning on the phones too (ADMIN_BACK_ON) */
-  if (ADMIN_BACK_ON && started && BACK_TARGET_UI[st.stage]) h += `<button class="game-btn" type="button" style="background:#f3f3f3;color:#333" onclick="window.adminBackStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[st.stage] || st.stage)}" data-target="${BACK_TARGET_UI[st.stage]}">⏮️ חזרה לשלב הקודם</button>`;
+  /* (08.12.26) "back to the start of a stage" - a button for every part the game already reached (the current one too: it starts again) */
+  const cur = PART_OF_UI[st.stage] ?? -1;
+  if (ADMIN_BACK_ON && started && cur >= 1) h += `<div class="smallnote" style="width:100%;margin-top:6px">⏮️ להחזיר את כל המשחק לתחילת:</div>` + BACK_PARTS_UI.slice(0, cur + 1).map(p =>
+    `<button class="game-btn" type="button" style="background:#f3f3f3;color:#333" onclick="window.adminBackStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[st.stage] || st.stage)}" data-to="${p.to}">${p.label}</button>`).join('');
   return h;
 }
 window.adminStageCmd = async function (gid, cmd, btn) {
@@ -1823,14 +1833,13 @@ window.adminStageCmd = async function (gid, cmd, btn) {
 };
 window.adminBackStage = async function (gid, btn) {
   /* Ayelet 08.12.26 ("enter the stage again as if nobody did it - really delete who guessed") */
-  const title = (btn && btn.dataset.stage) || 'השלב הזה', n = Number(btn && btn.dataset.target) || 1;
-  const what = { 1: ['שלב 1 — של מי העיניים? 👀', 'כל הניחושים של העיניים'], 2: ['שלב 2 — מה ראיתם? 🔍', 'כל התשובות על התמונות'], 3: ['הניחושים של שלב 3 — מי אמר את זה? 🎤', 'כל הניחושים של מי אמר מה (ההקלטות עצמן נשארות)'] }[n];
-  const after = n < 3 ? '<p>וגם מה שנעשה בשלבים שאחריו נמחק — ממשיכים משם כרגיל.</p>' : '';
-  if (!(await managerAsk(`<h3>⏮️ להתחיל מחדש את ${what[0]}?</h3><p>עכשיו: <strong>${esc(title)}</strong></p><p>כל הטלפונים והמקרן חוזרים <strong>לתחילת</strong> השלב, כאילו אף אחד עוד לא שיחק בו.</p><p style="background:#fff3f3;border-radius:10px;padding:8px">🗑️ <strong>נמחקים:</strong> ${what[1]} והנקודות שלהם. אי אפשר לבטל את זה.</p>${after}`, '⏮️ כן, להתחיל מחדש', '✋ לא, נשארים איפה שהם'))) return;
+  /* (later) the admin picks the stage by name (data-to) */
+  const title = (btn && btn.dataset.stage) || 'השלב הזה', part = BACK_PARTS_UI.find(p => p.to === (btn && btn.dataset.to)) || BACK_PARTS_UI[1], label = btn ? btn.textContent : '';
+  if (!(await managerAsk(`<h3>⏮️ להחזיר את כל המשחק לתחילת ${part.title}?</h3><p>עכשיו: <strong>${esc(title)}</strong></p><p>כל הטלפונים והמקרן חוזרים <strong>לתחילת</strong> השלב הזה, כאילו אף אחד עוד לא שיחק בו.</p><p style="background:#fff3f3;border-radius:10px;padding:8px">🗑️ <strong>נמחקים:</strong> ${part.del}. אי אפשר לבטל את זה.</p>`, '⏮️ כן, להחזיר', '✋ לא, נשארים איפה שהם'))) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מחזירים…'; }
   try {
     const b = writeBatch(db);
-    b.update(liveDoc(gid, 'state'), { adminBackAt: serverTimestamp() });
+    b.update(liveDoc(gid, 'state'), { adminBackAt: serverTimestamp(), adminBackTo: part.to });
     b.set(liveDoc(gid, 'adminPush'), { at: serverTimestamp() });
     await b.commit();
     const pressed = Date.now();
@@ -1841,7 +1850,7 @@ window.adminBackStage = async function (gid, btn) {
       renderLiveGames().catch(e => console.warn(e));
     }, 6000);
     if (btn) btn.textContent = '✅ נשלח — השרת מחזיר (כמה שניות)';
-  } catch (e) { console.warn(e); alert('לא הצלחנו להחזיר (' + ((e && e.code) || 'שגיאה') + '). אם כתוב permission — רענני את הדף והתחברי שוב לניהול.'); if (btn) { btn.disabled = false; btn.textContent = '⏮️ חזרה לשלב הקודם'; } }
+  } catch (e) { console.warn(e); alert('לא הצלחנו להחזיר (' + ((e && e.code) || 'שגיאה') + '). אם כתוב permission — רענני את הדף והתחברי שוב לניהול.'); if (btn) { btn.disabled = false; btn.textContent = label; } }
 };
 /* (06.12.26) the admin picks the game manager (e.g. the manager's phone fell) */
 window.adminSetManager = async function (gid, sel) {
