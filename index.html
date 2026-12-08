@@ -642,7 +642,8 @@ function enterSite(){document.getElementById('startScreen').hidden=true;document
 function showStartScreen(){closeModal();closeGameAccess();document.getElementById('siteContent').hidden=true;document.getElementById('startScreen').hidden=false;window.scrollTo({top:0,behavior:'instant'});if(window.showResume)window.showResume();}
 /* Ayelet 11.11.26: the phone's back button in the middle of a game - leave to the start screen, the game stays saved,
    and "🎮 חזרה למשחק" brings the group back to exactly where the game is now */
-window.addEventListener('popstate',()=>{if(window.inGroupGame&&window.inGroupGame()){window.leavePlay();showStartScreen();return;}if(!(history.state&&history.state.screen==='site'))showStartScreen();});
+/* (08.12.26, Ayelet: "no way to leave without 'are you sure?'") - in a game that is still on, the back button asks first (window.groupBackAsk) */
+window.addEventListener('popstate',()=>{if(window.inGroupGame&&window.inGroupGame()){if(window.groupBackAsk&&window.groupBackAsk())return;window.leavePlay();showStartScreen();return;}if(!(history.state&&history.state.screen==='site'))showStartScreen();});
 function enterSiteAndExplain(){enterSite();window.scrollTo({top:0,behavior:"instant"})}
 /* Ayelet 11.11.26: "the purchase should open a real new page, like the accessibility statement - there is too much scrolling".
    A page of its own inside the site: only the purchase form (+ the footer with terms/privacy), "← חזרה לאתר" and the phone's back button return */
@@ -1743,7 +1744,10 @@ async function renderLiveGames() {
         <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}${started && !over ? `<button class="game-btn" type="button" onclick="window.adminPushStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[stage] || stage)}">⏭️ להעביר לשלב הבא</button>` : ''}${adminStageButtons(gid, st, started)}</div></div>`
         /* (06.12.26, Ayelet: "a game that ended - I don't want to see it in today's games; it can go to the history") */
         /* (06.12.26, later: "a game that needs care - on top; and the 'how was it' WhatsApp stays - an hour after the game") */
-        .replace(/^/, over && Date.now() - (tsMs(st.enteredAt) || 0) > 3600e3 ? '<!--over-->' : need ? '<!--need-->' : '');
+        .replace(/^/, (over && Date.now() - (tsMs(st.enteredAt) || 0) > 3600e3 ? '<!--over-->' : need ? '<!--need-->' : '')
+          /* Ayelet 08.12.26 ("the first game that starts - at the top; a game with problems even higher"): sort key = rank + start time
+             (rank 0 needs care, 1 running, 2 not started yet, 3 ended in the last hour; inside a rank - the first to start is first) */
+          + `<!--k:${need ? 0 : over ? 3 : started ? 1 : 2}:${String(isFinite(firstIn) ? firstIn : 9e15).padStart(16, '0')}-->`);
     } catch (e) { console.warn('live game', e); return `<div class="live-game"><b>${esc(o.buyerName)}</b> — לא הצלחנו לטעון</div>`; }
   }));
   /* (06.12.26) one line on top: all good (green) / which game needs attention (orange) - readable at a glance from a phone */
@@ -1752,7 +1756,8 @@ async function renderLiveGames() {
     ? `<div class="warn" style="font-size:18px;padding:8px 12px;margin-bottom:8px">⚠️ ${needs.length === 1 ? 'משחק אחד צריך תשומת לב' : needs.length + ' משחקים צריכים תשומת לב'}: ${needs.map(esc).join(', ')}</div>`
     : `<div style="font-size:18px;padding:8px 12px;margin-bottom:8px;background:#e8f7ee;border:2px solid #2e9d57;border-radius:12px">✅ הכול תקין${liveRunning.n ? ` — ${liveRunning.n === 1 ? 'משחק אחד רץ' : liveRunning.n + ' משחקים רצים'}` : ''}. אין שום דבר שצריך לטפל בו 🙂</div>`;
   /* the games that need care first, then the rest; a game that ended an hour ago (or more) - to the history */
-  const live = rows.filter(r => !r.startsWith('<!--over-->')).sort((a, b) => b.startsWith('<!--need-->') - a.startsWith('<!--need-->')), done = rows.filter(r => r.startsWith('<!--over-->'));
+  const key = r => (r.match(/<!--k:([^>]*)-->/) || [])[1] || '9';
+  const live = rows.filter(r => !r.startsWith('<!--over-->')).sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0), done = rows.filter(r => r.startsWith('<!--over-->'));
   const hist = done.length ? `<details class="smallnote" style="margin:8px 0" ${liveHistOpen ? 'open' : ''} ontoggle="window.liveHistToggle(this)"><summary>🏁 היסטוריה — ${done.length === 1 ? 'משחק אחד שהסתיים היום' : done.length + ' משחקים שהסתיימו היום'} (עברה שעה מההכרזה)</summary>${done.join('')}</details>` : '';
   box.innerHTML = top + (live.length ? live.join('') : '<p class="smallnote">אין עכשיו משחקים פעילים.</p>') + hist + `<p class="smallnote">מתעדכן לבד כל 20 שניות · עודכן ${new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' })}.</p>`;
 }
@@ -1789,6 +1794,9 @@ window.adminPushStage = async function (gid, btn) {
 /* Ayelet 08.12.26 - more buttons in the live box: "✋ cancel" in the 15 s after a "⏭️", "⏸️ / ▶" on a results screen, and
    "⏮️ back to the stage before" (the server restores the state from before the last stage change - phones and projector follow it) */
 const REVEALED_STAGES = ['eyesDone', 'assocIntro', 'assocDone', 'whoIntro', 'whoDone', 'final'];
+const ADMIN_BACK_ON = true; /* (08.12.26) on again: the server restarts the stage from its start (engine-core backPlan) */
+/* the stage the back restarts (the same table as the server's BACK_TARGET) */
+const BACK_TARGET_UI = { eyes: 1, eyesDone: 1, assocIntro: 1, assoc: 1, assocCheck: 1, assocDone: 2, whoIntro: 2, whoRecord: 2, whoGuess: 3, whoDone: 3, final: 3 };
 function adminStageButtons(gid, st, started) {
   let h = '';
   const cd = pushCdValid(st);
@@ -1796,7 +1804,9 @@ function adminStageButtons(gid, st, started) {
   if (PAUSE_STAGES_UI.includes(st.stage)) h += st.paused
     ? `<button class="game-btn" type="button" onclick="window.adminStageCmd('${esc(gid)}', 'resume', this)">▶ ממשיכים (עצור עכשיו)</button>`
     : `<button class="game-btn" type="button" onclick="window.adminStageCmd('${esc(gid)}', 'pause', this)">⏸️ לעצור על התוצאות</button>`;
-  if (started && st.stage && st.stage !== 'photos') h += `<button class="game-btn" type="button" style="background:#f3f3f3;color:#333" onclick="window.adminBackStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[st.stage] || st.stage)}" data-revealed="${REVEALED_STAGES.includes(st.stage) ? 1 : ''}">⏮️ חזרה לשלב הקודם</button>`;
+  /* (08.12.26 test game: the stage came back with its clock at its END and every group still "done" -> it closed again 30 s later).
+     Hidden until it restarts the stage from its beginning on the phones too (ADMIN_BACK_ON) */
+  if (ADMIN_BACK_ON && started && BACK_TARGET_UI[st.stage]) h += `<button class="game-btn" type="button" style="background:#f3f3f3;color:#333" onclick="window.adminBackStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[st.stage] || st.stage)}" data-target="${BACK_TARGET_UI[st.stage]}">⏮️ חזרה לשלב הקודם</button>`;
   return h;
 }
 window.adminStageCmd = async function (gid, cmd, btn) {
@@ -1812,9 +1822,11 @@ window.adminStageCmd = async function (gid, cmd, btn) {
   } catch (e) { console.warn(e); if (btn) btn.disabled = false; alert('לא הצלחנו לשלוח (' + ((e && e.code) || 'שגיאה') + '). אם כתוב permission — רענני את הדף והתחברי שוב לניהול.'); }
 };
 window.adminBackStage = async function (gid, btn) {
-  const title = (btn && btn.dataset.stage) || 'השלב הזה', revealed = btn && btn.dataset.revealed;
-  const warn = revealed ? '<p style="background:#fff3f3;border-radius:10px;padding:8px">⚠️ התוצאות של השלב הקודם כבר הוצגו לכולם — אחרי החזרה חלק מהתשובות כבר ידועות.</p>' : '';
-  if (!(await managerAsk(`<h3>⏮️ להחזיר את המשחק לשלב הקודם?</h3><p>עכשיו: <strong>${esc(title)}</strong></p><p>כל הטלפונים והמקרן יחזרו לשלב שהיה לפני זה. מה שכבר נענה נשמר, והשעון ממשיך מאיפה שעצר.</p>${warn}`, '⏮️ כן, להחזיר'))) return;
+  /* Ayelet 08.12.26 ("enter the stage again as if nobody did it - really delete who guessed") */
+  const title = (btn && btn.dataset.stage) || 'השלב הזה', n = Number(btn && btn.dataset.target) || 1;
+  const what = { 1: ['שלב 1 — של מי העיניים? 👀', 'כל הניחושים של העיניים'], 2: ['שלב 2 — מה ראיתם? 🔍', 'כל התשובות על התמונות'], 3: ['הניחושים של שלב 3 — מי אמר את זה? 🎤', 'כל הניחושים של מי אמר מה (ההקלטות עצמן נשארות)'] }[n];
+  const after = n < 3 ? '<p>וגם מה שנעשה בשלבים שאחריו נמחק — ממשיכים משם כרגיל.</p>' : '';
+  if (!(await managerAsk(`<h3>⏮️ להתחיל מחדש את ${what[0]}?</h3><p>עכשיו: <strong>${esc(title)}</strong></p><p>כל הטלפונים והמקרן חוזרים <strong>לתחילת</strong> השלב, כאילו אף אחד עוד לא שיחק בו.</p><p style="background:#fff3f3;border-radius:10px;padding:8px">🗑️ <strong>נמחקים:</strong> ${what[1]} והנקודות שלהם. אי אפשר לבטל את זה.</p>${after}`, '⏮️ כן, להתחיל מחדש'))) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מחזירים…'; }
   try {
     const b = writeBatch(db);
@@ -1824,7 +1836,7 @@ window.adminBackStage = async function (gid, btn) {
     const pressed = Date.now();
     setTimeout(async () => {
       try { const s = (await getDoc(liveDoc(gid, 'state'))).data() || {};
-        if (tsMs(s.backFailedAt) && Number(s.backFailedAt) >= pressed - 60000) alert('אין לאן לחזור — במשחק הזה עוד לא נשמר שלב קודם.');
+        if (tsMs(s.backFailedAt) && Number(s.backFailedAt) >= pressed - 60000) alert('לא הצלחנו להחזיר — במשחק הזה לא נשמרה תחילת השלב (משחק שהתחיל לפני העדכון). אפשר לבקש ממני לעשות את זה ידנית.');
       } catch (e) { console.warn(e); }
       renderLiveGames().catch(e => console.warn(e));
     }, 6000);
@@ -4326,6 +4338,11 @@ function floatBarHtml(c, st, isScr) {
     return `<div style="${big};font-weight:bold">⏭️ ${who}</div><div style="${big}">${left > 0 ? `בעוד <strong data-fb-left="${cd.go}">${left}</strong> שניות…` : 'עוברים…'}</div>`
       + (mgr && left > 0 ? `<button class="buy" type="button" style="margin-top:8px" onclick="window.managerCancel(this)">✋ ביטול — ממשיכים בשלב</button>` : '');
   }
+  /* (08.12.26, Ayelet: "a group got stuck - why can't I move on?") a press that could not start the game (fewer than 2 groups with
+     photos) - the manager sees why, for 20 s (state.pushBlocked, written by the server) */
+  const pb = st.pushBlocked;
+  if (mgr && pb && tsMs(pb.at) && srvNow() - tsMs(pb.at) < 20000 + 4000 && !(tsMs(st.enteredAt) > tsMs(pb.at)))
+    return `<div style="${big};font-weight:bold">⏳ עוד אי אפשר להתחיל</div><div class="smallnote" style="margin:2px 0 0">צריך לפחות ${Number(pb.need) || 2} קבוצות שצילמו לפחות משתתף אחד (כרגע ${Number(pb.have) || 0}). כשעוד קבוצה תצטלם — לוחצים שוב.</div>`;
   if (!PAUSE_STAGES_UI.includes(st.stage)) return '';
   if (st.paused) {
     const until = Number(st.paused.until) || 0, mins = Math.max(1, Math.ceil((until - srvNow()) / 60000));
@@ -4379,18 +4396,46 @@ window.groupBack = function (btn) {
    a big box over the screen (not the phone's small dialog), the safe answer first; only "כן, לצאת" writes leftAt */
 window.groupLeave = function () {
   const c = groupCtx; if (!c || document.getElementById('leaveAsk')) return;
+  const nm = (c.group && c.group.name) || ''; /* (08.12.26) the name to come back with */
   const ov = document.createElement('div'); ov.id = 'leaveAsk';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
   ov.innerHTML = `<div class="info" role="alertdialog" aria-modal="true" style="max-width:420px;text-align:center;background:#fff"><h3>⚠️ בטוחים שאתם רוצים לצאת מהמשחק?</h3>
     <p>אחרי היציאה <strong>הקבוצה שלכם לא תמשיך לשחק</strong>, ושאר הקבוצות ימשיכו בלעדיכם.</p>
-    <p class="smallnote">יצאתם בטעות? אפשר לחזור רק מהטלפון הזה, בכפתור ”רוצים לחזור למשחק” — ואז ממשיכים מהשלב שבו כולם נמצאים.</p>
+    <p>🔁 <strong>מתחרטים? אפשר לחזור עד סוף המשחק, עם אותו שם בדיוק</strong>${nm ? `: <strong>”${esc(nm)}”</strong>` : ''}.<br><span class="smallnote">מהטלפון הזה — בכפתור ”רוצים לחזור למשחק”. מטלפון אחר — נכנסים עם קוד המשחק וכותבים את אותו שם קבוצה. חוזרים לשלב שבו כולם נמצאים, עם הנקודות שכבר צברתם.</span></p>
     <div class="order-actions" style="justify-content:center"><button class="buy" type="button" id="leaveNo">✋ לא, ממשיכים לשחק</button><button class="game-btn" type="button" id="leaveYes" style="background:#f3f3f3;color:#a00">🚪 כן, לצאת מהמשחק</button></div></div>`;
   document.body.appendChild(ov);
   ov.querySelector('#leaveNo').onclick = () => ov.remove();
-  ov.querySelector('#leaveYes').onclick = () => {
+  ov.querySelector('#leaveNo').focus();
+  /* (08.12.26, Ayelet: "a few groups left by mistake - no way to leave without 'are you sure?'") - "yes" is locked for 3 s (a double
+     tap / a tap meant for something else can never take the group out), and a tap outside the box = "no" */
+  const yes = ov.querySelector('#leaveYes'); let sec = 3;
+  yes.disabled = true; yes.textContent = `🚪 כן, לצאת מהמשחק (${sec})`;
+  const t = setInterval(() => { if (!yes.isConnected) return clearInterval(t); sec--; if (sec > 0) yes.textContent = `🚪 כן, לצאת מהמשחק (${sec})`; else { clearInterval(t); yes.disabled = false; yes.textContent = '🚪 כן, לצאת מהמשחק'; } }, 1000);
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  yes.onclick = () => {
+    if (yes.disabled) return;
     ov.remove();
     updateGroupDoc(c, { leftAt: serverTimestamp() }).catch(e => { console.warn(e); alert('לא הצלחנו לעדכן. נסו שוב.'); });
   };
+};
+/* (08.12.26) the phone's back button / swipe back in the middle of a game: the screen stays (the history step is put back) and a big box
+   asks first. "לא, נשארים" is the first answer; leaving the screen does NOT take the group out of the game (it can come back) */
+window.groupBackAsk = function () {
+  const c = groupCtx; if (!c || !c.state || c.state.stage === 'final') return false;
+  try { history.pushState(history.state, ''); } catch (e) { }
+  if (document.getElementById('leaveAsk')) return true;
+  const ov = document.createElement('div'); ov.id = 'leaveAsk';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = `<div class="info" role="alertdialog" aria-modal="true" style="max-width:420px;text-align:center;background:#fff"><h3>⚠️ לצאת ממסך המשחק?</h3>
+    <p>המשחק ממשיך בלי לחכות לכם — <strong>עדיף להישאר כאן</strong>.</p>
+    <p class="smallnote">אם בכל זאת יוצאים: הקבוצה נשארת במשחק, וכדי לחזור פותחים שוב את האתר בטלפון הזה ולוחצים ”🎮 חזרה למשחק”.</p>
+    <div class="order-actions" style="justify-content:center"><button class="buy" type="button" id="leaveNo">✋ לא, נשארים במשחק</button><button class="game-btn" type="button" id="leaveYes" style="background:#f3f3f3;color:#a00">← כן, לצאת מהמסך</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#leaveNo').onclick = () => ov.remove();
+  ov.querySelector('#leaveNo').focus();
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  ov.querySelector('#leaveYes').onclick = () => { ov.remove(); leavePlay(); showStartScreen(); };
+  return true;
 };
 /* when a clock on this phone ends, it "wakes" the server (the server checks the time by its own clock) */
 let lastTick = 0;
@@ -4607,9 +4652,14 @@ function renderGroup() {
   document.getElementById('grpTitle').textContent = 'קבוצת ' + c.group.name;
   const main = document.getElementById('grpMain'), add = document.getElementById('grpAdd'), crop = document.getElementById('cropBox');
   /* Ayelet 05.12.26 - a group that left the game (state.gone) sees a goodbye, not a game that does not wait for it */
+  if (!(c.state.gone || {})[c.uid]) c.goneShownAt = 0; /* back in the game - the next leaving locks "back" again */
   if ((c.state.gone || {})[c.uid]) {
     if (statusBox) statusBox.innerHTML = ''; if (add) add.style.display = 'none'; if (crop) crop.style.display = 'none';
-    setMain(main, '<div class="info" style="text-align:center"><h3>🚪 יצאתם מהמשחק</h3><p>שאר הקבוצות ממשיכות לשחק.</p><p><strong>יצאתם בטעות?</strong> אפשר לחזור — ממשיכים מהשלב שבו כולם נמצאים עכשיו.</p><button class="buy" type="button" onclick="window.groupBack(this)">↩️ רוצים לחזור למשחק</button></div>'); return;
+    /* (08.12.26, Ayelet: "I pressed 'yes, leave' - it did not leave, again - not, the third time it left"): this screen came up at once
+       and its "back" button sits where "yes, leave" was, so the 2nd tap brought the group back. Now "back" is locked for 3 s */
+    if (!c.goneShownAt) { c.goneShownAt = Date.now(); setTimeout(() => { const b = document.getElementById('goneBackBtn'); if (b) { b.disabled = false; b.textContent = '↩️ רוצים לחזור למשחק'; } }, 3000); }
+    const lockBack = Date.now() - c.goneShownAt < 3000;
+    setMain(main, '<div class="info" style="text-align:center"><h3>🚪 יצאתם מהמשחק</h3><p>שאר הקבוצות ממשיכות לשחק.</p><p><strong>יצאתם בטעות?</strong> אפשר לחזור עד סוף המשחק — ממשיכים מהשלב שבו כולם נמצאים עכשיו, עם הנקודות שכבר צברתם.</p><button class="buy" type="button" id="goneBackBtn" onclick="window.groupBack(this)"' + (lockBack ? ' disabled>⏳ רגע…' : '>↩️ רוצים לחזור למשחק') + '</button><p class="smallnote">אפשר לחזור גם מטלפון אחר: נכנסים עם קוד המשחק וכותבים בדיוק את אותו שם קבוצה' + (c.group && c.group.name ? ': <strong>”' + esc(c.group.name) + '”</strong>' : '') + '.</p></div>'); return;
   }
   if (c.state.stage === 'photos') {
     const editable = !c.group.ready, need = requiredFor(c.state, { ...c.group, id: c.uid }, c.players.length), cap = maxFor(c.state, need), missing = need - c.players.length;
@@ -5372,11 +5422,12 @@ function seeSwap(pi) {
       if (el.getAttribute('src') !== seeReady[pi]) el.src = seeReady[pi];
       else if (broken) { el.removeAttribute('src'); el.src = seeReady[pi]; }
     });
-    const rb = document.getElementById('seeReload'); if (rb && document.querySelector(`#seePic img[data-see-pi="${pi}"]`)) rb.hidden = true;
+    const rb = document.getElementById('seeReload'); if (rb && document.querySelector(`#seePic img[data-see-pi="${pi}"]`)) { rb.hidden = true; rb.style.display = 'none'; }
   } catch (e) { console.warn(e); }
 }
+/* (08.12.26, Ayelet: "the 'picture did not load' button should be ON the white square") - it covers the picture's place, big */
 function seeShowReload(pi) {
-  try { const rb = document.getElementById('seeReload'); if (rb && document.querySelector(`#seePic img[data-see-pi="${pi}"]`)) rb.hidden = false; } catch (e) { }
+  try { const rb = document.getElementById('seeReload'); if (rb && document.querySelector(`#seePic img[data-see-pi="${pi}"]`)) { rb.hidden = false; rb.style.display = 'flex'; } } catch (e) { }
 }
 function seeLight(im, L) {
   const k = im.naturalWidth / L.base, cv = document.createElement('canvas');
@@ -5431,16 +5482,41 @@ function seeLoadPic(pi) {
 function seePreload() { SEE_PICS.forEach((p, pi) => seeLoadPic(pi)); }
 /* the picture on the screen did not show: no automatic tries of its own (the background load above already does its one retry) -
    only when that one also failed, the button appears */
+/* (08.12.26, Ayelet: "yesterday 'הקטנטנים' - picture 2 was a white square"): when the background load had already SUCCEEDED and only the
+   <img> on the screen failed, nothing happened (seeLoadPic does nothing for a ready picture) -> a white square with no button. Now the
+   <img> gets the ready picture once more, and a second failure shows the button */
 window.seeImgErr = function (el) {
-  try { const pi = Number(el.dataset.seePi); if (seeFailed[pi]) seeShowReload(pi); else seeLoadPic(pi); } catch (e) { }
+  try {
+    const pi = Number(el.dataset.seePi);
+    if (seeFailed[pi]) return seeShowReload(pi);
+    if (seeReady[pi]) {
+      el.dataset.errs = String((Number(el.dataset.errs) || 0) + 1);
+      if (Number(el.dataset.errs) >= 2) return seeShowReload(pi);
+      setTimeout(() => { try { el.removeAttribute('src'); el.src = seeReady[pi]; } catch (e) { } }, 800);
+      return;
+    }
+    seeLoadPic(pi);
+  } catch (e) { }
 };
+/* (08.12.26) a picture that is simply slow (no error, still white after 8 s) - the button appears ON it; it hides by itself when the
+   picture arrives (seeSwap / onload) */
+function seeWatch(pi) {
+  setTimeout(() => {
+    try {
+      const el = document.querySelector(`#seePic img[data-see-pi="${pi}"]`);
+      if (el && !(el.complete && el.naturalWidth)) { seeShowReload(pi); el.addEventListener('load', () => { const rb = document.getElementById('seeReload'); if (rb) { rb.hidden = true; rb.style.display = 'none'; } }, { once: true }); }
+    } catch (e) { }
+  }, 8000);
+}
 /* the button: loads only this picture again (one more try, the same address) - nothing else moves */
 window.seeImgRetry = function () {
   try {
     const el = document.querySelector('#seePic img[data-see-pi]'); if (!el) return;
     const pi = Number(el.dataset.seePi);
-    const rb = document.getElementById('seeReload'); if (rb) rb.hidden = true;
-    seeFailed[pi] = false; seeBusy[pi] = false; seeLoadPic(pi);
+    const rb = document.getElementById('seeReload'); if (rb) { rb.hidden = true; rb.style.display = 'none'; }
+    /* (08.12.26) a picture that was "ready" but never showed is loaded again from the start too */
+    el.dataset.errs = '0'; delete seeReady[pi];
+    seeFailed[pi] = false; seeBusy[pi] = false; seeLoadPic(pi); seeWatch(pi);
   } catch (e) { console.warn(e); }
 };
 function seeEndMs(st) { return st && st.assocStartedAt ? st.assocStartedAt.toMillis() + (st.assocSeconds || SEE_SECS) * 1000 : 0; }
@@ -5633,6 +5709,7 @@ const seeLocalKey = c => 'famSee_' + c.gameId + '_' + c.uid;
 function seeSaveLocal(c) { try { localStorage.setItem(seeLocalKey(c), JSON.stringify(c.see)); } catch (e) { } }
 function seeLoad(c, key) {
   if (c.see && c.see.key === key) return;
+  c.seeDoneSent = false; /* (08.12.26) a new stage 2 (also after "back to the stage before") - "we finished" is sent again */
   let s = null; try { s = JSON.parse(localStorage.getItem(seeLocalKey(c)) || 'null'); } catch (e) { }
   c.see = s && s.key === key ? s : { key, pos: 0, picks: {} };
   if (s && s.key === key) return;
@@ -5707,9 +5784,10 @@ function renderSeeStep(scroll) {
     if (it.pi === SEE_BONUS_PIC && !s.spun) openDreidel(c);
     picBox.innerHTML = `<p class="see-pic-title"><strong>🖼️ תמונה ${it.pi + 1} מתוך ${SEE_PICS.length}</strong></p>
       ${it.pi === SEE_BONUS_PIC ? `<p class="dreidel-badge">🎁 בונוס סביבון: <strong>${DREIDEL[dr]}׳ — ${DREIDEL_TEXT[dr]}</strong> (ב־4 השאלות הראשונות)</p>` : ''}
-      <button type="button" class="see-pic" onclick="window.seeZoom()" aria-label="הגדלת התמונה"><img src="${seeSrc(it.pi)}" alt="${esc(pic.alt)}" data-see-pi="${it.pi}" onerror="window.seeImgErr(this)"></button>
-      <p class="smallnote see-reload" id="seeReload" hidden><button type="button" class="buy" onclick="window.seeImgRetry()">🔄 התמונה לא נטענה — לחצו לטעינה מחדש</button></p>
+      <div style="position:relative"><button type="button" class="see-pic" onclick="window.seeZoom()" aria-label="הגדלת התמונה"><img src="${seeSrc(it.pi)}" alt="${esc(pic.alt)}" data-see-pi="${it.pi}" onerror="window.seeImgErr(this)"></button>
+      <p class="smallnote see-reload" id="seeReload" hidden style="position:absolute;inset:0;margin:0;align-items:center;justify-content:center;background:rgba(255,255,255,.92);border-radius:12px;z-index:2"><button type="button" class="buy" onclick="window.seeImgRetry()">🔄 התמונה לא נטענה — לחצו כאן לטעינה מחדש</button></p></div>
       <p class="smallnote see-zoom-hint">👆 לחצו על התמונה כדי להגדיל</p>`;
+    seeWatch(it.pi);
     if (scroll !== false && s.pos) scrollTop();
   }
   const long = it.a.some(t => t.length > 16);
@@ -6549,7 +6627,9 @@ function renderWhoPace(main) {
   c.whoBuilt = bkey; c.whoOver = false; c.whoDirty = false;
   const clock = timerBar(fmtClock(whoEndMs(st) - Date.now()), done ? 'עד סוף הניחושים (אם לא כל הקבוצות מסיימות קודם)' : `עד ${secsText(st.whoTotalSecs || 180)} לכל הניחושים`);
   if (done) {
-    if (!(c.group && c.group.whoGuessDone) && !c.whoGuessDoneSent) { c.whoGuessDoneSent = true; updateGroupDoc(c, { whoGuessDone: true, whoGuessDoneAt: serverTimestamp() }).catch(e => { console.warn(e); c.whoGuessDoneSent = false; }); }
+    /* (08.12.26) "back to the stage before" restarts the guessing (a new whoStartedAt) - the flag of the old round does not count */
+    if (c.whoGuessDoneSent && c.whoGuessDoneSent !== key) c.whoGuessDoneSent = false;
+    if (!(c.group && c.group.whoGuessDone) && !c.whoGuessDoneSent) { c.whoGuessDoneSent = key; updateGroupDoc(c, { whoGuessDone: true, whoGuessDoneAt: serverTimestamp() }).catch(e => { console.warn(e); c.whoGuessDoneSent = false; }); }
     main.innerHTML = `${clock}<div id="whoGuessBox"><div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>✅ סיימתם לנחש!</strong></p><p style="margin:6px 0 0">מחכים לשאר הקבוצות (או לסוף השעון) — ואז אלקנה מגלה מי אמר מה 🏆</p></div></div><p class="smallnote" id="whoHint" style="text-align:center"></p>`;
     return;
   }
