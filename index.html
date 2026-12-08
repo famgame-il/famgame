@@ -1741,7 +1741,7 @@ async function renderLiveGames() {
       return `<div class="live-game${need ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
         <div><strong>${status}</strong>${calm}${started ? ` · 👥 ${groups.length} קבוצות, ${people} משתתפים${st.proj ? ' · 📺 עם מקרן' : ''}` : ''}${scrDead ? '' : scrText}</div>
         ${warn.length ? `<div class="warn">${warn.join(' · ')}</div>` : ''}${phoneTxt}${goneTxt}${EH.list}${scrLogHtml(scs, gid, !scrReal.length && scrPhones.length > 0)}${gl ? `<div class="smallnote" style="margin-top:4px">${gl}</div>` : ''}${mgrSel}
-        <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}${started && !over ? `<button class="game-btn" type="button" onclick="window.adminPushStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[stage] || stage)}">⏭️ להעביר לשלב הבא</button>` : ''}${adminStageButtons(gid, st, started)}</div></div>`
+        <div class="order-actions" style="margin-top:6px"><a class="game-btn" href="tel:${esc(o.phone)}" dir="ltr">📞 ${esc(formatPhone(o.phone))}</a>${over ? afterGameWaLink(o) : wa ? `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${wa}">💬 ”צריכים עזרה?”</a>` : ''}${!over && o.status === 'paid' ? `<button class="game-btn" type="button" onclick="window.adminLivePeople('${esc(o.id)}')" title="להוסיף / להוריד משתתפים במשחק הזה">👥 שינוי מספר משתתפים</button>` : ''}${started && !over ? `<button class="game-btn" type="button" onclick="window.adminPushStage('${esc(gid)}', this)" data-stage="${esc(SCREEN_TITLES[stage] || stage)}">⏭️ להעביר לשלב הבא</button>` : ''}${adminStageButtons(gid, st, started)}</div></div>`
         /* (06.12.26, Ayelet: "a game that ended - I don't want to see it in today's games; it can go to the history") */
         /* (06.12.26, later: "a game that needs care - on top; and the 'how was it' WhatsApp stays - an hour after the game") */
         .replace(/^/, (over && Date.now() - (tsMs(st.enteredAt) || 0) > 3600e3 ? '<!--over-->' : need ? '<!--need-->' : '')
@@ -2677,8 +2677,8 @@ window.adminSetCoupon = async function (id) {
   try { await updateDoc(doc(db, 'gameOrders', id), { coupon: code, total }); }
   catch (e) { console.warn(e); alert('העדכון נכשל. נסי שוב.'); }
 };
-window.adminChangePeople = async function (id) {
-  const o = adminOrders.find(x => x.id === id), n = parseInt(document.getElementById('people-' + id).value, 10);
+window.adminChangePeople = async function (id, nIn) {
+  const o = adminOrders.find(x => x.id === id), n = nIn != null ? nIn : parseInt(document.getElementById('people-' + id).value, 10);
   if (!o || n === Number(o.participants)) return;
   if (!(n >= MIN_PARTICIPANTS && n <= MAX_PARTICIPANTS)) { alert(`אפשר בין ${MIN_PARTICIPANTS} ל־${MAX_PARTICIPANTS} משתתפים.`); return; }
   const gameRef = doc(db, 'familyGames', o.gameId || id);
@@ -2701,6 +2701,17 @@ window.adminChangePeople = async function (id) {
       (await getDocs(query(collection(db, 'gameCodes'), where('gameId', '==', o.gameId || id)))).docs.forEach(d => updateDoc(d.ref, { purchased: n }).catch(e => console.warn('code purchased', e)));
     }
   } catch (e) { console.warn(e); alert('השינוי נכשל. נסי שוב.'); }
+};
+/* Ayelet 08.12.26 ("change the number of participants in real time, from the phone, without the computer"): a button on every game in
+   "🎮 משחקים היום" - asks the new number and saves it like "שינוי מספר משתתפים" in the order (order + game + join code + live state) */
+window.adminLivePeople = async function (id) {
+  const o = adminOrders.find(x => x.id === id); if (!o) return;
+  const v = prompt(`כמה משתתפים במשחק של ${o.buyerName}? (עכשיו: ${o.participants})`, String(o.participants));
+  if (v == null) return;
+  const n = parseInt(String(v).trim(), 10);
+  if (!Number.isFinite(n)) { alert('כותבים מספר, למשל 20.'); return; }
+  await window.adminChangePeople(id, n);
+  setTimeout(() => renderLiveGames().catch(e => console.warn(e)), 1500);
 };
 // הלקוח שכח את הסיסמה — נוצרת סיסמה חדשה למשחק הזה (הקודמת מפסיקה לעבוד)
 window.adminNewPassword = async function (id) {
@@ -3731,6 +3742,31 @@ window.rejoinPick = function (b, groupName) { const n = document.getElementById(
    extra spaces go, at most 20 characters; and a button that gives a funny name, spelled right */
 const GROUP_NAME_MAX = 25;
 const GROUP_NAME_IDEAS = ['הסופגניות המתוקות', 'הלביבות הלוהטות', 'המכבים הגיבורים', 'הסביבונים המסתובבים', 'השמש של החנוכייה', 'פך השמן', 'אנחנו הכי טובים', 'נס גדול היה פה', 'הנרות הדולקים', 'הנמרים', 'האריות', 'הפינגווינים', 'הקוסמים', 'הבלשים', 'הכוכבים', 'הטילים', 'הדובונים', 'הגאונים הקטנים', 'הצחקנים', 'הקיפודים', 'הדולפינים'];
+/* (08.12.26) two group names that would confuse: the "skeleton" (no spaces, no ה at the start of a word, no ו / י / א, final letters
+   as plain letters, Latin lower case) is the same, one letter apart (4+ letters), or one skeleton inside the other (3+ letters) */
+function groupNameSkel(s) {
+  return String(s || '').toLowerCase().normalize('NFKC').replace(/[֑-ׇ]/g, '')
+    .split(/\s+/).map(w => w.replace(/^ה(?=..)/, '')).join('')
+    .replace(/[ךםןףץ]/g, c => ({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' })[c])
+    .replace(/[ויא]/g, '').replace(/[^\p{L}\p{N}]/gu, '').replace(/(.)\1+/gu, '$1');
+}
+function oneApart(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+function groupNamesNear(a, b) {
+  const x = groupNameSkel(a), y = groupNameSkel(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (Math.min(x.length, y.length) >= 4 && oneApart(x, y)) return true;
+  return Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x));
+}
 function cleanGroupName(s) { return String(s || '').replace(/\s+/g, ' ').trim().replace(/(.)\1{2,}/gu, '$1').slice(0, GROUP_NAME_MAX).trim(); }
 window.groupNameFix = function (inp) {
   const v = cleanGroupName(inp.value), note = document.getElementById('joinNameNote');
@@ -3788,6 +3824,15 @@ window.joinGame = async function () {
       if (same) {
         btn.disabled = false;
         msg.innerHTML = `<div class="now-box" style="text-align:center;margin:6px 0"><p style="margin:0 0 6px"><strong>👋 קבוצת ”${esc(same.data().name)}” כבר במשחק.</strong></p><p style="margin:0 0 8px">זו הקבוצה שלכם? (למשל הטלפון הקודם התנתק, נגמרה לו הסוללה, או שיצאתם בטעות) — אפשר להמשיך ממנה בטלפון הזה, עם כל התמונות והנקודות.</p><div class="order-actions" style="justify-content:center"><button class="buy" type="button" onclick="window.rejoinGroup(this)">✅ כן, זו הקבוצה שלנו — ממשיכים מכאן</button><button class="game-btn" type="button" onclick="document.getElementById('joinMsg').textContent='בחרו שם אחר לקבוצה.';document.getElementById('joinGroupName').focus()">לא, נבחר שם אחר</button></div></div>`;
+        return;
+      }
+      /* Ayelet 08.12.26 ("a group calls itself something, another group may not take the same name - or a name with the same letters /
+         the same style; tell them to choose another"): a SIMILAR name (not the very same - that one is the "is it your group?" above)
+         is not allowed. Similar = the same letters without spaces / ה / ו / י / final letters, or one letter apart, or one inside the other */
+      const near = all.docs.find(d => groupNamesNear(d.data().name, name));
+      if (near) {
+        btn.disabled = false;
+        msg.innerHTML = `<div class="now-box" style="text-align:center;margin:6px 0"><p style="margin:0 0 6px"><strong>✋ כבר יש במשחק קבוצה בשם דומה: ”${esc(near.data().name)}”.</strong></p><p style="margin:0 0 8px">כדי שאלקנה וכולם לא יתבלבלו — בחרו שם אחר, שונה לגמרי.</p><div class="order-actions" style="justify-content:center"><button class="buy" type="button" onclick="document.getElementById('joinMsg').textContent='בחרו שם אחר לקבוצה.';window.groupNameIdea()">🎲 תנו לנו שם אחר</button><button class="game-btn" type="button" onclick="window.rejoinPick(this, decodeURIComponent('${encodeURIComponent(near.data().name || '').replace(/'/g, '%27')}'))">זו הקבוצה שלנו — ממשיכים ממנה</button></div></div>`;
         return;
       }
       /* Ayelet 26.11.26 night (12-group test): a group could join when all the purchased places were already taken - and then no one of it
@@ -4317,11 +4362,21 @@ window.managerPush = async function (btn) {
     await managerAsk(`<h3>⏳ עוד אי אפשר להתחיל</h3><p>רק <strong>${nd.ready}</strong> קבוצות מוכנות — צריך לפחות ${min}.</p>${nd.names.length ? `<p>${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}.</p>` : ''}`, '');
     return;
   }
-  const list = nd && nd.names.length ? `<p>⚠️ ${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}!</p>` : '';
+  /* Ayelet 08.12.26 (Shira's game: the manager pressed "next" while new groups were still taking photos - "only after everybody took
+     photos"): in the photos, every group that is not ready yet - its name and how many of it took photos; waiting is the big button.
+     Confirmed here -> no second "בטוחים?" box */
+  let asked = false;
+  if (st.stage === 'photos' && nd && nd.names.length) {
+    const gone = st.gone || {}, still = (c.allGroups || []).filter(g => !gone[g.id] && !g.lateAt && !g.ready);
+    const rows = still.map(g => `<li><strong>${esc(g.name || '')}</strong> — הצטלמו ${Number(g.photoCount) || 0} מתוך ${Number(g.size) || '?'}</li>`).join('');
+    if (!(await managerAsk(`<h3>📸 ${still.length === 1 ? 'יש קבוצה שעוד מצטלמת' : 'יש קבוצות שעוד מצטלמות'}</h3><ul style="text-align:right;margin:6px 0">${rows}</ul><p>אם מתחילים עכשיו — הן לא יספיקו להצטלם, והעיניים שלהן לא יהיו במשחק. <strong>כדאי לחכות להן.</strong></p><p class="smallnote">המשחק מתחיל לבד ברגע שכל הקבוצות לוחצות ”העלינו ואנחנו מוכנים”.</p><p class="smallnote">⏱️ אחרי האישור כולם יראו ספירה של 15 שניות, ועד שהיא נגמרת אפשר עוד לבטל.</p>`, 'כן, מתחילים בלעדיהן', '⏳ מחכים להן'))) return;
+    asked = true;
+  }
+  const list = nd && nd.names.length && st.stage !== 'photos' ? `<p>⚠️ ${nd.names.length === 1 ? 'הקבוצה' : 'הקבוצות'} <strong>${nd.names.map(esc).join(', ')}</strong> ${nd.what}!</p>` : '';
   const after = st.stage === 'photos' ? '<p class="smallnote">אף קבוצה לא יוצאת מהמשחק — מי שלא סיים ישחק עם התמונות שכבר יש לו.</p>' : '<p class="smallnote">כל הקבוצות עוברות יחד. מה שכבר נענה נשמר.</p>';
   /* (08.12.26) the move happens 15 s later - every screen shows a countdown, and the manager can still cancel */
   const cd = '<p class="smallnote">⏱️ אחרי האישור כולם יראו ספירה של 15 שניות, ועד שהיא נגמרת אפשר עוד לבטל.</p>';
-  if (!(await managerAsk(`<h3>⏭️ בטוחים שרוצים לעבור לשלב הבא?</h3>${list}${after}${cd}`, '⏭️ כן, לעבור הלאה'))) return;
+  if (!asked && !(await managerAsk(`<h3>⏭️ בטוחים שרוצים לעבור לשלב הבא?</h3>${list}${after}${cd}`, '⏭️ כן, לעבור הלאה'))) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מעבירים…'; }
   try { await updateGroupDoc(c, { pushAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נשלח — ספירה של 15 שניות'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏭️ להעביר לשלב הבא'; } alert('לא הצלחנו להעביר. נסו שוב.'); }
@@ -4658,7 +4713,8 @@ function renderGroup() {
   // ציורי הדמויות הם קבצים נפרדים (כדי שהאתר ייפתח מהר) — טוענים אותם מראש ברגע שהקבוצה במשחק
   if (!window.charsPreloaded) { window.charsPreloaded = true; EYE_CHARS.forEach(ch => { new Image().src = ch.src; }); }
   const statusBox = document.getElementById('grpStatus'); if (statusBox) statusBox.innerHTML = groupsStatusHtml(c) + (c.state.stage !== 'final' ? stuckHtml() : '');
-  document.getElementById('grpTitle').textContent = 'קבוצת ' + c.group.name;
+  /* Ayelet 08.12.26 - a late redraw after the group screen was closed (iPhone, photos) found no title - skip it */
+  const grpTitle = document.getElementById('grpTitle'); if (!grpTitle) return; grpTitle.textContent = 'קבוצת ' + c.group.name;
   const main = document.getElementById('grpMain'), add = document.getElementById('grpAdd'), crop = document.getElementById('cropBox');
   /* Ayelet 05.12.26 - a group that left the game (state.gone) sees a goodbye, not a game that does not wait for it */
   if (!(c.state.gone || {})[c.uid]) c.goneShownAt = 0; /* back in the game - the next leaving locks "back" again */
