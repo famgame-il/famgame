@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>טיפים לזוג הצעיר — משחק לשבע ברכות</title>
-<meta name="description" content="משחק מצחיק לשבע ברכות: עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה. כל אחד בטלפון שלו, חתן AI מצויר מנחה על המקרן — צחוק לכל המשפחה.">
+<meta name="description" content="משחק מצחיק לשבע ברכות: עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה. טלפון לכל משתתף או זוג, חתן AI מצויר מנחה על המקרן — צחוק לכל המשפחה.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
   :root{--navy:#17140e;--navy2:#2b2417;--gold:#c9a54c;--gold2:#e8d29a;--cream:#fdf8ee;--ink:#2a2a35;--muted:#6b6b7b;--wa:#25d366}
@@ -63,12 +63,17 @@
   .side .arrow{font-size:20px;color:#fff;font-weight:700;margin:4px 0 16px}
   .side .q{background:var(--cream);color:var(--ink);border-radius:16px;padding:14px 16px;font-size:18px;margin-bottom:12px}
   .side .note{color:#c8d0e6;font-size:16px}
+  .side .step{color:var(--gold2);font-size:15px;font-weight:800;margin:4px 0 6px}
+  .side .st{display:block;width:120px;height:120px;margin:0 auto 12px;border-radius:18px;border:4px solid var(--gold);object-fit:cover;background:#fff}
+  .side .a{background:#fff;color:var(--ink);border-radius:16px;padding:12px 16px;font-size:17px;font-weight:700;border:3px solid var(--gold)}
 
   /* ---- גלגלת ---- */
   .reel{overflow:hidden;position:relative;direction:ltr;padding:20px 0;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
   .strip{display:flex;gap:18px;width:max-content;animation:roll 28s linear infinite}
   .strip img{width:150px;height:150px;border-radius:22px;border:4px solid var(--gold);object-fit:cover;background:#f8f5f0;flex:none}
   @keyframes roll{to{transform:translateX(-50%)}}
+  .strip.back{animation-direction:reverse}
+  .reelcap{text-align:center;font-size:22px;font-weight:800;color:var(--gold2);margin-top:14px}
   .phones{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;margin-top:40px}
   .phone{width:270px;background:#0c0f1c;border-radius:36px;padding:12px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
   .screen{background:var(--cream);border-radius:26px;padding:16px 14px;color:var(--ink);min-height:430px;direction:rtl}
@@ -78,6 +83,7 @@
   .screen .nm{color:var(--gold);font-weight:800;text-align:center;font-size:16px}
   .screen .qq{color:var(--navy);font-weight:700;text-align:center;font-size:15px;margin:4px 0 10px}
   .screen .bigst{width:130px;height:130px;margin:6px auto 10px;border-radius:18px;border:4px solid var(--gold);object-fit:cover;box-shadow:0 8px 18px rgba(201,165,76,.5)}
+  .screen .hint{text-align:center;font-size:13px;color:var(--navy);margin:0 0 6px}
   .screen .ta{background:#fff;border:2px solid #d9cfb5;border-radius:12px;padding:10px;font-size:14px;min-height:60px}
   .screen .sb{background:linear-gradient(180deg,#e2c271,var(--gold));color:var(--navy);text-align:center;font-weight:800;border-radius:12px;padding:10px;margin-top:10px}
   .screen .ans{background:#fff;border:2px solid #eee3c8;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;gap:8px;align-items:center;font-size:13.5px}
@@ -162,13 +168,13 @@
       <p class="intro">הזוג הצעיר רק התחיל את החיים המשותפים, ואתם, עם כל הניסיון, נותנים להם טיפים.
          אבל יש טוויסט: <b>עזרת נשים עונות בתפקיד החתן, ועזרת גברים עונים בתפקיד הכלה.</b>
          אחר כך כל צד נותן כוכבים לטיפים של הצד השני, ומכריזים על הטיפים הכי שווים.
-         כל אחד משחק מהטלפון שלו, וחתן AI מצויר מנחה הכול מהמקרן.</p>
+         משחקים מהטלפון — כל אחד משלו, או שניים יחד על טלפון אחד — וחתן AI מצויר מנחה הכול מהמקרן.</p>
       <div class="ctas">
         <a class="btn gold" href="#buy">🛒 לרכישת המשחק</a>
         <a class="btn ghost" href="#idea">מה זה המשחק?</a>
       </div>
       <div class="facts">
-        <div><b>📱 בטלפון</b>כל אחד משלו</div>
+        <div><b>📱 בטלפון</b>לכל משתתף או זוג</div>
         <div><b>⏱️ כ־40 דקות</b>של צחוק</div>
         <div><b>✨ בלי הכנה</b>נכנסים ומשחקים</div>
       </div>
@@ -187,19 +193,27 @@
 <section class="goldbg" id="idea">
   <div class="wrap">
     <h2>הרעיון: מחליפים תפקידים 🔄</h2>
-    <p class="lead">כל צד מקבל שאלות מהחיים של הצד השני, וצריך לענות כמו שהוא היה עונה. אחר כך הצד השני שופט.</p>
+    <p class="lead">כל צד מקבל מקרים מהחיים <b>שלו</b>, ועונה <b>בשם הצד השני</b>: מה הייתם מצפים שיענו לכם, או מה הייתם חושבים שנכון לענות? ועדיף עם הרבה הומור, שיהיה מעניין 😄. אחר כך הצד השני שופט ונותן כוכבים.</p>
     <div class="sides">
       <div class="side">
         <div class="who">עזרת נשים 🤵</div>
-        <div class="arrow">עונות בתפקיד החתן</div>
+        <div class="arrow">מקבלות מקרים שקורים לנשים, ועונות בתפקיד החתן:<br>מה הייתן רוצות שהחתן שלכן יענה?</div>
+        <div class="step">1. השאלה</div>
         <div class="q">היא שואלת: "שמת לב שמשהו השתנה בי היום?", ואין לך מושג מה. מה עונים?</div>
-        <div class="note">ומקבלות אימוג'ים של החתן</div>
+        <div class="step">2. האימוג'י של החתן שנעצר</div>
+        <img class="st" src="sheva-g-eatfirst.jpg" alt="החתן: אפשר קודם לאכול?">
+        <div class="step">3. עונים לפי האימוג'י</div>
+        <div class="a">"<u>אפשר קודם לאכול?</u> על שאלות מכשילות אני לא עונה על בטן ריקה" 🍕😅</div>
       </div>
       <div class="side">
         <div class="who">עזרת גברים 💐</div>
-        <div class="arrow">עונים בתפקיד הכלה</div>
+        <div class="arrow">מקבלים מקרים שגברים עושים, ועונים בתפקיד הכלה:<br>מה הייתם מצפים שהכלה שלכם תענה?</div>
+        <div class="step">1. השאלה</div>
         <div class="q">"אל תעשי כלום, אני אשטוף כלים!", ואחרי שעה הכול בדיוק אותו דבר. מה עונים?</div>
-        <div class="note">ומקבלים אימוג'ים של הכלה</div>
+        <div class="step">2. האימוג'י של הכלה שנעצר</div>
+        <img class="st" src="sheva-b-meakelet.jpg" alt="הכלה: רגע, אני מעכלת...">
+        <div class="step">3. עונים לפי האימוג'י</div>
+        <div class="a">"<u>רגע, אני מעכלת...</u> 'אני אשטוף' — זה בעתיד, או בעולם הבא?" 🤔🧽</div>
       </div>
     </div>
   </div>
@@ -211,7 +225,10 @@
     <h2>האימוג'ים רצים... ונעצרים! 🎰</h2>
     <p class="lead">בכל שאלה מסתובבת גלגלת עם טיק־טיק־טיק. על האימוג'י שנעצר עונים, וככה כל תשובה יוצאת מצחיקה יותר.</p>
   </div>
+  <div class="wrap"><div class="reelcap">🤵 עזרת נשים מקבלות את האימוג'ים של <b>החתן</b></div></div>
   <div class="reel"><div class="strip" id="strip"></div></div>
+  <div class="wrap"><div class="reelcap">👰 עזרת גברים מקבלים את האימוג'ים של <b>הכלה</b></div></div>
+  <div class="reel"><div class="strip back" id="stripB"></div></div>
   <div class="wrap">
     <div class="phones">
       <div>
@@ -219,15 +236,16 @@
           <div class="hostrow"><img src="sheva-groom-point.jpg" alt=""><div class="bub">שירה, תורך! תני לי טיפ שאפשר לנסות כבר הערב 😉</div></div>
           <div class="nm">שירה, מה הטיפ שלך על:</div>
           <div class="qq">כשהיא פותחת את הארון ואומרת "אין לי מה ללבוש"</div>
-          <img class="bigst" src="sheva-g-noidea.jpg" alt="">
-          <div class="ta">"נו באמת, אז בואי נלך לקנות משהו חדש... אחרי בין הזמנים" 😅</div>
+          <img class="bigst" src="sheva-g-noidea.jpg" alt="החתן: אין לי מושג!">
+          <div class="hint">👆 נעצר על <b>"אין לי מושג!"</b>, אז התשובה משתמשת בזה:</div>
+          <div class="ta">"<b>אין לי מושג</b> איך ארון כל כך מלא יכול להיות כל כך ריק" 😅</div>
           <div class="sb">שליחה ✔</div>
         </div></div>
         <div class="phcap">✍️ עונים לפי האימוג'י</div>
       </div>
       <div>
         <div class="phone"><div class="screen">
-          <div class="hostrow"><img src="sheva-groom-think.jpg" alt=""><div class="bub">תדרגי ביושר. חתן חדש סומך עלייך!</div></div>
+          <div class="hostrow"><img src="sheva-groom-think.jpg" alt=""><div class="bub">יוסי, תדרג ביושר את מה שהנשים ענו. חתן חדש סומך עליך!</div></div>
           <div class="qq">⭐ כמה כוכבים מגיע לכל תשובה?</div>
           <div class="ans"><img src="sheva-g-shoos.jpg" alt="">"את נראית מדהים, אבל הבגד הזה... שוס!"</div>
           <div class="stars"><span class="on">5⭐</span><span>4⭐</span><span>3⭐</span><span>2⭐</span><span>1⭐</span></div>
@@ -236,14 +254,15 @@
           <div class="ans"><img src="sheva-g-idea.jpg" alt="">"יש לי רעיון: קחי מהארון שלי!"</div>
           <div class="stars"><span>5⭐</span><span class="on">4⭐</span><span>3⭐</span><span>2⭐</span><span>1⭐</span></div>
         </div></div>
-        <div class="phcap">⭐ שופטים בלי שמות</div>
+        <div class="phcap">⭐ הצד השני שופט, בלי שמות</div>
       </div>
       <div>
         <div class="phone"><div class="screen" style="text-align:center">
           <div class="hostrow"><img src="sheva-groom-trophy.jpg" alt=""><div class="bub">🥁 רגע של מתח... אפילו מתחת לחופה לא הייתי כל כך לחוץ!</div></div>
-          <img src="sheva-groom-yay.jpg" alt="" style="width:150px;height:150px;object-fit:cover;object-position:50% 12%;border-radius:20px;border:4px solid var(--gold);margin:10px auto">
-          <div class="place">🏆 נותנת הטיפים של הערב:<br>שירה · 4.6⭐</div>
-          <div class="place" style="background:#fff;font-weight:700">🥈 מוישי · 4.3⭐</div>
+          <img src="sheva-groom-yay.jpg" alt="" style="width:96px;height:96px;object-fit:cover;object-position:50% 12%;border-radius:18px;border:4px solid var(--gold);margin:6px auto">
+          <div class="place">🏆 הצד המנצח: <b>עזרת נשים</b><br>4.4⭐ מול 4.1⭐ לעזרת גברים</div>
+          <div class="place" style="background:#fff;font-weight:700">🏅 האלופה של עזרת נשים:<br>שירה · 4.6⭐</div>
+          <div class="place" style="background:#fff;font-weight:700">🏅 האלוף של עזרת גברים:<br>יוסי · 4.3⭐</div>
         </div></div>
         <div class="phcap">🏆 תוצאות על המקרן ובכל טלפון</div>
       </div>
@@ -258,7 +277,7 @@
     <p class="lead">כמעט כלום. כל מה שצריך כבר נמצא באולם או בבית.</p>
     <div class="grid3">
       <div class="card"><div class="ic">📽️</div><h3>מקרן או מסך גדול</h3><p>מחשב שמחובר למקרן הוא מנהל המשחק. עליו רואים את חתן ה־AI המנחה, את השאלות ואת התוצאות.</p></div>
-      <div class="card"><div class="ic">📱</div><h3>טלפון לכל משתתף</h3><p>נכנסים בלחיצה, בלי להתקין שום אפליקציה. כל אחד עונה מהמקום שלו.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>טלפון לכל משתתף או זוג</h3><p>נכנסים בלחיצה, בלי להתקין שום אפליקציה. כל אחד עונה מהמקום שלו, ואפשר גם ששניים מאותה עזרה ישבו על טלפון אחד ויענו יחד.</p></div>
       <div class="card"><div class="ic">👥</div><h3>משתתפים לשני הצדדים</h3><p>עזרת נשים בצד של החתן, ועזרת גברים בצד של הכלה. כמה שיותר משתתפים, יותר צחוק!</p></div>
     </div>
   </div>
@@ -271,7 +290,7 @@
     <p class="lead">&nbsp;</p>
     <ul>
       <li>😂 <b>צחוק אמיתי</b>: לראות איך עזרת גברים עונה כמו כלה... שווה כל רגע.</li>
-      <li>🕍 <b>מתאים לציבור החרדי</b>: עזרת גברים ועזרת נשים, תוכן צנוע, וקצת יידיש ("אוי וויי", "געוואלד", "שוס").</li>
+      <li>🕍 <b>מתאים לציבור החרדי</b>: עזרת גברים ועזרת נשים, תוכן צנוע.</li>
       <li>🤝 <b>כולם משתתפים</b>: מהסבתא ועד הבחור הישיבה, כולם עונים ביחד, ואף אחד לא מחכה לתור שלו.</li>
       <li>🎁 <b>טיפים אמיתיים לזוג</b>: "הטיפ של הערב" נשאר לחתן ולכלה למזכרת.</li>
       <li>✨ <b>בלי הכנה ובלי מנחה</b>: חתן AI מצויר מנחה הכול. לוחצים "מתחילים", והמשחק זז לבד.</li>
@@ -353,6 +372,9 @@
 // הגלגלת: אימוג'ים של החתן רצים בלי סוף
 const ST = ['g-shoos','g-oyvey','g-idea','g-love','g-noidea','g-shock','g-oyoyoy','g-think','g-dance','g-crymoved','g-recheck','g-eatfirst','g-lost','g-mayihye','g-nowords','g-afraid'];
 document.getElementById('strip').innerHTML = ST.concat(ST).map(s => `<img src="sheva-${s}.jpg" alt="">`).join('');
+// Ayelet 09.12.26 - second reel: the bride's emojis, running the other way
+const BT = ['b-lomaamina','b-meakelet','b-karov','b-whoinvented','b-faint','b-metime','b-respect','b-secondchance','b-ahzor','b-gevald','b-crylaugh','b-idea','b-matok','b-noway','b-shock','b-shoos','b-sleep','b-think','b-yofi'];
+document.getElementById('stripB').innerHTML = BT.concat(BT).map(s => `<img src="sheva-${s}.jpg" alt="">`).join('');
 // הסרטון מתנגן בלי קול; בלחיצה — מההתחלה עם קול
 const v = document.getElementById('v'), pl = document.getElementById('pl');
 pl.onclick = () => { v.muted = false; v.loop = false; v.currentTime = 0; v.play(); pl.style.display = 'none'; };

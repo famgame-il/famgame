@@ -42,7 +42,7 @@ function mount() {
     <div id="svSum" class="smallnote"></div><div id="svTabs"></div><div id="svList"><p class="smallnote">טוענים הזמנות…</p></div>
     <details class="admin-sec"><summary>🧪 משחק בדיקה לשבע ברכות (חינם)</summary>
       <p class="smallnote">משחק אמיתי להיום, בלי תשלום ובלי מיילים ללקוח. משחקי בדיקה ישנים של שבע ברכות נמחקים קודם. פותחים את המקרן במחשב, ומכמה טלפונים נכנסים ל־getfamgame.com ← ”אני רוצה לשחק” ← הקוד.</p>
-      <button class="game-btn" type="button" id="svTestBtn">🧪 יצירת משחק בדיקה להיום</button><div id="svTestOut" role="status"></div></details>
+      <button class="game-btn" type="button" id="svTestBtn">💍🧪 משחק בדיקה לשבע ברכות</button><div id="svTestOut" role="status"></div></details>
     <details class="admin-sec"><summary>🎟️ קופונים של שבע ברכות</summary>
       <p class="smallnote">קופונים רק למשחק שבע ברכות (נפרדים מהקופונים של משחק המשפחה). 100% = בחינם, ההזמנה מאושרת לבד.</p>
       <div id="svCp"></div><div class="order-actions"><button class="game-btn" type="button" id="svCpAdd">➕ קופון חדש</button><button class="game-btn" type="button" id="svCpSave">שמירה</button></div><p id="svCpMsg" class="smallnote" role="status"></p></details>
