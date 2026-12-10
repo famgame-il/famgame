@@ -2329,7 +2329,7 @@ window.adminApprove = async function (id) {
   /* (03.12.26) a customer abroad - the join code also knows her clock */
   if (shiftOf(o) && joinCode) await updateDoc(doc(db, 'gameCodes', joinCode), { shift: shiftOf(o) }).catch(e => console.warn('code shift', e));
   await showCred(o, password, percent >= 100 ? `🎁 ההזמנה ${isGiftOrder(o) ? 'עם שובר המתנה' : 'בחינם'} אושרה עבור ${esc(o.buyerName)}` : `✅ התשלום אושר ונוצרה סיסמה עבור ${esc(o.buyerName)}`,
-    percent >= 100 ? (isGiftOrder(o) ? 'קיבלתם במתנה את משחק המשפחה 🎁 — המשחק שלכם הוקם ✅' : 'ההזמנה אושרה — המשחק שלכם הוקם ✅') : 'התשלום התקבל — תודה! המשחק שלכם הוקם ✅', joinCode);
+    percent >= 100 ? (isGiftOrder(o) ? 'קיבלתם במתנה את משחק המשפחה 🎁 — המשחק שלכם הוקם ✅' : 'ההזמנה אושרה — המשחק שלכם הוקם ✅') : 'תודה שהזמנת את משחק המשפחה! 🎉 התשלום התקבל והמשחק שלכם מוכן ✅\nהנה כל הפרטים (אין צורך לחפש במייל):', joinCode);   // Ayelet 10.12.26 - her wording
   /* Ayelet 19.11.26 - one press: approving the payment also sends the customer the email at once (if it fails - the Gmail / copy buttons stay) */
   /* Ayelet 10.12.26 ("we said no more email to the customer, only WhatsApp - the emails don't work") - no automatic email; all the details go in the WhatsApp */
   /* (04.12.26) and the WhatsApp to the customer ("we sent you an email, maybe in spam") - in the tab opened at the click */
