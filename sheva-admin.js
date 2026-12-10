@@ -37,7 +37,7 @@ function mount() {
     #shevaAdmin .sv-cp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
   </style>
   <div class="info"><h3>💍 שבע ברכות — "טיפים לזוג הצעיר"</h3>
-    <p class="smallnote">המשחק של שבע ברכות: הזמנות, משחקים היום, קופונים ומשחק בדיקה. המחיר: ${PRICE} ₪. "התשלום התקבל" — הלקוח מקבל לבד במייל את קוד המשחק, הקישור למקרן עם הסיסמה והקישור לטלפונים.</p>
+    <p class="smallnote">המשחק של שבע ברכות: הזמנות, משחקים היום, קופונים ומשחק בדיקה. המחיר: ${PRICE} ₪. "התשלום התקבל" — המשחק מוקם, ואז הכפתור הירוק "💬 שליחת הקוד והקישורים ללקוח בוואטסאפ" שולח את קוד המשחק, הקישור למקרן עם הסיסמה והקישור לטלפונים.</p>
     <div id="svLive"><p class="smallnote">טוענים משחקים של היום…</p></div>
     <div id="svSum" class="smallnote"></div><div id="svTabs"></div><div id="svList"><p class="smallnote">טוענים הזמנות…</p></div>
     <details class="admin-sec"><summary>🧪 משחק בדיקה לשבע ברכות (חינם)</summary>
@@ -89,7 +89,9 @@ function row(o) {
   if (o.status === 'paid' && o.gameId && !o.dataDeletedAt && !isTest(o)) acts.push(btn('wipe', '🧹 מחיקת השמות והתשובות'));
   if (o.status !== 'cancelled' && !isTest(o)) acts.push(btn('cancel', '✖️ ביטול'));
   if (o.status !== 'paid' || isTest(o)) acts.push(btn('delete', '🗑️ מחיקה'));
-  if (o.phone && !isTest(o)) acts.push(`<a class="game-btn" style="text-decoration:none" target="_blank" rel="noopener" href="${waLink(o, g)}">💬 וואטסאפ</a>`);
+  // (10.12.26, Ayelet: "only WhatsApp, the emails don't work") - after payment this green button sends the code and the links
+  const ready = o.status === 'paid' && g && g.joinCode;
+  if (o.phone && !isTest(o)) acts.push(`<a class="game-btn" style="text-decoration:none${ready ? ';background:#25d366;color:#fff;font-weight:bold' : ''}" target="_blank" rel="noopener" href="${waLink(o, g)}">${ready ? '💬 שליחת הקוד והקישורים ללקוח בוואטסאפ' : '💬 וואטסאפ'}</a>`);
   const links = g && g.joinCode ? `<div class="sv-links">🔢 קוד המשחק: <b dir="ltr" style="font-size:18px">${esc(g.joinCode)}</b> · 🔑 סיסמת המקרן: <b dir="ltr">${esc(g.screenKey)}</b><br>
       🖥️ מקרן: <a dir="ltr" target="_blank" rel="noopener" href="${esc(screenUrl(g.joinCode, g.screenKey))}">${esc(screenUrl(g.joinCode, g.screenKey))}</a><br>
       📱 טלפונים: <a dir="ltr" target="_blank" rel="noopener" href="${esc(phoneUrl(g.joinCode))}">${esc(phoneUrl(g.joinCode))}</a></div>` : '';
@@ -102,7 +104,7 @@ function row(o) {
 function waLink(o, g) {
   const p = String(o.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p;
   const t = o.status === 'paid' && g && g.joinCode
-    ? `שלום ${o.buyerName}, המשחק "טיפים לזוג הצעיר" לשבע ברכות מוכן ✅\nקוד המשחק: ${g.joinCode}\nלמקרן / למחשב: ${screenUrl(g.joinCode, g.screenKey)}\nלטלפונים של המשתתפים: ${phoneUrl(g.joinCode)}\nבהצלחה ומזל טוב! 💍`
+    ? `שלום ${o.buyerName}, תודה! המשחק "טיפים לזוג הצעיר" לשבע ברכות מוכן ✅\n📅 יום המשחק: ${dateHe(o.gameDate)}\n🔢 קוד המשחק: ${g.joinCode}\n\n🖥️ למקרן / למחשב (מנהל המשחק — פותחים אותו ראשון):\n${screenUrl(g.joinCode, g.screenKey)}\n\n📱 לטלפונים של המשתתפים (או getfamgame.com ← "אני רוצה לשחק" ← הקוד):\n${phoneUrl(g.joinCode)}\n\nבהצלחה ומזל טוב! 💍`
     : `שלום ${o.buyerName}, קיבלנו את ההזמנה שלכם (${o.code}) למשחק "טיפים לזוג הצעיר" לשבע ברכות 💍`;
   return `https://wa.me/${to}?text=${encodeURIComponent(t)}`;
 }
@@ -113,7 +115,7 @@ async function onClick(e) {
   const o = orders.find(x => x.id === b.dataset.id); if (!o) return;
   const ref = doc(db, 'shevaOrders', o.id);
   const ask = {
-    approve: isTest(o) ? null : `לאשר שהתשלום של ${o.buyerName} התקבל? הלקוח יקבל מיד במייל את קוד המשחק והקישורים.`,
+    approve: isTest(o) ? null : `לאשר שהתשלום של ${o.buyerName} התקבל? המשחק יוקם, ואז לוחצים על הכפתור הירוק "💬 שליחת הקוד והקישורים ללקוח בוואטסאפ".`,
     cancel: `לבטל את ההזמנה של ${o.buyerName}?${o.gameId ? ' המשחק שלה ייסגר וכל מה שבו יימחק.' : ''}`,
     delete: `למחוק לגמרי את ההזמנה של ${o.buyerName}? אי אפשר להחזיר.`,
     wipe: `למחוק את השמות והתשובות מהמשחק של ${o.buyerName}? (ההזמנה והקוד נשארים)`,

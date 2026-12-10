@@ -1914,8 +1914,8 @@ function orderCard(o) {
   const nudged = o.unpaidEmailAt ? `<span>📧 נשלח מייל ”לא סיימת” (${o.unpaidEmailAt.toDate().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' })})${o.unpaidEmailOk === false ? ' <span class="warn">— לא הגיע</span>' : ''}</span>` : '';
   const wiped = o.dataDeletedAt ? `<span>🧹 נתוני המשחק נמחקו (${o.dataDeletedAt.toDate().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })})</span>` : '';
   let actions = '';
-  if (o.status === 'pending') actions += `<button class="buy" type="button" onclick="window.adminApprove('${o.id}')">${isFreeOrder(o) ? (isGiftOrder(o) ? '🎁 אישור שובר המתנה ושליחת מייל ללקוח' : '🎁 אישור ההזמנה בחינם ושליחת מייל ללקוח') : '✅ התשלום התקבל — אישור ושליחת מייל ללקוח'}</button>${isFreeOrder(o) ? '' : pendingWaLink(o)}<button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול הזמנה</button>`;
-  if (o.status === 'paid') actions += `${customerWaLink(o)}<button class="game-btn" type="button" onclick="window.adminResendEmail('${o.id}')">📧 שליחת המייל שוב</button><button class="game-btn" type="button" onclick="window.adminNewPassword('${o.id}')">🔑 סיסמה חדשה ללקוח</button>`;
+  if (o.status === 'pending') actions += `<button class="buy" type="button" onclick="window.adminApprove('${o.id}')">${isFreeOrder(o) ? (isGiftOrder(o) ? '🎁 אישור שובר המתנה ושליחת וואטסאפ ללקוח' : '🎁 אישור ההזמנה בחינם ושליחת וואטסאפ ללקוח') : '✅ התשלום התקבל — אישור ושליחת וואטסאפ ללקוח'}</button>${isFreeOrder(o) ? '' : pendingWaLink(o)}<button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול הזמנה</button>`;
+  if (o.status === 'paid') actions += `<button class="game-btn" type="button" onclick="window.adminResendEmail('${o.id}')">📧 שליחת המייל שוב</button><button class="game-btn" type="button" onclick="window.adminNewPassword('${o.id}')">🔑 סיסמה חדשה ללקוח</button>`;
   /* Ayelet 29.11.26 - the date box: a changed (unsaved) date is marked yellow + a clear "💾 save" button */
   if (o.status !== 'cancelled') actions += `<span><input type="date" id="date-${o.id}" value="${esc(o.gameDate)}" aria-label="תאריך המשחק" oninput="window.adminDateTyped('${o.id}')" onchange="window.adminDateTyped('${o.id}')"> <button class="game-btn" id="datebtn-${o.id}" type="button" onclick="window.adminChangeDate('${o.id}')">💾 שמירת תאריך חדש</button><span class="warn" id="datehint-${o.id}" hidden> ← התאריך עוד לא נשמר — לוחצים ”💾 שמירת תאריך חדש”</span></span>`;
   /* Ayelet 03.12.26 - a customer abroad: the game hours by her clock */
@@ -2298,7 +2298,7 @@ window.adminApprove = async function (id) {
     }
   }
   const { total, percent } = orderPrice(o);
-  if (!confirm(`${percent >= 100 ? `לאשר את ההזמנה ${isGiftOrder(o) ? 'עם שובר המתנה' : 'בחינם'} של ${o.buyerName} (הזמנה ${o.code}, קופון ${o.coupon})?` : `לאשר שהתקבל בביט תשלום של ${total} ₪ מ־${o.buyerName} (הזמנה ${o.code})?`}\nאחרי האישור המשחק יוקם, ומייל עם הקישור, קוד ההצטרפות והפרטים יישלח ל־${o.email} מיד.`)) return;
+  if (!confirm(`${percent >= 100 ? `לאשר את ההזמנה ${isGiftOrder(o) ? 'עם שובר המתנה' : 'בחינם'} של ${o.buyerName} (הזמנה ${o.code}, קופון ${o.coupon})?` : `לאשר שהתקבל בביט תשלום של ${total} ₪ מ־${o.buyerName} (הזמנה ${o.code})?`}\nאחרי האישור המשחק יוקם, וייפתח וואטסאפ ללקוח (${o.phone || 'אין טלפון בהזמנה'}) עם הקישור, קוד ההצטרפות וכל הפרטים. נשאר רק ללחוץ שליחה.`)) return;
   /* Ayelet 04.12.26 ("I want everything to happen in 'approve' - the email AND the WhatsApp, not more buttons"): a tab is opened NOW,
      still inside the click (later the browser would block it), and becomes the WhatsApp to the customer when the approval is done */
   let waWin = null;
@@ -2331,8 +2331,7 @@ window.adminApprove = async function (id) {
   await showCred(o, password, percent >= 100 ? `🎁 ההזמנה ${isGiftOrder(o) ? 'עם שובר המתנה' : 'בחינם'} אושרה עבור ${esc(o.buyerName)}` : `✅ התשלום אושר ונוצרה סיסמה עבור ${esc(o.buyerName)}`,
     percent >= 100 ? (isGiftOrder(o) ? 'קיבלתם במתנה את משחק המשפחה 🎁 — המשחק שלכם הוקם ✅' : 'ההזמנה אושרה — המשחק שלכם הוקם ✅') : 'התשלום התקבל — תודה! המשחק שלכם הוקם ✅', joinCode);
   /* Ayelet 19.11.26 - one press: approving the payment also sends the customer the email at once (if it fails - the Gmail / copy buttons stay) */
-  const sendBtn = credBox.querySelector('button[onclick^="window.autoSendCred"]');
-  if (sendBtn) await window.autoSendCred(sendBtn);
+  /* Ayelet 10.12.26 ("we said no more email to the customer, only WhatsApp - the emails don't work") - no automatic email; all the details go in the WhatsApp */
   /* (04.12.26) and the WhatsApp to the customer ("we sent you an email, maybe in spam") - in the tab opened at the click */
   const waUrl = customerWaUrl(o, customerWaText(o));
   if (waUrl && waWin && !waWin.closed) { try { waWin.location.href = waUrl; } catch (e) { waWin = null; } }
@@ -2488,7 +2487,9 @@ async function createJoinCode(gameId, gameDate, purchased) {
 /* Ayelet 03.12.26 ("I'm afraid she won't see the email - after the order is approved, a button straight to WhatsApp: thank you for
    buying, we sent you an email with all the details, maybe it went to spam") - opens WhatsApp to the customer's phone with the text ready */
 function customerWaText(o) {
-  return `שלום ${o.buyerName}, תודה שרכשת את משחק המשפחה! 🎉\nשלחנו לך עכשיו מייל לכתובת ${o.email} עם כל הפרטים: הקישור למשחק, קוד ההצטרפות והקישור למסך המקרן.\n📩 לא רואה את המייל? כדאי לחפש גם בספאם ובקידומי מכירות — ואם הוא שם, לסמן ”לא ספאם”.\nמספר הזמנה: ${o.code} · יום המשחק: ${formatDateHe(o.gameDate)}\nיש שאלה? אני כאן בשבילכם 😊`;
+  /* Ayelet 10.12.26 - the WhatsApp carries all the details (the text of the old email), not "we sent you an email" */
+  if (window.lastCred && window.lastCred.orderId === o.id) return window.lastCredText + `\n\nמספר הזמנה: ${o.code}\nיש שאלה? אני כאן בשבילכם 😊`;
+  return `שלום ${o.buyerName}, תודה שרכשת את משחק המשפחה! 🎉\nמספר הזמנה: ${o.code} · יום המשחק: ${formatDateHe(o.gameDate)}\nיש שאלה? אני כאן בשבילכם 😊`;
 }
 function customerWaUrl(o, text) {
   const p = normalizePhone(o.phone || '');
@@ -2497,7 +2498,7 @@ function customerWaUrl(o, text) {
 function customerWaLink(o) {
   const u = customerWaUrl(o, customerWaText(o));
   if (!u) return '';
-  return `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${u}">💬 וואטסאפ ללקוח: ”שלחנו לך מייל”</a>`;
+  return `<a class="game-btn" target="_blank" rel="noopener" style="background:#25d366;color:#fff" href="${u}">💬 שליחת הפרטים ללקוח בוואטסאפ</a>`;
 }
 /* Ayelet 04.12.26 ("an order that is pending - she did not pay, the Bit did not come - I want to ask her what is happening, on WhatsApp,
    like the email, because the emails go to spam") - a WhatsApp button on a pending order, with the same text as the "לא סיימת" email */
@@ -2505,7 +2506,7 @@ var adminPay = { bitPhone: '', bitLink: '' };
 function pendingWaText(o) {
   const total = orderPrice(o).total, link = /^https:\/\//.test(adminPay.bitLink || '') ? adminPay.bitLink : '', phone = adminPay.bitPhone || '';
   const pay = [link ? `בקישור: ${link}` : '', phone ? `${link ? 'או ' : ''}בביט — ${total.toLocaleString('he-IL')} ₪ למספר ${formatPhone(phone)}` : ''].filter(Boolean).join('\n');
-  return `שלום ${o.buyerName}, ראינו שהזמנת את משחק המשפחה 🙂 ועוד לא הגיע התשלום — הכול בסדר?\n\nמספר הזמנה: ${o.code}\nמשתתפים: ${o.participants} · יום המשחק: ${formatDateHe(o.gameDate)}\nלתשלום: ${total.toLocaleString('he-IL')} ₪\n${pay ? `\nכדי לסיים נשאר רק לשלם:\n${pay}\nבהערה לתשלום כותבים: הזמנה ${o.code}\n` : ''}\nאחרי התשלום נשלח לך מייל עם הקישור למשחק (כדאי לבדוק גם בספאם).\nיש שאלה או משהו לא הסתדר? אני כאן בשבילכם 😊`;
+  return `שלום ${o.buyerName}, ראינו שהזמנת את משחק המשפחה 🙂 ועוד לא הגיע התשלום — הכול בסדר?\n\nמספר הזמנה: ${o.code}\nמשתתפים: ${o.participants} · יום המשחק: ${formatDateHe(o.gameDate)}\nלתשלום: ${total.toLocaleString('he-IL')} ₪\n${pay ? `\nכדי לסיים נשאר רק לשלם:\n${pay}\nבהערה לתשלום כותבים: הזמנה ${o.code}\n` : ''}\nאחרי התשלום נשלח לך כאן בוואטסאפ את הקישור למשחק ואת כל הפרטים.\nיש שאלה או משהו לא הסתדר? אני כאן בשבילכם 😊`;
 }
 function pendingWaLink(o) {
   const u = customerWaUrl(o, pendingWaText(o));
@@ -2536,9 +2537,9 @@ async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const text = `שלום ${o.buyerName}, ${opening}\n\n📅 יום המשחק: ${formatDateHe(o.gameDate)} — ${hoursText(o)}\n\n${codePart}\n\n🤖 אין מנהל משחק — כולם משחקים! אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק, מופיע בכל הטלפונים: מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.\n\nאיך משחקים ביום המשחק:\n1. מתחלקים לקבוצות — לבד, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר; אפשר לערבב; לפחות 3 קבוצות). לכל קבוצה טלפון אחד, וכולם משחקים סביבו — לכן קבוצה קטנה נוחה יותר. עד 5 אפשר רק אם חלק מהם ילדים קטנים; 5 מבוגרים — עדיף לפצל.\n2. כל קבוצה פותחת את הקישור, כותבת שם לקבוצה וכמה משתתפים יש בה.\n3. מצטלמים, לוחצים ”מוכנים” — ואלקנה מתחיל כשכולם מוכנים.\n4. מגבירים את הקול בטלפון כדי לשמוע את אלקנה. 🔊\nלא צריך להכין שום דבר מראש.\n\n📶 לפני יום המשחק: בדקו שכל טלפון שישמש קבוצה מתאים למשחק (חשוב במיוחד בטלפונים מסוננים) — שלחו לכל המשפחה את הקישור הזה:\n${SITE_URL}?check\n\nשיהיה בהצלחה ושיהיה כיף!`;
   window.lastCredText = text;
   const subject = subjectLine || 'פרטי הכניסה למשחק המשפחה';
-  window.lastCred = { to: o.email, subject, text };
-  const autoBtn = (await getEmailCfg()).serviceId ? '<button class="buy" type="button" onclick="window.autoSendCred(this)">📧 שליחה אוטומטית ללקוח עכשיו</button>' : '';
-  credBox.innerHTML = `<div class="cred"><strong>${title}</strong>\n<strong>עכשיו שולחים ללקוח את הפרטים במייל:</strong>\n${esc(text)}
+  window.lastCred = { to: o.email, subject, text, orderId: o.id };
+  const autoBtn = (await getEmailCfg()).serviceId ? '<button class="game-btn" type="button" onclick="window.autoSendCred(this)">📧 לשלוח גם במייל</button>' : '';
+  credBox.innerHTML = `<div class="cred"><strong>${title}</strong>\n<strong>עכשיו שולחים ללקוח את הפרטים בוואטסאפ:</strong>\n${esc(text)}
     <div class="order-actions">${autoBtn}${customerWaLink(o)}${emailButtons(o.email, subject, text)}<button class="game-btn" type="button" onclick="navigator.clipboard.writeText(window.lastCredText);this.textContent='הועתק ✓'">העתקה</button></div>
     <p class="smallnote">הסיסמה לא נשמרת במערכת — שלחי אותה עכשיו. אם היא תאבד, לוחצים בהזמנה ”🔑 סיסמה חדשה ללקוח”.</p></div>`;
   credBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
