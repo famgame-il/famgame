@@ -22,7 +22,7 @@ const screenUrl = (c, k) => `${page('sheva-screen.html')}?c=${c}&k=${k}`;
 const STATUS = { pending: '⏳ ממתינה לתשלום', paid: '✅ שולמה', cancelled: '✖️ בוטלה' };
 const PHASE = { lobby: 'מחכים למשתתפים', countdown: 'מתחילים', intro: 'סרטון החתן', write: 'כותבים טיפ', switch: 'עוברים לכוכבים', rate: 'מדרגים', reveal: 'חושפים', results: 'תוצאות', final: 'הסתיים' };
 
-let orders = [], filter = 'pending', games = {}, unsub = null, liveTimer = null, coupons = [];
+let orders = [], filter = 'pending', games = {}, unsub = null, liveTimer = null, coupons = [], price = PRICE;
 
 /* ---------- the frame ---------- */
 function mount() {
@@ -37,12 +37,20 @@ function mount() {
     #shevaAdmin .sv-cp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
   </style>
   <div class="info"><h3>💍 שבע ברכות — "טיפים לזוג הצעיר"</h3>
-    <p class="smallnote">המשחק של שבע ברכות: הזמנות, משחקים היום, קופונים ומשחק בדיקה. המחיר: ${PRICE} ₪. "התשלום התקבל" — המשחק מוקם, ואז הכפתור הירוק "💬 שליחת הקוד והקישורים ללקוח בוואטסאפ" שולח את קוד המשחק, הקישור למקרן עם הסיסמה והקישור לטלפונים.</p>
+    <p class="smallnote">המשחק של שבע ברכות: הזמנות, משחקים היום, קופונים ומשחק בדיקה. המחיר: <b class="svPriceNow">${PRICE}</b> ₪. "התשלום התקבל" — המשחק מוקם, ואז הכפתור הירוק "💬 שליחת הקוד והקישורים ללקוח בוואטסאפ" שולח את קוד המשחק, הקישור למקרן עם הסיסמה והקישור לטלפונים.</p>
     <div id="svLive"><p class="smallnote">טוענים משחקים של היום…</p></div>
     <div id="svSum" class="smallnote"></div><div id="svTabs"></div><div id="svList"><p class="smallnote">טוענים הזמנות…</p></div>
     <details class="admin-sec"><summary>🧪 משחק בדיקה לשבע ברכות (חינם)</summary>
       <p class="smallnote">משחק אמיתי להיום, בלי תשלום ובלי מיילים ללקוח. משחקי בדיקה ישנים של שבע ברכות נמחקים קודם. פותחים את המקרן במחשב, ומכמה טלפונים נכנסים ל־getfamgame.com ← ”אני רוצה לשחק” ← הקוד.</p>
       <button class="game-btn" type="button" id="svTestBtn">💍🧪 משחק בדיקה לשבע ברכות</button><div id="svTestOut" role="status"></div></details>
+    <details class="admin-sec"><summary>💰 מחיר המשחק של שבע ברכות</summary>
+      <p class="smallnote">כמה עולה משחק אחד. דף ההזמנה מראה את המחיר הזה, והקופונים מורידים ממנו אחוזים. עכשיו: <b class="svPriceNow">${PRICE}</b> ₪.</p>
+      <div class="sv-cp"><label><input id="svPrice" type="number" min="1" max="10000" value="${PRICE}" style="width:100px"> ₪</label><button class="game-btn" type="button" id="svPriceSave">שמירה</button></div>
+      <p id="svPriceMsg" class="smallnote" role="status"></p></details>
+    <details class="admin-sec"><summary>🎁 שובר מתנה לשבע ברכות</summary>
+      <p class="smallnote">שובר = קוד שנותן את המשחק בחינם, להזמנה אחת. כותבים למי (לא חובה) ומספר טלפון, לוחצים "יצירת שובר", ואז "💬 שליחה בוואטסאפ". אחרי שהשובר נוצל הוא מפסיק לעבוד לבד.</p>
+      <div class="sv-cp"><input id="svGiftTo" placeholder="למי (למשל: משפחת כהן)" maxlength="40" style="width:190px"><input id="svGiftPh" type="tel" dir="ltr" placeholder="05X-XXXXXXX" style="width:140px"><button class="game-btn" type="button" id="svGiftMake">🎁 יצירת שובר</button></div>
+      <p id="svGiftMsg" class="smallnote" role="status"></p><div id="svGifts"></div></details>
     <details class="admin-sec"><summary>🎟️ קופונים של שבע ברכות</summary>
       <p class="smallnote">קופונים רק למשחק שבע ברכות (נפרדים מהקופונים של משחק המשפחה). 100% = בחינם, ההזמנה מאושרת לבד.</p>
       <div id="svCp"></div><div class="order-actions"><button class="game-btn" type="button" id="svCpAdd">➕ קופון חדש</button><button class="game-btn" type="button" id="svCpSave">שמירה</button></div><p id="svCpMsg" class="smallnote" role="status"></p></details>
@@ -50,6 +58,8 @@ function mount() {
   b.querySelector('#svTestBtn').onclick = e => testGame(e.target);
   b.querySelector('#svCpAdd').onclick = () => { coupons.push({ code: '', percent: 10, active: true }); drawCoupons(); };
   b.querySelector('#svCpSave').onclick = saveCoupons;
+  b.querySelector('#svPriceSave').onclick = savePrice;
+  b.querySelector('#svGiftMake').onclick = makeGift;
   b.addEventListener('click', onClick);
   return true;
 }
@@ -182,10 +192,59 @@ async function saveCoupons(quiet) {
   try {
     for (const c of coupons) if (c.saved && (c.removed || norm(c.saved) !== norm(c.code))) await deleteDoc(doc(db, 'shevaCoupons', await sha(c.saved)));
     for (const c of keep) await setDoc(doc(db, 'shevaCoupons', await sha(c.code)), { active: !!c.active, percent: Math.round(c.percent), updatedAt: serverTimestamp() });
-    await setDoc(doc(db, 'settings', 'shevaSecret'), { coupons: keep.map(c => ({ code: norm(c.code), percent: Math.round(c.percent), active: !!c.active })), updatedAt: serverTimestamp() });
+    await setDoc(doc(db, 'settings', 'shevaSecret'), { coupons: keep.map(c => ({ code: norm(c.code), percent: Math.round(c.percent), active: !!c.active })), updatedAt: serverTimestamp() }, { merge: true });   // merge: the gift vouchers live there too
     coupons = keep.map(c => ({ code: norm(c.code), percent: Math.round(c.percent), active: !!c.active, saved: norm(c.code) }));
     drawCoupons(); if (msg && quiet !== true) msg.textContent = 'נשמר ✓';
   } catch (e) { console.warn(e); if (msg) msg.textContent = 'לא הצלחנו לשמור. ודאי שכללי האבטחה החדשים פורסמו.'; }
+}
+
+/* ---------- the price (10.12.26, Ayelet: "a place to put how much the game costs, like Hanukkah") ----------
+   settings/shevaPricing.price - the order page and the server read it; without it the price is PRICE */
+async function loadPrice() {
+  try { const s = await getDoc(doc(db, 'settings', 'shevaPricing')); if (s.exists() && Number(s.data().price) >= 1) price = Math.round(Number(s.data().price)); } catch (e) { console.warn('sheva price', e); }
+  const inp = document.getElementById('svPrice'); if (inp) inp.value = price;
+  document.querySelectorAll('.svPriceNow').forEach(el => el.textContent = price);
+}
+async function savePrice() {
+  const msg = document.getElementById('svPriceMsg'), v = Math.round(Number(document.getElementById('svPrice').value));
+  if (!(v >= 1 && v <= 10000)) { msg.textContent = 'המחיר צריך להיות מספר בין 1 ל-10,000.'; return; }
+  try {
+    await setDoc(doc(db, 'settings', 'shevaPricing'), { price: v, updatedAt: serverTimestamp() });
+    price = v; document.querySelectorAll('.svPriceNow').forEach(el => el.textContent = price);
+    msg.textContent = `נשמר ✓ — מעכשיו המשחק עולה ${v} ₪ (וקופון של 10% = ${Math.round(v * 0.9)} ₪).`;
+  } catch (e) { console.warn(e); msg.textContent = 'לא הצלחנו לשמור. ודאי שכללי האבטחה החדשים פורסמו.'; }
+}
+
+/* ---------- gift vouchers (10.12.26, Ayelet: "to give a gift, like Hanukkah") ----------
+   a voucher = a 100% coupon GIFT-XXXXX that works once (the server turns it off after its game is set up - sheva.js useGift).
+   The codes are listed in settings/shevaSecret.gifts (admin only). */
+let gifts = [];
+async function loadGifts() {
+  try { const s = await getDoc(doc(db, 'settings', 'shevaSecret')); gifts = (s.exists() && s.data().gifts) || []; } catch (e) { console.warn('sheva gifts', e); }
+  drawGifts();
+}
+const giftText = g => `🎁 ${g.to ? `${g.to}, ` : ''}קיבלתם במתנה את המשחק "טיפים לזוג הצעיר" לשבע ברכות! 💍\nמזמינים כאן: ${page('sheva.html')}#buy\nבטופס, בשדה "קוד קופון", מקלידים: ${g.code}\nוהמשחק בחינם 🎉 (הקוד טוב להזמנה אחת)\nמזל טוב!`;
+const giftWa = g => { const p = String(g.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p; return `https://wa.me/${to}?text=${encodeURIComponent(giftText(g))}`; };
+function drawGifts() {
+  const el = document.getElementById('svGifts'); if (!el) return;
+  el.innerHTML = gifts.length ? gifts.slice().reverse().map(g => `<div class="sv-row${g.usedBy ? ' cancelled' : ''}"><b dir="ltr">${esc(g.code)}</b> · ${esc(g.to || 'בלי שם')}${g.phone ? ` · <span dir="ltr">${esc(g.phone)}</span>` : ''} · ${g.usedBy ? `✅ נוצל (הזמנה ${esc(g.usedBy)})` : '🎁 עוד לא נוצל'}
+      ${g.usedBy ? '' : `<div class="order-actions" style="margin-top:6px"><a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff" target="_blank" rel="noopener" href="${giftWa(g)}">💬 שליחה בוואטסאפ</a><button class="game-btn" type="button" data-giftcopy="${esc(g.code)}">העתקת ההודעה</button></div>`}</div>`).join('') : '<p class="smallnote">עוד אין שוברים.</p>';
+  el.onclick = e => { const c = e.target.dataset.giftcopy; if (!c) return; const g = gifts.find(x => x.code === c); navigator.clipboard.writeText(giftText(g)); e.target.textContent = 'הועתק ✓'; };
+}
+async function makeGift() {
+  const msg = document.getElementById('svGiftMsg'), to = document.getElementById('svGiftTo').value.trim().slice(0, 40);
+  let phone = document.getElementById('svGiftPh').value.replace(/\D/g, ''); if (phone.startsWith('972')) phone = '0' + phone.slice(3);
+  if (phone && !/^0\d{8,9}$/.test(phone)) { msg.textContent = 'מספר הטלפון לא תקין (אפשר גם להשאיר ריק).'; return; }
+  const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', n = crypto.getRandomValues(new Uint32Array(5));
+  const code = 'GIFT-' + [...n].map(x => ABC[x % ABC.length]).join('');
+  try {
+    await setDoc(doc(db, 'shevaCoupons', await sha(code)), { active: true, percent: 100, updatedAt: serverTimestamp() });
+    const s = await getDoc(doc(db, 'settings', 'shevaSecret')); gifts = (s.exists() && s.data().gifts) || [];
+    gifts.push({ code, to, phone, createdAt: Date.now() });
+    await setDoc(doc(db, 'settings', 'shevaSecret'), { gifts }, { merge: true });
+    document.getElementById('svGiftTo').value = ''; document.getElementById('svGiftPh').value = '';
+    msg.textContent = `נוצר שובר ${code} ✓ — עכשיו לוחצים "💬 שליחה בוואטסאפ".`; drawGifts();
+  } catch (e) { console.warn(e); msg.textContent = 'לא הצלחנו ליצור שובר. נסי שוב.'; }
 }
 
 /* ---------- a test game (old test games deleted first) ---------- */
@@ -221,7 +280,7 @@ async function testGame(btn) {
 /* ---------- start ---------- */
 export function start() {
   if (!mount()) return;
-  listen(); loadCoupons(); live();
+  listen(); loadCoupons(); loadPrice(); loadGifts(); live();
   if (liveTimer) clearInterval(liveTimer);
   liveTimer = setInterval(live, 30000);
 }

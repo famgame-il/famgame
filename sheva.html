@@ -334,7 +334,7 @@
     <div class="price">
       <div class="n" id="pr"><bdi>225 ₪</bdi> <span class="old"><bdi>250 ₪</bdi></span></div>
       <div class="s">למשחק אחד לערב שבע ברכות · כולל חתן ה־AI המנחה, כל השאלות והאימוג'ים</div>
-      <div class="launch">🎁 <b>מבצע השקה, כי המשחק חדש!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b>225 ₪</b></div>
+      <div class="launch">🎁 <b>מבצע השקה, כי המשחק חדש!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b id="pr10">225 ₪</b></div>
     </div>
 
     <!-- Ayelet 30.11.26 - internet filters: same phone check as the family game (same server) -->
@@ -396,7 +396,7 @@ const app = initializeApp({ apiKey: 'AIzaSyD2RqHxKKtaVNQcSfSmvun88noAr6YhFr8', a
   storageBucket: 'minyan-540d0.firebasestorage.app', messagingSenderId: '564612348806', appId: '1:564612348806:web:091f4f1ebbb9a4fb9f8a07' }, 'sheva-buy');
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const PRICE = 250;
+let PRICE = 250;   // (10.12.26) only until the price set in the admin (settings/shevaPricing) arrives
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), ms))]);
 const israelToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
@@ -432,6 +432,13 @@ async function applyCoupon() {
   showTotal(); return !!found;
 }
 $('cpb').onclick = applyCoupon;
+/* (10.12.26) Ayelet sets the price in the admin ("💰 מחיר המשחק") - show it everywhere on the page */
+withTimeout(getDoc(doc(db, 'settings', 'shevaPricing')), 10000).then(s => {
+  const p = s.exists() ? Math.round(Number(s.data().price)) : 0; if (!(p >= 1 && p <= 10000) || p === PRICE) return;
+  PRICE = p; const p10 = Math.round(p * 0.9);
+  $('pr').innerHTML = `<bdi>${p10} ₪</bdi> <span class="old"><bdi>${p} ₪</bdi></span>`; $('pr10').textContent = `${p10} ₪`;
+  showTotal();
+}).catch(e => console.warn('price', e));
 $('cp').oninput = () => { if (percent) { percent = 0; couponCode = ''; $('cmsg').textContent = ''; showTotal(); } };
 
 /* ---- שליחת ההזמנה: אותו מזהה בכל ניסיון — לחיצה חוזרת לא יוצרת הזמנה כפולה ---- */
@@ -470,7 +477,7 @@ async function showPay(o) {
   const box = $('payBox');
   if (!o.total) {
     box.innerHTML = `<h3>✅ ההזמנה נקלטה — בחינם! 🎁 מספר הזמנה: ${esc(o.code)}</h3><p><b>אין צורך לשלם.</b></p>
-      <p>📧 בדקות הקרובות יגיע לאימייל <b dir="ltr">${esc(o.email)}</b> מייל עם קוד המשחק, הקישור לטלפונים והקישור למקרן.</p>
+      <p>💬 נשלח אליכם בוואטסאפ את קוד המשחק, הקישור לטלפונים והקישור למקרן (וגם במייל ל־<b dir="ltr">${esc(o.email)}</b>).</p>
       <div class="note">📩 <b>לא רואים את המייל? חפשו גם בספאם ובקידומי מכירות</b>, ואם הוא שם — סמנו "לא ספאם".</div>
       <p>המשחק יהיה פתוח ביום <b>${heDate(o.gameDate)}</b>, מ־6:00 בבוקר עד 1:00 בלילה.</p>`;
   } else {
