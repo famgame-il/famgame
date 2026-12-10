@@ -202,6 +202,10 @@ function drawWrite() {
   // (10.12.26, Ayelet: "everything comes together - the groom's punchline, the question, the answer") - a fresh question comes in steps:
   // the host's line, then the question (1.8 s), then the role (3 s), then the emoji reel (4.2 s) spins at 5.5 s. A refresh shows it all at once.
   const fresh = !cur[stepKey()];
+  // (10.12.26, Ayelet: "still comes together - a few more seconds for everything") - time to read each part:
+  // the groom/bride line 4 s, then the question (reading time by its length, 5-10 s), the role, then the emojis spin
+  const qRead = Math.min(10, Math.max(5, q.length / 14 + 2));
+  const T = {q: 4, role: 4 + qRead, reel: 4 + qRead + 2.5, spin: 4 + qRead + 4};
   let st = cur[stepKey()] || nextSticker(); cur[stepKey()] = st; saveMem();
   const role = bank==='m' ? `${G(p,'אתה','את')} בתפקיד <b>החתן</b> 🤵 — מה הוא עונה?` : `${G(p,'אתה','את')} בתפקיד <b>הכלה</b> 💐 — מה היא עונה?`;
   $app.dataset.emo = st;
@@ -210,10 +214,10 @@ function drawWrite() {
     <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
     ${host(who, ['point','wink','cheer','heart','shrug','point'][S.qi % 6], say('handoff', p)).replace('class="host','id="hs" class="host')}
     <style>.stag{opacity:0;animation:stagIn .7s ease forwards}@keyframes stagIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}</style>
-    <div class="who stag" style="animation-delay:${fresh ? 1.4 : 0}s">${esc(p.name)}, מה הטיפ שלך על:</div>
-    <div class="q stag" style="animation-delay:${fresh ? 1.8 : 0}s">${esc(q)}</div>
-    <div class="stag" style="text-align:center;animation-delay:${fresh ? 3 : 0}s"><span class="role">${role}</span></div>
-    <div class="reel stag" id="reel" style="animation-delay:${fresh ? 4.2 : 0}s"><div class="mark">▼</div><div class="strip"></div></div>
+    <div class="who stag" style="animation-delay:${fresh ? T.q : 0}s">${esc(p.name)}, מה הטיפ שלך על:</div>
+    <div class="q stag" style="animation-delay:${fresh ? T.q + .4 : 0}s">${esc(q)}</div>
+    <div class="stag" style="text-align:center;animation-delay:${fresh ? T.role : 0}s"><span class="role">${role}</span></div>
+    <div class="reel stag" id="reel" style="animation-delay:${fresh ? T.reel : 0}s"><div class="mark">▼</div><div class="strip"></div></div>
     <div class="after" id="after">
       ${swapGid !== S.gid ? `<button class="btn small" id="swap">🎰 להחליף אימוג׳י (אפשר רק פעם אחת בכל המשחק)</button>
       <div id="sure" style="display:none" class="best">
@@ -225,13 +229,14 @@ function drawWrite() {
       <button class="btn goldb" id="send" disabled style="opacity:.45">שליחה ✔</button>
     </div></div>`;
   const reel = $('reel'), after = $('after');
-  const land = () => {
+  // the emoji stays alone for a moment (1.5 s), then the answer box opens
+  const land = () => setTimeout(() => {
     if (!document.body.contains(reel)) return;
     after.classList.add('show');
     hostSays('hs', who, 'think', say('question', p));
-  };
+  }, 1500);
   /* Ayelet 06.12.26 - first the question alone for 3 seconds (time to read it), only then the emojis spin */
-  setTimeout(() => spinReel(reel, st, land), fresh ? 5500 : 1000);
+  setTimeout(() => spinReel(reel, st, land), fresh ? T.spin * 1000 : 1000);
   if ($('swap')) {
     $('swap').onclick = () => { $('swap').style.display = 'none'; $('sure').style.display = 'block'; };
     $('no').onclick = () => { $('sure').style.display = 'none'; $('swap').style.display = 'block'; };
