@@ -70,7 +70,8 @@ const chipsHTML = (list, done) => list.map(p => {
    0 תופים · 1 עזרת גברים מול עזרת נשים · 2 האלוף של עזרת גברים · 3 האלופה של עזרת נשים
    4 מקום שלישי · 5 מקום שני · 6 תופים · 7 מקום ראשון (קונפטי) · 8 הסוף */
 const RES_STEPS = 8;
-const RES_WAIT = [8200, 7000, 3500, 3500, 6300, 3500, 7000, 5000];   // (10.12.26) room for the drum rolls / booms (screen.html resultsSound)   // כמה זמן כל שלב נשאר לפני הבא
+const RES_WAIT = [8200, 7000, 3500, 3500, 6300, 3500, 10000, 5000];   // (10.12.26) room for the drum rolls / booms (screen.html resultsSound)   // כמה זמן כל שלב נשאר לפני הבא
+const CLOSING_LINE = 'תודה רבה לכולכם! 💛<br>תודה שבאתם לשמוח איתנו בשמחה שלנו.<br>ועכשיו — <b>כפיים לכולם!</b> 👏👏👏';
 /* (10.12.26, Ayelet: "how many rated each answer") - "(8 דירוגים)" next to an average */
 const nR = s => s && s.n ? ` <small>(${s.n} ${s.n === 1 ? 'דירוג' : 'דירוגים'})</small>` : '';
 function resultsHTML(r, step) {
@@ -88,9 +89,12 @@ function resultsHTML(r, step) {
     ['groom','trophy', women[0] ? `האלופה של עזרת נשים: <b>${esc(women[0].name)}</b>! 🏅` : ''],
     ['groom','point','ועכשיו — המקומות של כל הערב! מקום שלישי...'],
     ['groom','wink','מקום שני...'],
-    ['groom','shock','🥁🥁🥁 רגע של מתח... אפילו מתחת לחופה לא הייתי כל כך לחוץ!'],
-    [hostFor(w),'trophy', `מקום ראשון: ${esc(w.name)}! מהיום ${G(w,'אתה היועץ הרשמי','את היועצת הרשמית')} שלנו 🏆`]
-  ][Math.min(step, 7)];
+    // (10.12.26, Ayelet: "let's give a round of applause for first place, and then he brings first place")
+    ['groom','shock','🥁🥁🥁 רגע של מתח... אפילו מתחת לחופה לא הייתי כל כך לחוץ!<br><b>בואו נעשה כפיים למקום הראשון!</b> 👏👏👏'],
+    [hostFor(w),'trophy', `מקום ראשון: ${esc(w.name)}! מהיום ${G(w,'אתה היועץ הרשמי','את היועצת הרשמית')} שלנו 🏆`],
+    // (10.12.26, Ayelet: "a closing line - thank you for coming to share our simcha, and a round of applause") - keep in step with make-groom-voice.cjs
+    ['groom','cheer', CLOSING_LINE]
+  ][Math.min(step, 8)];
   return `${host(talk[0], talk[1], talk[2], step === 0 || step === 6 ? 'big' : '')}
     ${step >= 1 ? `<div class="teams ${step === 1 ? 'pp' : ''}">
       <div class="team ${tm>=tf?'win':''}"><img src="sheva-bride-yay.jpg" alt=""><div>עזרת גברים</div><div class="n">${tn(tm)}⭐</div><div class="hint">ממוצע כוכבים</div></div>
