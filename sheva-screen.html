@@ -258,7 +258,7 @@ function drawLobby() {
   $app.innerHTML = `<div class="card">
     <h1>טיפים לזוג הצעיר 🎉</h1>
     <p class="sub">משחק לשבע ברכות · 📽️ מנהל המשחק</p>
-    ${host('groom','welcome', sayS('lobby')).replace('class="host','id="hs" class="host')}
+    ${host('groom','welcome', pickOnce(LINES.screen.lobby) || 'ברוכים הבאים! 🎉').replace('class="host','id="hs" class="host')}
     ${joinBoxHTML()}
     <div class="lbl">📱 כל אחד נכנס מהטלפון שלו: מקליד את קוד המשחק (או נכנס לקישור שנשלח), כותב שם, בוחר עזרת גברים או עזרת נשים, ולוחץ "תכניסו אותי!"</div>
     ${sidesHTML()}
@@ -287,14 +287,23 @@ VOICE.a.addEventListener('ended', () => {
   VOICE.endedAt = Date.now();
   if (pendingJoin) setTimeout(() => { if (pendingJoin && S.phase === 'lobby') { hostSays('hs', 'groom', 'cheer', pendingJoin); lastJoin = Date.now(); } pendingJoin = null; }, 1500);
 });
+/* (10.12.26, Ayelet: "a sentence must never come back") - a line that was said is never said again; when a pool is used up he stays quiet */
+function pickOnce(list) {
+  const opts = list.filter(l => !usedLines.has(l));
+  if (!opts.length) return '';
+  const l = rnd(opts);
+  usedLines.add(l);
+  return esc(l);
+}
 setInterval(() => {
   if (S.phase !== 'lobby' || Date.now() - lastJoin < 7000 || pendingJoin || groomBusy()) return;
-  hostSays('hs', 'groom', rnd(['welcome','cheer','wink','shrug']), Math.random() < .5 ? sayS('lobby') : pick(LINES.joke));
+  const line = pickOnce(Math.random() < .5 ? LINES.screen.lobby : LINES.joke) || pickOnce(LINES.screen.lobby.concat(LINES.joke));
+  if (line) hostSays('hs', 'groom', rnd(['welcome','cheer','wink','shrug']), line);
 }, 9000);
 function announceJoin(p) {
   lastJoin = Date.now();
   if (S.phase !== 'lobby') return;
-  const html = `<b>${esc(p.name)}</b> ${G(p,'נכנס','נכנסה')}! ${sayS('joinFun')}`;
+  const html = `<b>${esc(p.name)}</b> ${G(p,'נכנס','נכנסה')}! ${pickOnce(LINES.screen.joinFun) || '👋'}`;
   if (!VOICE.a.paused && !VOICE.a.ended) pendingJoin = html;   // let him finish the current sentence first
   else hostSays('hs', 'groom', 'cheer', html);
 }
@@ -378,7 +387,7 @@ function drawStep(kind) {
   $app.innerHTML = `<div class="card">
     <div class="progress">${w ? '✍️ כותבים' : '⭐ נותנים כוכבים'} · שאלה ${S.qi+1} מתוך ${S.nq || NQ}</div>
     <div class="tleft big" id="tl"></div><div class="tbar"><i id="tb"></i></div>
-    ${host('groom', ['think','wink','shock','point','heart','shrug'][S.qi % 6], sayS(kind))}
+    ${(l => l ? host('groom', ['think','wink','shock','point','heart','shrug'][S.qi % 6], l) : '')(pickOnce(LINES.screen[kind]))}
     <div class="qs2">
       <div class="qbox"><span class="role">${labels[0]}</span><div class="q">${esc(qMen)}</div><div class="chips" id="lm"></div><small class="hint" id="cm"></small></div>
       <div class="qbox"><span class="role">${labels[1]}</span><div class="q">${esc(qWomen)}</div><div class="chips" id="lf"></div><small class="hint" id="cf"></small></div>
@@ -512,6 +521,26 @@ const NEWS_HI = .85, NEWS_LO = .22, NEWS_LEAD = 3000;   // loud between lines, s
 // the groom's voice ducks the tune: down when he starts, up again when he finishes
 VOICE.a.addEventListener('playing', () => { if (S.phase === 'results' && !NEWS.paused) newsVol(NEWS_LO, 350); });
 VOICE.a.addEventListener('ended', () => { if (S.phase === 'results' && !NEWS.paused && S.resStep < RES_STEPS) newsVol(NEWS_HI, 900); });
+/* (10.12.26, Ayelet: "background music while everyone types names, the groom heard above it") - the lobby tune
+   (pb-upbeat-action, Pixabay - the one she chose for the explainer video). Soft under his voice, a bit up between lines, stops when the video starts. */
+const BGM = new Audio('sheva-lobby.mp3'); BGM.preload = 'auto'; BGM.loop = true;
+const BGM_HI = .30, BGM_LO = .10;
+let bgmFade = 0;
+function bgmVol(to, ms) {
+  clearInterval(bgmFade);
+  const from = BGM.volume, t0 = Date.now();
+  bgmFade = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / ms); BGM.volume = from + (to - from) * k; if (k >= 1) { clearInterval(bgmFade); if (to === 0) BGM.pause(); } }, 50);
+}
+function lobbyMusic() {
+  const talking = !VOICE.a.paused && !VOICE.a.ended;
+  if (S.phase === 'lobby') {
+    if (BGM.paused) { clearInterval(bgmFade); BGM.volume = talking ? BGM_LO : BGM_HI; BGM.play().catch(() => {}); }
+  } else if (!BGM.paused && BGM.volume > 0) bgmVol(0, 1500);
+}
+VOICE.a.addEventListener('playing', () => { if (S.phase === 'lobby' && !BGM.paused) bgmVol(BGM_LO, 300); });
+VOICE.a.addEventListener('ended', () => { if (S.phase === 'lobby' && !BGM.paused) bgmVol(BGM_HI, 900); });
+document.addEventListener('pointerdown', lobbyMusic);   // the browser lets sound start only after a click
+new MutationObserver(lobbyMusic).observe($app, { childList: true });
 let newsFade = 0;
 function newsVol(to, ms) {
   clearInterval(newsFade);
