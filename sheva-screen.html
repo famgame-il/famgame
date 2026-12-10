@@ -115,12 +115,14 @@ Net.on(m => {
 /* כולם סיימו? ממשיכים לבד אחרי רגע */
 function checkAll() {
   if (!S.players.every(p => S.done.includes(p.id))) return;
-  const k = stepKey(); setTimeout(() => { if (stepKey() === k) advance(); }, 1500);
+  // (10.12.26, Ayelet: "I send, he says something, and I don't manage to read it") - 4.5 s to read the phone's "sent" line
+  const k = stepKey(); setTimeout(() => { if (stepKey() === k) advance(); }, 4500);
 }
 function advance() {
   const k = stepKey(); if (advKey === k) return; advKey = k;
   if (S.phase === 'write') return S.qi < S.nq-1 ? startWrite(S.qi+1) : S.nq < S.nqMax ? startMore() : startSwitch();
-  if (S.phase === 'rate')  return startReveal(S.qi);
+  // (10.12.26, Ayelet: "why do I see the rating right after each question? leave it to the end") - no reveal between questions; the scores come in the results
+  if (S.phase === 'rate')  return S.qi < (S.nq || NQ)-1 ? startRate(S.qi+1) : startSummary();
 }
 /* הטיפ הכי טוב של כל צד בשאלה הזאת */
 function startReveal(qi) {
@@ -153,8 +155,8 @@ function setupQs() {
   S.nq = Math.min(NQ_BASE, S.nqMax);
 }
 function startCountdown() { Object.assign(S, {phase:'countdown', endsAt: Date.now() + COUNTDOWN_SEC*1000}); push(); }
-function startIntro()  { if (!S.qs) setupQs(); Object.assign(S, {phase:'intro', introPart:-1, endsAt:0}); push(); }
-function startWrite(qi){ Object.assign(S, {phase:'write', qi, done:[], vid:null, endsAt: Date.now() + WRITE_SEC*1000}); push(); scheduleBots(); }
+function startIntro()  { if (!S.qs || !S.qs.m || !S.qs.m.length) setupQs();   /* (10.12.26 fix) fresh() starts with empty lists, which are not "missing" */ Object.assign(S, {phase:'intro', introPart:-1, endsAt:0}); push(); }
+function startWrite(qi){ if (!S.qs || !S.qs.m || !S.qs.m.length) setupQs(); Object.assign(S, {phase:'write', qi, done:[], vid:null, endsAt: Date.now() + WRITE_SEC*1000}); push(); scheduleBots(); }
 /* (10.12.26) after the 8th question: "want another one?" - the one at the projector presses; nobody pressed in MORE_SEC = go on */
 function startMore()   { Object.assign(S, {phase:'more', done:[], endsAt: Date.now() + MORE_SEC*1000}); push(); }
 function moreYes()     { if (S.phase !== 'more') return; S.nq++; startWrite(S.qi+1); }
@@ -173,6 +175,9 @@ function startRate(qi) {
                     endsAt: Date.now() + RATE_SEC*1000});
   push(); scheduleBots(); checkAll();
 }
+/* (10.12.26) the summary of the evening: one slide per question (the best tip of each side + who wrote it), then the results */
+const SUM_SEC = 8, SUM_FIRST = 13;   // the first slide also holds the groom's line
+function startSummary() { S.res = computeResults(); Object.assign(S, {phase:'summary', qi:0, endsAt: Date.now() + SUM_FIRST*1000}); push(); }
 function startResults() { S.res = computeResults(); Object.assign(S, {phase:'results', resStep:0, endsAt:0}); push(); runResults(); }
 
 /* השעון של המסך */
@@ -184,7 +189,9 @@ setInterval(() => {
     // the list closes - but only when both sides have someone; otherwise 10 more seconds
     if (left <= 0) { if (S.players.some(p => p.g === 'm') && S.players.some(p => p.g === 'f')) startWrite(0); else { S.endsAt = now + 10000; push(); } }
   }
-  if (S.phase === 'switch') { timerUI(left, SWITCH_SEC*1000); if (left <= 0) startRate(0); }
+  // (10.12.26, Ayelet: "after he says it, keep the text 3 more seconds, then the stars") - waits for the groom to finish + 3 s
+  if (S.phase === 'switch') { timerUI(left, SWITCH_SEC*1000); if (left <= 0 && !(!VOICE.a.paused && !VOICE.a.ended) && Date.now() - (VOICE.endedAt || 0) >= 3000) startRate(0); }
+  if (S.phase === 'summary' && left <= 0) { if (S.qi < (S.nq || NQ)-1) { S.qi++; S.endsAt = now + SUM_SEC*1000; push(); } else startResults(); }
   if (S.phase === 'more')   { timerUI(left, MORE_SEC*1000); if (left <= 0) startSwitch(); }
   if (S.phase === 'reveal') { timerUI(left, REVEAL_SEC*1000); if (left <= 0) { if (S.qi < (S.nq || NQ)-1) startRate(S.qi+1); else startResults(); } }
   finalCount(left, someoneLeft(S));
@@ -250,8 +257,22 @@ function drawScreen() {
     case 'more':      return drawMore();
     case 'rate':      return drawStep('rate');
     case 'reveal':    return $app.innerHTML = `<div class="card">${revealHTML(S)}</div>`;
+    case 'summary':   return drawSummary();
     case 'results':   return drawResults();
   }
+}
+function drawSummary() {
+  const p = (S.res.perQ || [])[S.qi] || {}, n = S.nq || NQ;
+  const box = (b, label) => { const t = p[b];
+    return `<div class="qbox"><span class="role">${label}</span><div class="q">${esc(S.qs[b][S.qi] || '')}</div>
+      ${t ? `<div class="ans" style="margin:10px 0 0"><div class="top"><img class="si" src="${stickerSrc(t.emo)}" alt=""><span class="t">${esc(t.text)}</span></div>
+      <div style="margin-top:8px;font-weight:800;font-size:1.1em">✍️ ${esc(t.name)} · ${t.n ? f1(t.avg) + '⭐' + nR(t) : 'לא דורג'}</div></div>` : '<p class="hint">אין כאן תשובות</p>'}</div>`; };
+  $app.innerHTML = `<div class="card">
+    <div class="progress">📒 הסיכום של הערב · שאלה ${S.qi+1} מתוך ${n}</div>
+    ${host('groom', 'heart', 'רגע לפני שמכריזים... בואו נראה מי כתב את הטיפ הכי טוב בכל שאלה! 📒')}
+    <div class="qs2">${box('m', '🤵 עזרת נשים בתפקיד החתן')}${box('f', '💐 עזרת גברים בתפקיד הכלה')}</div>
+    <div style="text-align:center"><button class="btn small" id="sumSkip">⏩ ישר לתוצאות</button></div></div>`;
+  $('sumSkip').onclick = () => { if (S.phase === 'summary') startResults(); };
 }
 
 function drawLobby() {
@@ -324,6 +345,7 @@ function drawIntro() {
   const finish = () => { if (finished || S.gid !== g || S.phase !== 'intro') return; finished = true; startCountdown(); };   // (10.12.26) -> the last call
   $app.innerHTML = `<div class="card" style="text-align:center">
     <video id="vid" playsinline style="display:none;margin:0 auto;max-width:100%;max-height:64vh;border-radius:22px;border:4px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.35)"></video>
+    <div id="vctl" dir="ltr" style="display:none;margin-top:10px"><button class="btn small" id="vBack">⏪ 10 שניות אחורה</button> <button class="btn small" id="vPlay">⏸️ עצירה</button> <button class="btn small" id="vFwd">10 שניות קדימה ⏩</button></div>
     <div id="fb"></div>
     <div id="introAgain" style="display:none;margin-top:14px"><div style="font-size:1.5em;font-weight:800;margin-bottom:10px">הבנו איך משחקים? 🤔</div><button class="btn" id="replay">🔁 לא הבנו — לנגן שוב</button> <button class="btn goldb" id="go">▶️ הבנו, ממשיכים למשחק!</button></div>
     ${GAME ? `<div class="codebar">📱 עוד לא נכנסתם? קוד המשחק: <span dir="ltr">${esc(GAME.code)}</span></div>` : ''}<p class="sub" id="introCnt" style="margin:4px 0"></p>
@@ -354,7 +376,14 @@ function drawIntro() {
   const CLIPS = ['sheva-game-intro-wide.mp4'], HALF = INTRO.length;
   let clip = 0;
   v.ontimeupdate = () => { if (v.duration) setPart(Math.min(INTRO.length-1, clip * HALF + Math.floor(v.currentTime / v.duration * HALF))); };
-  v.oncanplay = () => { if (fb) return; v.style.display = 'block'; v.play().catch(() => { v.muted = true; v.play().catch(fallback); }); };
+  // (10.12.26, Ayelet: "pause, a few seconds back, a few seconds forward - like a movie")
+  const vPlay = $('vPlay'), syncPlay = () => { vPlay.textContent = v.paused ? '▶️ המשך' : '⏸️ עצירה'; };
+  v.addEventListener('play', syncPlay); v.addEventListener('pause', syncPlay);
+  vPlay.onclick = () => { if (v.paused) { if (v.ended) v.currentTime = 0; $('introAgain').style.display = 'none'; $('skip').style.display = ''; v.play().catch(() => {}); } else v.pause(); };
+  $('vBack').onclick = () => { v.currentTime = Math.max(0, v.currentTime - 10); if (!v.ended) { $('introAgain').style.display = 'none'; $('skip').style.display = ''; } };
+  $('vFwd').onclick = () => { if (v.duration) v.currentTime = Math.min(v.duration - 0.1, v.currentTime + 10); };
+  let begun = false;   // canplay comes again after every jump - start playing only the first time
+  v.oncanplay = () => { if (fb || begun) return; begun = true; v.style.display = 'block'; $('vctl').style.display = ''; v.play().catch(() => { v.muted = true; v.play().catch(fallback); }); };
   // (10.12.26, Ayelet: "after the video - play it again, or continue") - the game starts only when they press continue
   const askAgain = () => { if (finished) return; $('introAgain').style.display = ''; $('skip').style.display = 'none'; };
   $('replay').onclick = () => { $('introAgain').style.display = 'none'; $('skip').style.display = ''; clip = 0; v.currentTime = 0; v.play().catch(() => {}); };
@@ -387,7 +416,7 @@ function drawStep(kind) {
   $app.innerHTML = `<div class="card">
     <div class="progress">${w ? '✍️ כותבים' : '⭐ נותנים כוכבים'} · שאלה ${S.qi+1} מתוך ${S.nq || NQ}</div>
     <div class="tleft big" id="tl"></div><div class="tbar"><i id="tb"></i></div>
-    ${(l => l ? host('groom', ['think','wink','shock','point','heart','shrug'][S.qi % 6], l) : '')(pickOnce(LINES.screen[kind]))}
+    <div id="stepHost"></div>
     <div class="qs2">
       <div class="qbox"><span class="role">${labels[0]}</span><div class="q">${esc(qMen)}</div><div class="chips" id="lm"></div><small class="hint" id="cm"></small></div>
       <div class="qbox"><span class="role">${labels[1]}</span><div class="q">${esc(qWomen)}</div><div class="chips" id="lf"></div><small class="hint" id="cf"></small></div>
@@ -395,12 +424,15 @@ function drawStep(kind) {
     <button class="btn small" id="skip">⏩ ממשיכים בלי לחכות</button>
   </div>`;
   $('skip').onclick = advance;
+  // (10.12.26, Ayelet: "when the question comes I look at my phone, not at him - let him talk ~15 s later") - the groom's line comes after 15 s
+  const k = stepKey(), pose = ['think','wink','shock','point','heart','shrug'][S.qi % 6];
+  setTimeout(() => { const el = $('stepHost'); if (!el || stepKey() !== k) return; const l = pickOnce(LINES.screen[kind]); if (l) el.innerHTML = host('groom', pose, l); }, 15000);
 }
 
 function drawSwitch() {
   $app.innerHTML = `<div class="card">
     <div class="tleft big" id="tl"></div><div class="tbar"><i id="tb"></i></div>
-    ${host('groom','yay','וואו, אספתי מלא טיפים! הפנקס שלי מלא עד הסוף 📒<br><b>מחליפים תפקידים:</b> כל צד מקבל בטלפון את מה שהצד השני כתב — <b>בלי שמות</b> — ונותן כוכבים ⭐<br>בכל שאלה: <b>5 כוכבים רק לשתי תשובות</b>, וגם <b>4 כוכבים רק לשתיים</b>. תשמרו אותם לטיפים ששווים זהב! 🥇','big')}
+    ${host('groom','yay','וואו, אספתי המון טיפים! הפנקס שלי כבר מלא עד הסוף. 📒<br><b>עכשיו מחליפים תפקידים:</b> כל צד מקבל בטלפון את מה שהצד השני כתב, <b>בלי שמות</b>, ונותן כוכבים. ⭐<br>בכל שאלה אפשר לתת <b>5 כוכבים רק לשתי תשובות</b>, ו<b>4 כוכבים רק לשתיים</b>. שמרו אותם לטיפים ששווים זהב! 🥇','big')}
   </div>`;
 }
 
@@ -409,7 +441,7 @@ function computeResults() {
   const A = new Map(S.answers.map(a => [a.aid, a])), R = S.ratings.filter(r => A.has(r.aid));
   const score = S.players.map(p => {
     const rs = R.filter(r => A.get(r.aid).pid === p.id), sum = rs.reduce((s,r) => s + r.stars, 0);
-    return {id: p.id, name: p.name, g: p.g, sum, avg: rs.length ? sum/rs.length : 0};
+    return {id: p.id, name: p.name, g: p.g, sum, n: rs.length, avg: rs.length ? sum/rs.length : 0};
   }).sort((a,b) => b.avg - a.avg || b.sum - a.sum);
   score.forEach((s,i) => s.rank = i + 1);
   const team = g => { const rs = R.filter(r => (playerById(A.get(r.aid).pid) || {}).g === g);
@@ -417,8 +449,24 @@ function computeResults() {
   const per = {}; R.forEach(r => (per[r.aid] = per[r.aid] || []).push(r.stars));
   let best = null, bestAvg = -1;
   Object.entries(per).forEach(([aid, arr]) => { const av = arr.reduce((a,b) => a+b, 0)/arr.length; if (av > bestAvg) { bestAvg = av; best = A.get(aid); } });
-  return {score, tm: team('m'), tf: team('f'),
-          best: best ? {q: S.qs[best.bank][best.qi], emo: best.emo, text: best.text, avg: bestAvg} : null};
+  /* (10.12.26, Ayelet: "at the end I want to see, for each question, how many stars they got - organized, with names")
+     perQ = the best tip of each side in every question (with the writer's name); mine = every player's own tips and their stars */
+  const nq = S.nq || NQ, avgOf = aid => per[aid] ? per[aid].reduce((x,y) => x+y, 0) / per[aid].length : 0;
+  const topOf = (b, qi) => {
+    let t = null;
+    S.answers.filter(a => a.bank === b && a.qi === qi).forEach(a => {
+      const n = (per[a.aid] || []).length, av = avgOf(a.aid);
+      if (!t || av > t.avg || (av === t.avg && n > t.n)) t = {text: a.text, emo: a.emo, avg: av, n, name: (playerById(a.pid) || {}).name || ''};
+    });
+    return t;
+  };
+  const perQ = [];
+  for (let qi = 0; qi < nq; qi++) perQ.push({m: topOf('m', qi), f: topOf('f', qi)});
+  const mine = {};
+  S.answers.forEach(a => { if (a.qi < nq) (mine[a.pid] = mine[a.pid] || []).push({qi: a.qi, bank: a.bank, text: a.text, emo: a.emo, avg: avgOf(a.aid), n: (per[a.aid] || []).length}); });
+  Object.values(mine).forEach(l => l.sort((x,y) => x.qi - y.qi));
+  return {score, tm: team('m'), tf: team('f'), perQ, mine,
+          best: best ? {q: S.qs[best.bank][best.qi], emo: best.emo, text: best.text, avg: bestAvg, n: per[best.aid].length, name: (playerById(best.pid) || {}).name || ''} : null};
 }
 function runResults(from = 0) {     // מנהל המשחק מקדם את התוצאות, וכל הטלפונים מתקדמים איתו
   const g = S.gid; let t = 0;
@@ -561,10 +609,10 @@ function resultsSound(step) {
   if (step < RES_STEPS) showNewest();
   if (step === RES_STEPS) {
     $('rest').innerHTML = `
-    ${r.best ? `<div class="best">💡 <b>הטיפ של הערב</b> (${f1(r.best.avg)}⭐):<br><span class="hint" style="text-align:right;display:block">${esc(r.best.q)}</span>
+    ${r.best ? `<div class="best">💡 <b>הטיפ של הערב</b>${r.best.name ? ` — ✍️ ${esc(r.best.name)}` : ''} (${f1(r.best.avg)}⭐${nR(r.best)}):<br><span class="hint" style="text-align:right;display:block">${esc(r.best.q)}</span>
       <div class="ans" style="margin:8px 0 0"><div class="top"><img class="si" src="${stickerSrc(r.best.emo)}" alt=""><span class="t">${esc(r.best.text)}</span></div></div></div>` : ''}
-    <table><tr><th>#</th><th>שם</th><th>ממוצע</th><th>סה״כ כוכבים</th></tr>
-      ${score.map(s => `<tr><td>${s.rank}</td><td>${esc(s.name)}</td><td>${f1(s.avg)}⭐</td><td>${s.sum}</td></tr>`).join('')}</table>
+    <table><tr><th>מקום</th><th>שם</th><th>ממוצע</th><th>כמה דירגו</th></tr>
+      ${score.map(s => `<tr><td>${s.rank === 1 ? '🥇' : s.rank === 2 ? '🥈' : s.rank === 3 ? '🥉' : s.rank}</td><td>${esc(s.name)}</td><td>${f1(s.avg)}⭐</td><td>${s.n || 0}</td></tr>`).join('')}</table>
     <button class="btn goldb" id="again">משחק חדש עם אותם משתתפים 🔄</button>`;
     $('again').onclick = () => { botTimers.forEach(clearTimeout); usedLines = new Set(); ratedKeys.clear(); S = fresh(S.players); push(); };
   }

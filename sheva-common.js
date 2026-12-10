@@ -71,6 +71,8 @@ const chipsHTML = (list, done) => list.map(p => {
    4 מקום שלישי · 5 מקום שני · 6 תופים · 7 מקום ראשון (קונפטי) · 8 הסוף */
 const RES_STEPS = 8;
 const RES_WAIT = [8200, 7000, 3500, 3500, 6300, 3500, 7000, 5000];   // (10.12.26) room for the drum rolls / booms (screen.html resultsSound)   // כמה זמן כל שלב נשאר לפני הבא
+/* (10.12.26, Ayelet: "how many rated each answer") - "(8 דירוגים)" next to an average */
+const nR = s => s && s.n ? ` <small>(${s.n} ${s.n === 1 ? 'דירוג' : 'דירוגים'})</small>` : '';
 function resultsHTML(r, step) {
   const sc = r.score, w = sc[0];
   const men = sc.filter(s => s.g === 'm'), women = sc.filter(s => s.g === 'f');
@@ -87,19 +89,19 @@ function resultsHTML(r, step) {
     ['groom','point','ועכשיו — המקומות של כל הערב! מקום שלישי...'],
     ['groom','wink','מקום שני...'],
     ['groom','shock','🥁🥁🥁 רגע של מתח... אפילו מתחת לחופה לא הייתי כל כך לחוץ!'],
-    [hostFor(w),'trophy', `${esc(w.name)}! מהיום ${G(w,'אתה היועץ הרשמי','את היועצת הרשמית')} שלנו 🏆`]
+    [hostFor(w),'trophy', `מקום ראשון: ${esc(w.name)}! מהיום ${G(w,'אתה היועץ הרשמי','את היועצת הרשמית')} שלנו 🏆`]
   ][Math.min(step, 7)];
   return `${host(talk[0], talk[1], talk[2], step === 0 || step === 6 ? 'big' : '')}
     ${step >= 1 ? `<div class="teams ${step === 1 ? 'pp' : ''}">
       <div class="team ${tm>=tf?'win':''}"><img src="sheva-bride-yay.jpg" alt=""><div>עזרת גברים</div><div class="n">${tn(tm)}⭐</div><div class="hint">ממוצע כוכבים</div></div>
       <div class="team ${tf>=tm?'win':''}"><img src="sheva-groom-yay.jpg" alt=""><div>עזרת נשים</div><div class="n">${tn(tf)}⭐</div><div class="hint">ממוצע כוכבים</div></div>
     </div>` : ''}
-    ${men[0] ? box(2, `🏅 האלוף של עזרת גברים: <b>${esc(men[0].name)}</b> · ${f1(men[0].avg)}⭐`) : ''}
-    ${women[0] ? box(3, `🏅 האלופה של עזרת נשים: <b>${esc(women[0].name)}</b> · ${f1(women[0].avg)}⭐`) : ''}
+    ${men[0] ? box(2, `🏅 האלוף של עזרת גברים: <b>${esc(men[0].name)}</b> · ${f1(men[0].avg)}⭐${nR(men[0])}<br><small>הכי טוב בעזרת גברים</small>`) : ''}
+    ${women[0] ? box(3, `🏅 האלופה של עזרת נשים: <b>${esc(women[0].name)}</b> · ${f1(women[0].avg)}⭐${nR(women[0])}<br><small>הכי טובה בעזרת נשים</small>`) : ''}
     ${step >= 4 ? '<h2 style="margin-top:16px">🏆 המקומות של הערב</h2>' : ''}
-    ${box(7, `🏆 ${G(w,'נותן','נותנת')} הטיפים של הערב:<br>${esc(w.name)} · ${f1(w.avg)}⭐`, 'first')}
-    ${sc[1] ? box(5, `🥈 מקום שני: <b>${esc(sc[1].name)}</b> · ${f1(sc[1].avg)}⭐`) : ''}
-    ${sc[2] ? box(4, `🥉 מקום שלישי: <b>${esc(sc[2].name)}</b> · ${f1(sc[2].avg)}⭐`) : ''}`;
+    ${box(7, `🥇 מקום ראשון: <b>${esc(w.name)}</b> · ${f1(w.avg)}⭐${nR(w)}`, 'first')}
+    ${sc[1] ? box(5, `🥈 מקום שני: <b>${esc(sc[1].name)}</b> · ${f1(sc[1].avg)}⭐${nR(sc[1])}`) : ''}
+    ${sc[2] ? box(4, `🥉 מקום שלישי: <b>${esc(sc[2].name)}</b> · ${f1(sc[2].avg)}⭐${nR(sc[2])}`) : ''}`;
 }
 
 /* 10, 9, 8... — כשהזמן נגמר ועוד לא כולם סיימו, כולם רואים (מקרן וטלפונים) */

@@ -47,6 +47,7 @@ function keyOf() {
   // הכוכבים: הרשימה של הטלפון הזה מגיעה רגע אחרי השלב — מציירים מחדש כשהיא מגיעה
   const r = S.phase === 'rate' && !d ? (S.rateSet && S.rateSet[me.id] ? '-r' : '-w') : '';
   const intro = '';   // (10.12.26) the video is on the projector only
+  if (S.phase === 'summary') return `${S.gid}-summary`;   // (10.12.26) the list stays put while the projector moves between questions
   return `${S.gid}-${S.phase}-${S.qi}${d}${r}${intro}${S.phase==='results' ? '-' + S.resStep : ''}`;
 }
 function render() {
@@ -72,6 +73,7 @@ function draw(k) {
     case 'more':      return $app.innerHTML = `<div class="card" style="text-align:center">${host(hostFor(me), 'wink', '👀 תסתכלו על המקרן: החתן שואל אם רוצים עוד שאלה!', 'big')}</div>`;
     case 'rate':      return isDone() ? drawWaiting('rated') : drawRate();
     case 'reveal':    return $app.innerHTML = `<div class="card">${revealHTML(S)}</div>`;
+    case 'summary':   return $app.innerHTML = `<div class="card">${host(hostFor(me), 'point', '👀 תסתכלו על המקרן — שם רואים מי כתב את הטיפ הכי טוב בכל שאלה!')}${mineHTML()}</div>`;
     case 'results':   return drawResults();
   }
 }
@@ -197,6 +199,9 @@ function spinReel(reel, target, done) {
 }
 function drawWrite() {
   const p = me, bank = bankFor(p), q = S.qs[bank][S.qi], who = hostFor(p);
+  // (10.12.26, Ayelet: "everything comes together - the groom's punchline, the question, the answer") - a fresh question comes in steps:
+  // the host's line, then the question (1.8 s), then the role (3 s), then the emoji reel (4.2 s) spins at 5.5 s. A refresh shows it all at once.
+  const fresh = !cur[stepKey()];
   let st = cur[stepKey()] || nextSticker(); cur[stepKey()] = st; saveMem();
   const role = bank==='m' ? `${G(p,'אתה','את')} בתפקיד <b>החתן</b> 🤵 — מה הוא עונה?` : `${G(p,'אתה','את')} בתפקיד <b>הכלה</b> 💐 — מה היא עונה?`;
   $app.dataset.emo = st;
@@ -204,10 +209,11 @@ function drawWrite() {
     <div class="progress">שאלה ${S.qi+1} מתוך ${S.nq || NQ}</div>
     <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
     ${host(who, ['point','wink','cheer','heart','shrug','point'][S.qi % 6], say('handoff', p)).replace('class="host','id="hs" class="host')}
-    <div class="who">${esc(p.name)}, מה הטיפ שלך על:</div>
-    <div class="q">${esc(q)}</div>
-    <div style="text-align:center"><span class="role">${role}</span></div>
-    <div class="reel" id="reel"><div class="mark">▼</div><div class="strip"></div></div>
+    <style>.stag{opacity:0;animation:stagIn .7s ease forwards}@keyframes stagIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}</style>
+    <div class="who stag" style="animation-delay:${fresh ? 1.4 : 0}s">${esc(p.name)}, מה הטיפ שלך על:</div>
+    <div class="q stag" style="animation-delay:${fresh ? 1.8 : 0}s">${esc(q)}</div>
+    <div class="stag" style="text-align:center;animation-delay:${fresh ? 3 : 0}s"><span class="role">${role}</span></div>
+    <div class="reel stag" id="reel" style="animation-delay:${fresh ? 4.2 : 0}s"><div class="mark">▼</div><div class="strip"></div></div>
     <div class="after" id="after">
       ${swapGid !== S.gid ? `<button class="btn small" id="swap">🎰 להחליף אימוג׳י (אפשר רק פעם אחת בכל המשחק)</button>
       <div id="sure" style="display:none" class="best">
@@ -225,7 +231,7 @@ function drawWrite() {
     hostSays('hs', who, 'think', say('question', p));
   };
   /* Ayelet 06.12.26 - first the question alone for 3 seconds (time to read it), only then the emojis spin */
-  setTimeout(() => spinReel(reel, st, land), 3000);
+  setTimeout(() => spinReel(reel, st, land), fresh ? 5500 : 1000);
   if ($('swap')) {
     $('swap').onclick = () => { $('swap').style.display = 'none'; $('sure').style.display = 'block'; };
     $('no').onclick = () => { $('sure').style.display = 'none'; $('swap').style.display = 'block'; };
@@ -265,7 +271,7 @@ function drawSwitch() {
   const other = G(me, 'עזרת נשים', 'עזרת גברים');
   $app.innerHTML = `<div class="card" style="text-align:center">
     <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
-    ${host(hostFor(me), 'cheer', `<b>מחליפים תפקידים!</b> 🔄<br>${G(me,'אתה מקבל','את מקבלת')} את מה ש${other} ${G(me,'כתבו','כתבו')} — בלי שמות — ${G(me,'ונותן','ונותנת')} כוכבים ⭐<br>בכל שאלה: <b>5 כוכבים רק לשתיים</b>, וגם <b>4 כוכבים רק לשתיים</b>.`, 'big')}
+    ${host(hostFor(me), 'cheer', `<b>מחליפים תפקידים!</b> 🔄<br>${G(me,'אתה מקבל','את מקבלת')} את מה ש${other} כתבו, בלי שמות, ${G(me,'ונותן','ונותנת')} כוכבים. ⭐<br>בכל שאלה אפשר לתת <b>5 כוכבים רק לשתי תשובות</b>, ו<b>4 כוכבים רק לשתיים</b>.`, 'big')}
   </div>`;
 }
 
@@ -280,7 +286,7 @@ function drawRate() {
   let first = true;
   const paint = () => {
     $app.innerHTML = `<div class="card">
-      <div class="progress">${G(p,'נותן','נותנת')} כוכבים · שאלה ${S.qi+1} מתוך ${NQ}</div>
+      <div class="progress">${G(p,'נותן','נותנת')} כוכבים · שאלה ${S.qi+1} מתוך ${S.nq || NQ}</div>
       <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
       ${hostHtml}
       <div class="q">${esc(q)}</div>
@@ -327,9 +333,18 @@ function drawResults() {
   $app.innerHTML = `<div class="card" style="text-align:center">
     ${host(hostFor(me), won ? 'trophy' : 'heart', line, 'big')}
     <div class="place ${won?'first':''}">המקום שלך: ${mine.rank} מתוך ${r.score.length}<br>${f1(mine.avg)}⭐ בממוצע</div>
-    <div class="hint">🏆 ${esc(r.score[0].name)} · 🥈 ${r.score[1] ? esc(r.score[1].name) : ''} · 🥉 ${r.score[2] ? esc(r.score[2].name) : ''}</div>
+    <div class="hint">🥇 ${esc(r.score[0].name)} · 🥈 ${r.score[1] ? esc(r.score[1].name) : ''} · 🥉 ${r.score[2] ? esc(r.score[2].name) : ''}</div>
     <p class="sub">${myTeam === otherTeam ? 'תיקו בין עזרת גברים לעזרת נשים! 🤝' : myTeam > otherTeam ? `${G(me,'עזרת גברים','עזרת נשים')} ניצחה! 🎉` : `הפעם ${G(me,'עזרת נשים','עזרת גברים')} ניצחה... בפעם הבאה! 💪`}</p>
-  </div>`;
+  </div><div class="card">${mineHTML()}</div>`;
+}
+/* (10.12.26, Ayelet: "at the end, for each question, how many stars it got") - this phone's own tips, question by question */
+function mineHTML() {
+  const l = (S.res && S.res.mine && S.res.mine[me.id]) || [];
+  if (!l.length) return '';
+  return `<h3 style="margin:14px 0 8px">📒 הטיפים שלי</h3>` + l.map(a => `<div class="ans">
+      <div class="hint" style="text-align:right;margin-bottom:6px">${a.qi + 1}. ${esc((S.qs[a.bank] || [])[a.qi] || '')}</div>
+      <div class="top"><img class="si" src="${stickerSrc(a.emo)}" alt=""><span class="t">${esc(a.text)}</span></div>
+      <div style="margin-top:6px;font-weight:800">${a.n ? `${f1(a.avg)}⭐ <small>(${a.n} ${a.n === 1 ? 'דירוג' : 'דירוגים'})</small>` : 'לא דורג'}</div></div>`).join('');
 }
 
 /* ===================== משחק אמיתי: כניסה עם קוד המשחק (06.12.26) =====================
