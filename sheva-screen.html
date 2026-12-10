@@ -196,7 +196,7 @@ setInterval(() => {
     if (left <= 0) { if (S.players.some(p => p.g === 'm') && S.players.some(p => p.g === 'f')) startWrite(0); else { S.endsAt = now + 10000; push(); } }
   }
   // (10.12.26, Ayelet: "after he says it, keep the text 3 more seconds, then the stars") - waits for the groom to finish + 3 s
-  if (S.phase === 'switch') { timerUI(left, SWITCH_SEC*1000); if (left <= 0 && !(!VOICE.a.paused && !VOICE.a.ended) && Date.now() - (VOICE.endedAt || 0) >= 3000) startRate(0); }
+  if (S.phase === 'switch') { timerUI(left, SWITCH_SEC*1000); if (left <= 0 && !(!VOICE.a.paused && !VOICE.a.ended) && Date.now() - (VOICE.endedAt || 0) >= 5000) startRate(0); }   // (10.12.26, Ayelet) 5 s after the groom finishes, then the tips come
   if (S.phase === 'summary' && left <= 0 && !groomTalking()) { if (S.qi < (S.nq || NQ)-1) { S.qi++; S.endsAt = now + SUM_SEC*1000; push(); } else startResults(); }
   if (S.phase === 'more')   { timerUI(left, MORE_SEC*1000); if (left <= 0) startSwitch(); }
   if (S.phase === 'reveal') { timerUI(left, REVEAL_SEC*1000); if (left <= 0) { if (S.qi < (S.nq || NQ)-1) startRate(S.qi+1); else startResults(); } }
