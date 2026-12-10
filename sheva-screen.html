@@ -116,10 +116,16 @@ Net.on(m => {
 function checkAll() {
   if (!S.players.every(p => S.done.includes(p.id))) return;
   // (10.12.26, Ayelet: "I send, he says something, and I don't manage to read it") - 4.5 s to read the phone's "sent" line
-  const k = stepKey(); setTimeout(() => { if (stepKey() === k) advance(); }, 4500);
+  const k = stepKey();
+  const go = () => { if (stepKey() !== k) return; if (groomTalking()) return setTimeout(go, 500); advance(); };
+  setTimeout(go, 4500);
 }
+// (10.12.26, Ayelet: "the question does not change while the groom is in the middle of a line") - wait for him + 1 s
+const groomTalking = () => (!VOICE.a.paused && !VOICE.a.ended) || Date.now() - (VOICE.endedAt || 0) < 1000;
 function advance() {
-  const k = stepKey(); if (advKey === k) return; advKey = k;
+  const k = stepKey(); if (advKey === k) return;
+  if (groomTalking()) return;   // the timer calls again every tick; checkAll retries
+  advKey = k;
   if (S.phase === 'write') return S.qi < S.nq-1 ? startWrite(S.qi+1) : S.nq < S.nqMax ? startMore() : startSwitch();
   // (10.12.26, Ayelet: "why do I see the rating right after each question? leave it to the end") - no reveal between questions; the scores come in the results
   if (S.phase === 'rate')  return S.qi < (S.nq || NQ)-1 ? startRate(S.qi+1) : startSummary();
@@ -191,7 +197,7 @@ setInterval(() => {
   }
   // (10.12.26, Ayelet: "after he says it, keep the text 3 more seconds, then the stars") - waits for the groom to finish + 3 s
   if (S.phase === 'switch') { timerUI(left, SWITCH_SEC*1000); if (left <= 0 && !(!VOICE.a.paused && !VOICE.a.ended) && Date.now() - (VOICE.endedAt || 0) >= 3000) startRate(0); }
-  if (S.phase === 'summary' && left <= 0) { if (S.qi < (S.nq || NQ)-1) { S.qi++; S.endsAt = now + SUM_SEC*1000; push(); } else startResults(); }
+  if (S.phase === 'summary' && left <= 0 && !groomTalking()) { if (S.qi < (S.nq || NQ)-1) { S.qi++; S.endsAt = now + SUM_SEC*1000; push(); } else startResults(); }
   if (S.phase === 'more')   { timerUI(left, MORE_SEC*1000); if (left <= 0) startSwitch(); }
   if (S.phase === 'reveal') { timerUI(left, REVEAL_SEC*1000); if (left <= 0) { if (S.qi < (S.nq || NQ)-1) startRate(S.qi+1); else startResults(); } }
   finalCount(left, someoneLeft(S));
@@ -424,9 +430,18 @@ function drawStep(kind) {
     <button class="btn small" id="skip">⏩ ממשיכים בלי לחכות</button>
   </div>`;
   $('skip').onclick = advance;
-  // (10.12.26, Ayelet: "when the question comes I look at my phone, not at him - let him talk ~15 s later") - the groom's line comes after 15 s
+  // (10.12.26, Ayelet: "when the question comes I look at my phone, not at him") - the groom does not talk right away
   const k = stepKey(), pose = ['think','wink','shock','point','heart','shrug'][S.qi % 6];
-  setTimeout(() => { const el = $('stepHost'); if (!el || stepKey() !== k) return; const l = pickOnce(LINES.screen[kind]); if (l) el.innerHTML = host('groom', pose, l); }, 15000);
+  // (10.12.26, Ayelet: "only after he sees that 3 already wrote") - the line comes once 3 players sent (or everybody, in a smaller game)
+  const need = Math.min(3, S.players.length);
+  const iv = setInterval(() => {
+    const el = $('stepHost');
+    if (!el || stepKey() !== k) return clearInterval(iv);
+    if ((S.done || []).length < need) return;
+    clearInterval(iv);
+    const l = pickOnce(LINES.screen[kind]);
+    if (l) el.innerHTML = host('groom', pose, l);
+  }, 1000);
 }
 
 function drawSwitch() {
