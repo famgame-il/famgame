@@ -7,7 +7,7 @@ import { getAuth } from './firebase-auth.js';
 import { getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, onSnapshot, orderBy, limit, serverTimestamp, getCountFromServer } from './firebase-firestore.js';
 
 const app = getApp(), db = getFirestore(app), auth = getAuth(app);
-const PRICE = 200;
+const PRICE = 250;   // Ayelet 10.12.26 - was 200
 const box = () => document.getElementById('shevaAdmin');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').trim().toUpperCase();
@@ -68,6 +68,8 @@ function draw() {
   const real = orders.filter(o => !isTest(o)), tests = orders.filter(isTest);
   const n = s => real.filter(o => o.status === s).length;
   const income = real.filter(o => o.status === 'paid').reduce((a, o) => a + (Number(o.amountPaid) || 0), 0);
+  /* (10.12.26) the admin has tabs now - the Sheva tab shows how many orders wait for payment */
+  const badge = document.getElementById('admTabSvN'); if (badge) badge.textContent = n('pending') || '';
   document.getElementById('svSum').innerHTML = `⏳ ממתינות: <b>${n('pending')}</b> · ✅ שולמו: <b>${n('paid')}</b> · 💰 הכנסות: <b>${income.toLocaleString('he-IL')} ₪</b>`;
   const tabs = [['pending', 'ממתינות'], ['paid', 'שולמו'], ['cancelled', 'בוטלו'], ['test', `בדיקה (${tests.length})`]];
   document.getElementById('svTabs').innerHTML = tabs.map(([k, t]) => `<button type="button" class="sv-tab${filter === k ? ' on' : ''}" data-sv="tab" data-k="${k}">${t}</button>`).join('');

@@ -158,6 +158,8 @@
 </style>
 </head>
 <body>
+<!-- (10.12.26, Ayelet: "on the Sheva Brachot page you can not go back to the home page") - always-visible back button -->
+<a href="./" id="homeBack" style="position:fixed;top:12px;right:12px;z-index:50;background:rgba(20,16,10,.85);color:#f3dc9b;border:2px solid #c9a24a;border-radius:999px;padding:8px 16px;font:700 16px Rubik,Arial,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)">→ לדף הבית</a>
 
 <!-- ===================== פתיחה ===================== -->
 <header class="hero">
@@ -291,7 +293,7 @@
     <ul>
       <li>😂 <b>צחוק אמיתי</b>: לראות איך עזרת גברים עונה כמו כלה... שווה כל רגע.</li>
       <li>🕍 <b>מתאים לציבור החרדי</b>: עזרת גברים ועזרת נשים, תוכן צנוע.</li>
-      <li>🤝 <b>כולם משתתפים</b>: מהסבתא ועד הבחור הישיבה, כולם עונים ביחד, ואף אחד לא מחכה לתור שלו.</li>
+      <li>🤝 <b>כולם משתתפים</b>: מהסבתא ועד הנכדים, כולם עונים ביחד, ואף אחד לא מחכה לתור שלו.</li>
       <li>🎁 <b>טיפים אמיתיים לזוג</b>: "הטיפ של הערב" נשאר לחתן ולכלה למזכרת.</li>
       <li>✨ <b>בלי הכנה ובלי מנחה</b>: חתן AI מצויר מנחה הכול. לוחצים "מתחילים", והמשחק זז לבד.</li>
     </ul>
@@ -330,9 +332,9 @@
     </div>
 
     <div class="price">
-      <div class="n" id="pr"><bdi>180 ₪</bdi> <span class="old"><bdi>200 ₪</bdi></span></div>
+      <div class="n" id="pr"><bdi>225 ₪</bdi> <span class="old"><bdi>250 ₪</bdi></span></div>
       <div class="s">למשחק אחד לערב שבע ברכות · כולל חתן ה־AI המנחה, כל השאלות והאימוג'ים</div>
-      <div class="launch">🎁 <b>מבצע השקה, כי המשחק חדש!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b>180 ₪</b></div>
+      <div class="launch">🎁 <b>מבצע השקה, כי המשחק חדש!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b>225 ₪</b></div>
     </div>
 
     <!-- Ayelet 30.11.26 - internet filters: same phone check as the family game (same server) -->
@@ -356,7 +358,7 @@
       <div class="crow"><input id="cp" type="text" maxlength="30" autocomplete="off" placeholder="קוד הנחה"><button type="button" id="cpb">הפעלת הקופון</button></div>
       <div class="cmsg" id="cmsg"></div>
       <div class="err" id="err"></div>
-      <div class="total" id="tot">לתשלום: <b>200 ₪</b></div>
+      <div class="total" id="tot">לתשלום: <b>250 ₪</b></div>
       <div style="text-align:center;margin-top:8px"><button class="btn gold" id="send" type="button">🛒 לרכישה: שליחת ההזמנה</button></div>
       <div class="safe">🤝 מיד אחרי שליחת ההזמנה מופיעים כאן פרטי התשלום (ביט). אחרי התשלום נשלחים אליכם במייל קוד המשחק, הקישור לטלפונים והקישור למקרן.</div>
     </div>
@@ -387,14 +389,14 @@ if ('IntersectionObserver' in window) new IntersectionObserver(es => $('bf').cla
 /* ===================== הזמנה (06.12.26) — כמו במשחק המשפחה, על אותו שרת =====================
    !!!חשוב: ההזמנה נשמרת בשרת (shevaOrders). הקופון נבדק מול השרת (shevaCoupons — רק "טביעת אצבע" של הקוד, לא הקוד עצמו).
    מיד אחרי השליחה מופיעים פרטי התשלום. המיילים ("ההזמנה נקלטה", ואחרי התשלום — קוד המשחק והקישורים) נשלחים מהשרת.
-   המחיר: 200 ₪. מבצע השקה: הקופון SHEVA10 = 10% (180 ₪) — מוגדר בניהול, "💍 שבע ברכות". */
+   המחיר: 250 ₪ (10.12.26, היה 200). מבצע השקה: הקופון SHEVA10 = 10% (225 ₪) — מוגדר בניהול, "💍 שבע ברכות". */
 import { initializeApp } from './firebase-app.js';
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from './firebase-firestore.js';
 const app = initializeApp({ apiKey: 'AIzaSyD2RqHxKKtaVNQcSfSmvun88noAr6YhFr8', authDomain: 'minyan-540d0.firebaseapp.com', projectId: 'minyan-540d0',
   storageBucket: 'minyan-540d0.firebasestorage.app', messagingSenderId: '564612348806', appId: '1:564612348806:web:091f4f1ebbb9a4fb9f8a07' }, 'sheva-buy');
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const PRICE = 200;
+const PRICE = 250;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), ms))]);
 const israelToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());

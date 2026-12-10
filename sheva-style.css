@@ -107,3 +107,31 @@ td,th{padding:6px;border-bottom:1px solid #e5dcc4;text-align:right}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 .hint{font-size:14px;color:var(--muted);text-align:center;margin-top:8px}
 .err{color:var(--bad);font-size:15px;text-align:center;min-height:20px;margin-top:6px}
+
+/* ===== (10.12.26, Ayelet: "why is the background blue? it must match the site - everything black or gold") =====
+   Black & gold theme, like getfamgame.com and the explainer video. Overrides the old navy/cream above. */
+:root{ --navy:#e8d29a; --cream:#17130d; --ink:#f3ead4; --muted:#b8ab8c; --st:#f8f5f0; --dk:#241e15; --ln:#4d4130; }
+body{background:radial-gradient(circle at 50% 0%,#3a2d17 0%,#120f0a 55%,#0a0806 100%);color:var(--ink)}
+.card{background:linear-gradient(180deg,#1d1810,#120f0a);color:var(--ink);border-color:var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 1px rgba(232,210,154,.15) inset}
+h1,h2,h3{color:var(--gold2)}
+input[type=text],textarea{background:#fffdf7;color:#222;border-color:var(--gold)}
+.btn{background:var(--dk);color:var(--gold2);border:2px solid var(--gold)}
+.btn.goldb{background:linear-gradient(180deg,#f0d48a,var(--gold));color:#14110c;border:none}
+.btn:disabled{opacity:.45}
+.btn.small{background:transparent;color:var(--muted);border:2px dashed var(--ln)}
+.gbtn{background:var(--dk);color:var(--ink);border-color:var(--ln)}
+.gbtn.on{background:linear-gradient(180deg,#f0d48a,var(--gold));color:#14110c;border-color:var(--gold)}
+.host .bubble{background:var(--dk);color:var(--ink);border-color:var(--gold)}
+.host .bubble b{color:var(--gold2)}
+.tbar{background:#3a3124}
+.chip{background:var(--dk);color:var(--ink);border-color:var(--ln)}
+.chip.ok{background:#1d3322;border-color:#5fae6b;color:#a8e6b0}
+.side,.ans,.team,.place,.best{background:var(--dk);color:var(--ink);border-color:var(--ln)}
+.ri,.ans .si{border-color:var(--ln)}
+.st{background:var(--dk);color:var(--ink);border-color:var(--ln)}
+.limits span{background:var(--gold);color:#14110c}
+.place.first{background:linear-gradient(180deg,#f3dc9b,#c9a54c);color:#14110c;border-color:var(--gold)}
+.team.win{background:#3a2f1c;border-color:var(--gold)}
+td,th{border-bottom-color:var(--ln)}
+.hint,.sub{color:var(--muted)}.role{background:linear-gradient(180deg,#f0d48a,var(--gold));color:#14110c;font-weight:700}
+.big-num{text-shadow:0 4px 0 #000}

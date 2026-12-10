@@ -1,8 +1,11 @@
 /* ===================== קוד משותף: מסך המשחק + הטלפונים ===================== */
 /* זמנים — !!!חשוב: תוכנית של כ־40 דקות (בערך 35–45, תלוי כמה מהר כולם עונים) */
-const NQ = 10;                // כמה שאלות בכל משחק (לכל צד)
+const NQ = 13;                // the most questions in a game (each side) = all the questions in the bank (questions.js, 13 a side)
+/* (10.12.26, Ayelet: "everyone gets 10 questions, then an option to add another") - 10 always; after the 10th the projector asks, up to NQ */
+const NQ_BASE = 10;
+const MORE_SEC = 40;          // nobody pressed? go on to the stars
 const LIMITS = {5:2, 4:2};    // בכל שאלה: 5 כוכבים רק לשתי תשובות, 4 כוכבים רק לשתיים
-const COUNTDOWN_SEC = 10;     // השעון לפני שמתחילים
+const COUNTDOWN_SEC = 20;   // (10.12.26) the last call after the video     // השעון לפני שמתחילים
 const WRITE_SEC = 150;        // זמן לכתוב תשובה לכל שאלה
 const RATE_SEC = 90;          // זמן לתת כוכבים לכל שאלה
 const SWITCH_SEC = 20;        // "מחליפים תפקידים" — 20 שניות, שיספיקו לקרוא
@@ -67,7 +70,7 @@ const chipsHTML = (list, done) => list.map(p => {
    0 תופים · 1 עזרת גברים מול עזרת נשים · 2 האלוף של עזרת גברים · 3 האלופה של עזרת נשים
    4 מקום שלישי · 5 מקום שני · 6 תופים · 7 מקום ראשון (קונפטי) · 8 הסוף */
 const RES_STEPS = 8;
-const RES_WAIT = [3200, 4200, 3500, 3500, 3000, 3000, 3500, 4500];   // כמה זמן כל שלב נשאר לפני הבא
+const RES_WAIT = [8200, 7000, 3500, 3500, 6300, 3500, 7000, 5000];   // (10.12.26) room for the drum rolls / booms (screen.html resultsSound)   // כמה זמן כל שלב נשאר לפני הבא
 function resultsHTML(r, step) {
   const sc = r.score, w = sc[0];
   const men = sc.filter(s => s.g === 'm'), women = sc.filter(s => s.g === 'f');
@@ -117,7 +120,7 @@ function revealHTML(S) {
       <div class="ans" style="margin:8px 0 0"><div class="top"><img class="si" src="${stickerSrc(a.emo)}" alt=""><span class="t">${esc(a.text)}</span></div>
       <div style="text-align:center;font-weight:700;color:var(--navy);margin-top:6px">${f1(a.avg)}⭐</div></div></div>`;
   };
-  return `<div class="progress">שאלה ${S.qi+1} מתוך ${NQ}</div>
+  return `<div class="progress">שאלה ${S.qi+1} מתוך ${S.nq || NQ}</div>
     <div class="tbar"><i id="tb"></i></div>
     ${host('groom', ['wink','yay','heart','cheer','point'][S.qi % 5], pick(LINES.screen.reveal))}
     <h2>💡 הטיפים הכי טובים בשאלה הזאת</h2>

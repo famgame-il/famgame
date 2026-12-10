@@ -20,11 +20,12 @@ let myId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,7)
 let swapGid = null;                     // באיזה משחק כבר השתמשו בהחלפת האימוג'י (פעם אחת בכל המשחק)
 let me = null, S = null, localEnd = 0, viewKey = '', sent = {}, draftG = null, rateDraft = null, joining = false, GAME = null;
 let used = new Set();                   // אימוג'ים שהמשתתף כבר קיבל — לא חוזרים
+let cur = {};                           // (10.12.26) the emoji of each question - a refresh mid-question keeps the same one
 const $app = $('app');
 /* !!!חשוב (06.12.26): רענון הדף בטלפון לא מאבד כלום — אותו משתתף, אותם אימוג'ים, ההחלפה שכבר נוצלה */
 const memKey = () => GAME ? 'sheva-me-' + GAME.code : '';
-function saveMem() { try { if (memKey()) localStorage.setItem(memKey(), JSON.stringify({ used: [...used], swapGid, gid: S && S.gid })); } catch (e) {} }
-function loadMem() { try { const m = JSON.parse(localStorage.getItem(memKey()) || 'null'); if (m) { used = new Set(m.used || []); swapGid = m.swapGid || null; } } catch (e) {} }
+function saveMem() { try { if (memKey()) localStorage.setItem(memKey(), JSON.stringify({ used: [...used], swapGid, cur, gid: S && S.gid })); } catch (e) {} }
+function loadMem() { try { const m = JSON.parse(localStorage.getItem(memKey()) || 'null'); if (m) { used = new Set(m.used || []); swapGid = m.swapGid || null; cur = m.cur || {}; } } catch (e) {} }
 
 Net.on(m => {
   if (m.t === 'send-error' && m.code === 'permission-denied') { if (m.what === 'players') joining = false; return; }
@@ -41,11 +42,11 @@ const isDone = () => S.done.includes(me.id) || !!sent[stepKey()];
 
 function keyOf() {
   if (!S) return 'none';
-  if (!me || !S.players.some(p => p.id === me.id)) return ['lobby','countdown'].includes(S.phase) ? (joining && me ? 'wait' : 'join') : 'late';
+  if (!me || !S.players.some(p => p.id === me.id)) return ['lobby','intro','countdown'].includes(S.phase) ? (joining && me ? 'wait' : 'join') : 'late';
   const d = (S.phase==='write' || S.phase==='rate') && isDone() ? 'd' : '';
   // הכוכבים: הרשימה של הטלפון הזה מגיעה רגע אחרי השלב — מציירים מחדש כשהיא מגיעה
   const r = S.phase === 'rate' && !d ? (S.rateSet && S.rateSet[me.id] ? '-r' : '-w') : '';
-  const intro = S.phase === 'intro' ? '-' + (S.vid && !vidFailed ? 'v' : S.introPart) : '';
+  const intro = '';   // (10.12.26) the video is on the projector only
   return `${S.gid}-${S.phase}-${S.qi}${d}${r}${intro}${S.phase==='results' ? '-' + S.resStep : ''}`;
 }
 function render() {
@@ -63,13 +64,12 @@ function draw(k) {
     case 'countdown': return drawCountdown();
     case 'intro': {                    // ההסבר של החתן — גם בטלפון, יחד עם המקרן
       // !!!חשוב (06.12.26): הסרטון של החתן מתנגן גם בטלפון (בלי קול — הקול מהמקרן), באותה שנייה כמו במקרן
-      if (S.vid && !vidFailed) return drawIntroVideo();
-      const part = INTRO[S.introPart];
-      return $app.innerHTML = `<div class="card" style="text-align:center">${part
-        ? host('groom', part[0], part[1], 'big intro') : host('groom','point','👀 תסתכלו על המקרן — החתן מסביר איך משחקים!','big')}</div>`;
+      // (10.12.26, Ayelet: "the video only on the projector") - the phone just points there
+      return $app.innerHTML = `<div class="card" style="text-align:center">${host('groom','point','👀 תסתכלו על המקרן — החתן מסביר איך משחקים! 🍿<br>עוד רגע מתחילים','big')}</div>`;
     }
     case 'write':     return isDone() ? drawWaiting('waiting') : drawWrite();
     case 'switch':    return drawSwitch();
+    case 'more':      return $app.innerHTML = `<div class="card" style="text-align:center">${host(hostFor(me), 'wink', '👀 תסתכלו על המקרן: החתן שואל אם רוצים עוד שאלה!', 'big')}</div>`;
     case 'rate':      return isDone() ? drawWaiting('rated') : drawRate();
     case 'reveal':    return $app.innerHTML = `<div class="card">${revealHTML(S)}</div>`;
     case 'results':   return drawResults();
@@ -78,7 +78,7 @@ function draw(k) {
 
 /* סרטון הפתיחה בטלפון — מסונכרן למקרן */
 let vidFailed = false;
-const VIDEO_SRC = 'sheva-groom-intro.mp4';
+const VIDEO_SRC = 'sheva-game-intro.mp4';   // (10.12.26) the explainer video, in sync with the projector
 function drawIntroVideo() {
   $app.innerHTML = `<div class="card" style="text-align:center">
     <video id="pv" muted playsinline autoplay preload="auto" src="${VIDEO_SRC}" style="width:100%;max-height:62vh;border-radius:18px;border:3px solid var(--gold);background:#000"></video>
@@ -197,11 +197,11 @@ function spinReel(reel, target, done) {
 }
 function drawWrite() {
   const p = me, bank = bankFor(p), q = S.qs[bank][S.qi], who = hostFor(p);
-  let st = nextSticker();
+  let st = cur[stepKey()] || nextSticker(); cur[stepKey()] = st; saveMem();
   const role = bank==='m' ? `${G(p,'אתה','את')} בתפקיד <b>החתן</b> 🤵 — מה הוא עונה?` : `${G(p,'אתה','את')} בתפקיד <b>הכלה</b> 💐 — מה היא עונה?`;
   $app.dataset.emo = st;
   $app.innerHTML = `<div class="card">
-    <div class="progress">שאלה ${S.qi+1} מתוך ${NQ}</div>
+    <div class="progress">שאלה ${S.qi+1} מתוך ${S.nq || NQ}</div>
     <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
     ${host(who, ['point','wink','cheer','heart','shrug','point'][S.qi % 6], say('handoff', p)).replace('class="host','id="hs" class="host')}
     <div class="who">${esc(p.name)}, מה הטיפ שלך על:</div>
@@ -215,7 +215,8 @@ function drawWrite() {
         <div class="row"><button class="btn goldb" id="yes">כן, להחליף</button><button class="btn" id="no">לא, נשאר</button></div>
       </div>` : ''}
       <textarea id="tx" placeholder="${G(p,'כתוב','כתבי')} תשובה שמתאימה לאימוג׳י..." maxlength="160"></textarea>
-      <button class="btn goldb" id="send">שליחה ✔</button>
+      <p class="hint" id="txHint" style="margin:6px 0 0">✍️ עוד לא נכתב כלום. קודם כותבים טיפ, ואז אפשר לשלוח</p>
+      <button class="btn goldb" id="send" disabled style="opacity:.45">שליחה ✔</button>
     </div></div>`;
   const reel = $('reel'), after = $('after');
   const land = () => {
@@ -231,13 +232,16 @@ function drawWrite() {
     $('yes').onclick = () => {           // ההחלפה היחידה במשחק
       swapGid = S.gid; saveMem(); $('sure').remove(); $('swap').remove();
       after.classList.remove('show'); reel.classList.remove('done');
-      st = nextSticker(); $app.dataset.emo = st;
+      st = nextSticker(); cur[stepKey()] = st; saveMem(); $app.dataset.emo = st;
       spinReel(reel, st, land);
     };
   }
+  // (10.12.26, Ayelet: "nothing written = can't send; say so") - the button wakes up only when there is a tip
+  const syncSend = () => { const has = !!$('tx').value.trim(); $('send').disabled = !has; $('send').style.opacity = has ? '' : '.45'; $('txHint').style.display = has ? 'none' : ''; };
+  $('tx').addEventListener('input', syncSend);
   $('send').onclick = () => {
     const text = $('tx').value.trim();
-    if (!text) { hostSays('hs', who, 'shrug', say('noText', p)); return; }
+    if (!text) { syncSend(); hostSays('hs', who, 'shrug', say('noText', p)); return; }
     sendAnswer(st, text);
   };
 }
@@ -249,7 +253,7 @@ function sendAnswer(emo, text) {
 }
 function drawWaiting(pool) {
   $app.innerHTML = `<div class="card" style="text-align:center">
-    <div class="progress">שאלה ${S.qi+1} מתוך ${NQ}</div>
+    <div class="progress">שאלה ${S.qi+1} מתוך ${S.nq || NQ}</div>
     <div class="tleft" id="tl"></div><div class="tbar"><i id="tb"></i></div>
     ${host(hostFor(me), 'yay', say(pool, me), 'big')}
     <p class="sub" id="cnt"></p>
