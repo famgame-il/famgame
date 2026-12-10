@@ -334,7 +334,7 @@
     <div class="price">
       <div class="n" id="pr"><bdi>225 ₪</bdi> <span class="old"><bdi>250 ₪</bdi></span></div>
       <div class="s">למשחק אחד לערב שבע ברכות · כולל חתן ה־AI המנחה, כל השאלות והאימוג'ים</div>
-      <div class="launch">🎁 <b>מבצע השקה, כי המשחק חדש!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b id="pr10">225 ₪</b></div>
+      <div class="launch">🎁 <b>מבצע השקה ל־10 המזמינים הראשונים!</b> עם קוד הקופון <b class="code">SHEVA10</b> מקבלים 10% הנחה, ומשלמים רק <b id="pr10">225 ₪</b></div>
     </div>
 
     <!-- Ayelet 30.11.26 - internet filters: same phone check as the family game (same server) -->
@@ -432,6 +432,9 @@ async function applyCoupon() {
   showTotal(); return !!found;
 }
 $('cpb').onclick = applyCoupon;
+/* (10.12.26) a gift voucher link (?cp=GIFT-XXXXX) - the code is already in the form */
+const cpFromLink = new URLSearchParams(location.search).get('cp');
+if (cpFromLink) { $('cp').value = cpFromLink.slice(0, 30); applyCoupon(); }
 /* (10.12.26) Ayelet sets the price in the admin ("💰 מחיר המשחק") - show it everywhere on the page */
 withTimeout(getDoc(doc(db, 'settings', 'shevaPricing')), 10000).then(s => {
   const p = s.exists() ? Math.round(Number(s.data().price)) : 0; if (!(p >= 1 && p <= 10000) || p === PRICE) return;

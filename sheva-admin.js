@@ -223,13 +223,78 @@ async function loadGifts() {
   try { const s = await getDoc(doc(db, 'settings', 'shevaSecret')); gifts = (s.exists() && s.data().gifts) || []; } catch (e) { console.warn('sheva gifts', e); }
   drawGifts();
 }
-const giftText = g => `🎁 ${g.to ? `${g.to}, ` : ''}קיבלתם במתנה את המשחק "טיפים לזוג הצעיר" לשבע ברכות! 💍\nמזמינים כאן: ${page('sheva.html')}#buy\nבטופס, בשדה "קוד קופון", מקלידים: ${g.code}\nוהמשחק בחינם 🎉 (הקוד טוב להזמנה אחת)\nמזל טוב!`;
+/* (10.12.26) the link opens the order form with the code already inside (sheva.html reads ?cp=) */
+const giftLink = g => `${page('sheva.html')}?cp=${encodeURIComponent(g.code)}#buy`;
+const giftText = g => `🎁 ${g.to ? `${g.to}, ` : ''}קיבלתם במתנה את המשחק "טיפים לזוג הצעיר" לשבע ברכות! 💍\nמזמינים כאן (הקוד כבר בפנים): ${giftLink(g)}\nקוד השובר: ${g.code}\nוהמשחק בחינם 🎉 (הקוד טוב להזמנה אחת)\nמזל טוב!`;
 const giftWa = g => { const p = String(g.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p; return `https://wa.me/${to}?text=${encodeURIComponent(giftText(g))}`; };
+/* (10.12.26, Ayelet: "a picture like in the Hanukkah game, and send the picture together") - the voucher as a picture, black and gold like the Sheva game */
+function giftCanvas(g) {
+  const W = 1200, H = 675, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), GOLD = '#e8c66a', F = 'Rubik, Heebo, Arial, sans-serif';
+  const bg = x.createRadialGradient(W / 2, 0, 50, W / 2, H / 2, 800); bg.addColorStop(0, '#3d3220'); bg.addColorStop(.6, '#17140e'); bg.addColorStop(1, '#080706');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
+  x.strokeStyle = GOLD; x.lineWidth = 6; rr(20, 20, W - 40, H - 40, 26); x.stroke();
+  x.strokeStyle = 'rgba(232,198,106,.45)'; x.lineWidth = 1.5; x.setLineDash([5, 5]); rr(32, 32, W - 64, H - 64, 18); x.stroke(); x.setLineDash([]);
+  x.fillStyle = 'rgba(255,225,150,.85)'; x.textAlign = 'center';
+  [[160, 105, 20], [305, 132, 14], [1010, 76, 20], [1104, 211, 14], [862, 470, 16], [405, 520, 12]].forEach(([a, b, s]) => { x.font = `${s}px ${F}`; x.fillText('✦', a, b); });
+  const t = (s, X, y, size, color = '#fff', w = 1000, weight = 900) => { x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText(s, X, y, w); };
+  const load = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+  return load('sheva-groom-heart.jpg').then(groom => {
+    x.direction = 'ltr'; x.font = `500 19px ${F}`; x.fillStyle = 'rgba(255,255,255,.7)'; x.textAlign = 'left'; x.fillText('www.getfamgame.com', 44, 58);
+    t('🎁 שובר מתנה 🎁', W / 2, 95, 32, GOLD);
+    x.save(); x.shadowColor = 'rgba(232,198,106,.55)'; x.shadowBlur = 18;
+    const gg = x.createLinearGradient(0, 120, 0, 190); gg.addColorStop(0, '#fff0bf'); gg.addColorStop(1, '#d9a93c');
+    t(g.to ? `${g.to}, קיבלתם מתנה!` : 'קיבלתם מתנה!', W / 2, 172, 62, gg, 1000); x.restore();
+    t('המשחק "טיפים לזוג הצעיר" לשבע ברכות 💍', W / 2, 228, 34, '#fff', 1000, 800);
+    t('עם חתן ה־AI שמנחה את כל המשחק מהמקרן', W / 2, 272, 24, '#f1e2b8', 900, 500);
+    x.fillStyle = 'rgba(255,255,255,.07)'; x.strokeStyle = 'rgba(232,198,106,.5)'; x.lineWidth = 1.5; rr(300, 300, 600, 60, 16); x.fill(); x.stroke();
+    t('בלי תשלום · בלי הכנה · כל אחד מהטלפון שלו', W / 2, 340, 25, '#ffe9b0', 580, 700);
+    t('קוד השובר', W / 2, 400, 19, 'rgba(255,255,255,.75)', 400, 500);
+    const pg = x.createLinearGradient(0, 414, 0, 472); pg.addColorStop(0, '#fff0bf'); pg.addColorStop(1, '#d9a93c');
+    x.fillStyle = pg; rr(420, 414, 360, 60, 14); x.fill();
+    x.direction = 'ltr'; x.font = `900 36px ${F}`; x.fillStyle = '#17140e'; x.textAlign = 'center'; x.fillText(g.code, W / 2, 457);
+    t('קוד חד־פעמי, להזמנה אחת', W / 2, 505, 20, GOLD, 500, 700);
+    t('איך מממשים?', W / 2, 550, 22, '#fff', 300, 700);
+    const step = (s, cx, cy, w) => { x.fillStyle = 'rgba(120,95,45,.85)'; rr(cx - w / 2, cy - 22, w, 44, 12); x.fill(); t(s, cx, cy + 8, 21, '#fff', w - 16, 500); };
+    step('1 · נכנסים לקישור', 860, 596, 230); step('2 · ממלאים תאריך ופרטים', 620, 596, 250); step('3 · המשחק בחינם 🎉', 380, 596, 220);
+    if (groom) {
+      const bx = 50, by = 430, bw = 170, bh = 170; x.save(); rr(bx, by, bw, bh, 18); x.clip();
+      const s = Math.max(bw / groom.width, bh / groom.height), w = groom.width * s, h = groom.height * s; x.drawImage(groom, bx + (bw - w) / 2, by + (bh - h) / 2, w, h); x.restore();
+      x.strokeStyle = GOLD; x.lineWidth = 3; rr(bx, by, bw, bh, 18); x.stroke();
+    }
+    /* two gold rings (drawn - an emoji may show as a square) */
+    x.save(); x.shadowColor = 'rgba(255,210,110,.9)'; x.shadowBlur = 16; x.strokeStyle = GOLD; x.lineWidth = 9;
+    x.beginPath(); x.ellipse(1060, 545, 38, 30, -0.3, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.ellipse(1108, 560, 38, 30, 0.3, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#fff6d8'; x.beginPath(); x.moveTo(1048, 505); x.lineTo(1058, 492); x.lineTo(1068, 505); x.lineTo(1058, 516); x.closePath(); x.fill();
+    x.restore();
+    return c;
+  });
+}
+async function showGiftPic(g, el) {
+  const c = await giftCanvas(g), url = c.toDataURL('image/png');
+  el.innerHTML = `<img src="${url}" alt="שובר מתנה" style="max-width:100%;width:340px;border-radius:12px;display:block;margin:8px 0">
+    <div class="order-actions"><button class="game-btn" type="button" data-gs="1" style="background:#128c7e;color:#fff">📤 שליחת התמונה + ההודעה (וואטסאפ)</button><a class="game-btn" style="text-decoration:none" download="שובר-מתנה-${esc(g.code)}.png" href="${url}">⬇️ הורדת התמונה</a></div>
+    <p class="smallnote">📤 שולח את <b>התמונה יחד עם ההודעה והקישור</b>: בוחרים וואטסאפ ואת איש הקשר (הכי טוב מהטלפון). במחשב שלא מאפשר: מורידים את התמונה ומצרפים אותה להודעה של "💬 שליחה בוואטסאפ".</p><p class="smallnote" data-gsmsg role="status"></p>`;
+  el.querySelector('[data-gs]').onclick = async () => {
+    const sm = el.querySelector('[data-gsmsg]');
+    try {
+      const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+      const file = new File([blob], `שובר-מתנה-${g.code}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: giftText(g) }); sm.textContent = '✓ נפתח השיתוף: בוחרים וואטסאפ ואת איש הקשר.'; }
+      else sm.textContent = 'במכשיר הזה אי אפשר לשתף תמונה ישירות. מורידים את התמונה (⬇️) ושולחים אותה בוואטסאפ יחד עם ההודעה (💬).';
+    } catch (e) { if (e && e.name !== 'AbortError') { console.warn(e); sm.textContent = 'השיתוף לא הצליח. מורידים את התמונה ומצרפים אותה ידנית.'; } }
+  };
+}
 function drawGifts() {
   const el = document.getElementById('svGifts'); if (!el) return;
   el.innerHTML = gifts.length ? gifts.slice().reverse().map(g => `<div class="sv-row${g.usedBy ? ' cancelled' : ''}"><b dir="ltr">${esc(g.code)}</b> · ${esc(g.to || 'בלי שם')}${g.phone ? ` · <span dir="ltr">${esc(g.phone)}</span>` : ''} · ${g.usedBy ? `✅ נוצל (הזמנה ${esc(g.usedBy)})` : '🎁 עוד לא נוצל'}
-      ${g.usedBy ? '' : `<div class="order-actions" style="margin-top:6px"><a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff" target="_blank" rel="noopener" href="${giftWa(g)}">💬 שליחה בוואטסאפ</a><button class="game-btn" type="button" data-giftcopy="${esc(g.code)}">העתקת ההודעה</button></div>`}</div>`).join('') : '<p class="smallnote">עוד אין שוברים.</p>';
-  el.onclick = e => { const c = e.target.dataset.giftcopy; if (!c) return; const g = gifts.find(x => x.code === c); navigator.clipboard.writeText(giftText(g)); e.target.textContent = 'הועתק ✓'; };
+      ${g.usedBy ? '' : `<div class="order-actions" style="margin-top:6px"><button class="game-btn" type="button" data-giftpic="${esc(g.code)}">🖼️ תמונת השובר</button><a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff" target="_blank" rel="noopener" href="${giftWa(g)}">💬 שליחה בוואטסאפ</a><button class="game-btn" type="button" data-giftcopy="${esc(g.code)}">העתקת ההודעה</button></div><div data-picbox="${esc(g.code)}"></div>`}</div>`).join('') : '<p class="smallnote">עוד אין שוברים.</p>';
+  el.onclick = e => {
+    const p = e.target.dataset.giftpic; if (p) { showGiftPic(gifts.find(x => x.code === p), el.querySelector(`[data-picbox="${p}"]`)); return; }
+    const c = e.target.dataset.giftcopy; if (!c) return; const g = gifts.find(x => x.code === c); navigator.clipboard.writeText(giftText(g)); e.target.textContent = 'הועתק ✓';
+  };
 }
 async function makeGift() {
   const msg = document.getElementById('svGiftMsg'), to = document.getElementById('svGiftTo').value.trim().slice(0, 40);
@@ -243,7 +308,8 @@ async function makeGift() {
     gifts.push({ code, to, phone, createdAt: Date.now() });
     await setDoc(doc(db, 'settings', 'shevaSecret'), { gifts }, { merge: true });
     document.getElementById('svGiftTo').value = ''; document.getElementById('svGiftPh').value = '';
-    msg.textContent = `נוצר שובר ${code} ✓ — עכשיו לוחצים "💬 שליחה בוואטסאפ".`; drawGifts();
+    msg.textContent = `נוצר שובר ${code} ✓ — הנה התמונה. לוחצים "📤 שליחת התמונה + ההודעה".`; drawGifts();
+    const pb = document.querySelector(`[data-picbox="${code}"]`); if (pb) showGiftPic(gifts[gifts.length - 1], pb);
   } catch (e) { console.warn(e); msg.textContent = 'לא הצלחנו ליצור שובר. נסי שוב.'; }
 }
 
