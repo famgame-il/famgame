@@ -465,7 +465,10 @@ function computeResults() {
   const mine = {};
   S.answers.forEach(a => { if (a.qi < nq) (mine[a.pid] = mine[a.pid] || []).push({qi: a.qi, bank: a.bank, text: a.text, emo: a.emo, avg: avgOf(a.aid), n: (per[a.aid] || []).length}); });
   Object.values(mine).forEach(l => l.sort((x,y) => x.qi - y.qi));
-  return {score, tm: team('m'), tf: team('f'), perQ, mine,
+  // (10.12.26, Ayelet: "at the end - the answers that got the most") - the 5 best tips of the evening, with names
+  const top = S.answers.filter(a => a.qi < nq && per[a.aid]).map(a => ({q: S.qs[a.bank][a.qi], emo: a.emo, text: a.text, avg: avgOf(a.aid), n: per[a.aid].length, name: (playerById(a.pid) || {}).name || ''}))
+                .sort((x,y) => y.avg - x.avg || y.n - x.n).slice(0, 5);
+  return {score, tm: team('m'), tf: team('f'), perQ, mine, top,
           best: best ? {q: S.qs[best.bank][best.qi], emo: best.emo, text: best.text, avg: bestAvg, n: per[best.aid].length, name: (playerById(best.pid) || {}).name || ''} : null};
 }
 function runResults(from = 0) {     // מנהל המשחק מקדם את התוצאות, וכל הטלפונים מתקדמים איתו
@@ -609,10 +612,14 @@ function resultsSound(step) {
   if (step < RES_STEPS) showNewest();
   if (step === RES_STEPS) {
     $('rest').innerHTML = `
-    ${r.best ? `<div class="best">💡 <b>הטיפ של הערב</b>${r.best.name ? ` — ✍️ ${esc(r.best.name)}` : ''} (${f1(r.best.avg)}⭐${nR(r.best)}):<br><span class="hint" style="text-align:right;display:block">${esc(r.best.q)}</span>
+    ${r.best && (r.top || []).length <= 1 ? `<div class="best">💡 <b>הטיפ של הערב</b>${r.best.name ? ` — ✍️ ${esc(r.best.name)}` : ''} · ${f1(r.best.avg)}⭐${nR(r.best)}<br><span class="hint" style="text-align:right;display:block">${esc(r.best.q)}</span>
       <div class="ans" style="margin:8px 0 0"><div class="top"><img class="si" src="${stickerSrc(r.best.emo)}" alt=""><span class="t">${esc(r.best.text)}</span></div></div></div>` : ''}
     <table><tr><th>מקום</th><th>שם</th><th>ממוצע</th><th>כמה דירגו</th></tr>
       ${score.map(s => `<tr><td>${s.rank === 1 ? '🥇' : s.rank === 2 ? '🥈' : s.rank === 3 ? '🥉' : s.rank}</td><td>${esc(s.name)}</td><td>${f1(s.avg)}⭐</td><td>${s.n || 0}</td></tr>`).join('')}</table>
+    ${(r.top || []).length > 1 ? `<h3 style="margin:18px 0 8px">🌟 הטיפים הכי טובים של הערב</h3>` + r.top.map((t, i) => `<div class="ans">
+      <div class="hint" style="text-align:right;margin-bottom:6px">${i === 0 ? '💡 <b>הטיפ של הערב</b> · ' : `${i + 1}. `}${esc(t.q)}</div>
+      <div class="top"><img class="si" src="${stickerSrc(t.emo)}" alt=""><span class="t">${esc(t.text)}</span></div>
+      <div style="margin-top:6px;font-weight:800">✍️ ${esc(t.name)} · ${f1(t.avg)}⭐${nR(t)}</div></div>`).join('') : ''}
     <button class="btn goldb" id="again">משחק חדש עם אותם משתתפים 🔄</button>`;
     $('again').onclick = () => { botTimers.forEach(clearTimeout); usedLines = new Set(); ratedKeys.clear(); S = fresh(S.players); push(); };
   }
