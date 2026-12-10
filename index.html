@@ -4576,7 +4576,7 @@ function hostListen(c) {
 /* Ayelet 13.11.26 - "every stage has its own place - no explanation, talk or picture of another stage mixed into it":
    every moment belongs to its own stage only (the results line is not said on the next stage's screen any more) */
 const HOST_MOMENT_STAGES = {
-  welcome: ['photos'], groupJoined: ['photos'], photosOpen: ['photos'], askAllHere: ['photos'], startSoon: ['photos'], hold: ['photos'],
+  welcome: ['photos'], groupJoined: ['photos'], photosOpen: ['photos'], camWait: ['photos'], askAllHere: ['photos'], startSoon: ['photos'], hold: ['photos'],
   everyoneHere: ['photos', 'eyes'], stage1Start: ['photos', 'eyes'],
   eyesDone: ['eyesDone'], assocIntro: ['assocIntro'], assocJudging: ['assoc', 'assocCheck'], assocStart: ['assoc'], eyesFirst: ['eyes'], recFirst: ['whoRecord'], recHurry: ['whoRecord'], recIdle: ['whoRecord'], lastOne: ['photos', 'eyes', 'assoc', 'whoRecord', 'whoGuess'], seeFirst: ['assoc'], seeMinute: ['assoc'], assocDone: ['assocDone'],
   whoIntro: ['whoIntro'], whoGuessStart: ['whoGuess'], whoProjStart: ['whoGuess'], whoDone: ['whoDone'],
@@ -4995,7 +4995,12 @@ function gotItHtml(c, k) {
     const waiting = need ? n < need : n < 2;
     return waiting
       ? `<div class="gotit done">✅ מעולה! <strong>מחכים שיצטרפו עוד קבוצות</strong> — הצטרפו ${n}${need ? `, צריך לפחות ${need}` : ''}. אי־אפשר לשחק עם קבוצה אחת: שלחו לשאר הקבוצות את הקישור למשחק. כשמספיק קבוצות הצטרפו וכולן לחצו ”הבנתי” — אלקנה פותח את השלב.</div>`
-      : '<div class="gotit done">✅ מעולה! ברגע שכל הקבוצות לוחצות ”הבנתי” — אלקנה פותח את השלב.</div>';
+      /* Ayelet 09.12.26 (Stern's game: "everybody pressed and the camera did not come, it looked stuck"): say clearly that the camera
+         opens for all the groups together, that it is not stuck, and which groups did not press yet */
+      : (() => {
+        const no = (c.allGroups || []).filter(g => !(g.gotIt && g.gotIt.s1)).map(g => esc(g.name));
+        return `<div class="gotit done">✅ מעולה! <strong>📸 המצלמה נפתחת לכל הקבוצות ביחד</strong>, ברגע שכולן לוחצות ”הבנתי”.<br>אל דאגה, זה לא תקוע!${no.length ? `<br><span class="smallnote">⏳ עוד לא לחצו: ${no.join(', ')}</span>` : ''}</div>`;
+      })();
   }
   return c.group.gotIt && c.group.gotIt[k]
     ? '<div class="gotit done">✅ מעולה! ברגע שכל הקבוצות לוחצות ”הבנתי” — אלקנה פותח את השלב (לכל היותר 3 דקות).</div>'
