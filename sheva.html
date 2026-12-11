@@ -7,7 +7,8 @@
 <meta name="description" content="משחק מצחיק לשבע ברכות: עזרת נשים עונות כמו חתן, עזרת גברים עונים כמו כלה. טלפון לכל משתתף או זוג, חתן AI מצויר מנחה על המקרן — צחוק לכל המשפחה.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--navy:#17140e;--navy2:#2b2417;--gold:#c9a54c;--gold2:#e8d29a;--cream:#fdf8ee;--ink:#2a2a35;--muted:#6b6b7b;--wa:#25d366}
+  /* Ayelet 11.12.26 ("it's brown, not black") - true black with a soft gold glow (was #17140e / #2b2417 / #3d3220) */
+  :root{--navy:#0b0b0d;--navy2:#1b1b1f;--gold:#c9a54c;--gold2:#e8d29a;--cream:#fdf8ee;--ink:#2a2a35;--muted:#6b6b7b;--wa:#25d366}
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{margin:0;font-family:'Rubik',Arial,sans-serif;color:var(--ink);background:var(--cream);line-height:1.6}
@@ -21,13 +22,13 @@
   h2{font-size:36px;color:var(--navy);margin:0 0 10px;text-align:center}
   .lead{font-size:19px;color:var(--muted);text-align:center;margin:0 auto 40px;max-width:680px}
   section{padding:80px 0}
-  .dark{background:radial-gradient(circle at 50% 0%,#3d3220 0%,var(--navy) 60%,#080706 100%);color:#fff}
+  .dark{background:radial-gradient(circle at 50% 0%,rgba(201,165,76,.16) 0%,transparent 45%),var(--navy);color:#fff}
   .dark h2{color:#fff}.dark .lead{color:#c8d0e6}
   .goldbg{background:linear-gradient(160deg,#f6e7bf 0%,#ecd497 55%,#e2c374 100%)}
   .goldbg .lead{color:#5a4a22}
 
   /* ---- פתיחה ---- */
-  .hero{background:radial-gradient(circle at 70% 0%,#3d3220 0%,var(--navy) 55%,#080706 100%);color:#fff;padding:60px 0 80px;position:relative;overflow:hidden}
+  .hero{background:radial-gradient(circle at 70% 0%,rgba(201,165,76,.18) 0%,transparent 45%),var(--navy);color:#fff;padding:60px 0 80px;position:relative;overflow:hidden}
   .hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 80%,rgba(201,165,76,.18),transparent 45%)}
   .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;position:relative}
   .tag{display:inline-block;background:rgba(232,210,154,.15);border:1px solid rgba(232,210,154,.5);color:var(--gold2);border-radius:30px;padding:5px 16px;font-size:15px;margin-bottom:16px}
@@ -145,7 +146,7 @@
   .buyfloat{position:fixed;bottom:18px;left:18px;z-index:50;background:linear-gradient(180deg,#ecd08a,var(--gold));color:var(--navy);font-weight:800;font-size:19px;
     padding:13px 24px;border-radius:40px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35);border:3px solid #fff;transition:opacity .3s,transform .3s}
   .buyfloat.hide{opacity:0;transform:translateY(20px);pointer-events:none}
-  footer{background:#080706;color:#8d95ad;text-align:center;padding:24px;font-size:14px}
+  footer{background:#050506;color:#8d95ad;text-align:center;padding:24px;font-size:14px}
 
   @media (max-width:900px){
     .hero .wrap{grid-template-columns:1fr}

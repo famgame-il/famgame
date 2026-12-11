@@ -110,9 +110,10 @@ td,th{padding:6px;border-bottom:1px solid #e5dcc4;text-align:right}
 
 /* ===== (10.12.26, Ayelet: "why is the background blue? it must match the site - everything black or gold") =====
    Black & gold theme, like getfamgame.com and the explainer video. Overrides the old navy/cream above. */
-:root{ --navy:#e8d29a; --cream:#17130d; --ink:#f3ead4; --muted:#b8ab8c; --st:#f8f5f0; --dk:#241e15; --ln:#4d4130; }
-body{background:radial-gradient(circle at 50% 0%,#3a2d17 0%,#120f0a 55%,#0a0806 100%);color:var(--ink)}
-.card{background:linear-gradient(180deg,#1d1810,#120f0a);color:var(--ink);border-color:var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 1px rgba(232,210,154,.15) inset}
+/* (11.12.26, Ayelet: "it's brown, not black") - true black + a soft gold glow; the dark boxes neutral grey-black (were brown) */
+:root{ --navy:#e8d29a; --cream:#0d0d0f; --ink:#f3ead4; --muted:#b8ab8c; --st:#f8f5f0; --dk:#1b1b1f; --ln:#45413a; }
+body{background:radial-gradient(circle at 50% 0%,rgba(201,165,76,.15) 0%,transparent 45%),#0b0b0d;color:var(--ink)}
+.card{background:linear-gradient(180deg,#17171a,#0e0e10);color:var(--ink);border-color:var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 1px rgba(232,210,154,.15) inset}
 h1,h2,h3{color:var(--gold2)}
 input[type=text],textarea{background:#fffdf7;color:#222;border-color:var(--gold)}
 .btn{background:var(--dk);color:var(--gold2);border:2px solid var(--gold)}
@@ -123,7 +124,7 @@ input[type=text],textarea{background:#fffdf7;color:#222;border-color:var(--gold)
 .gbtn.on{background:linear-gradient(180deg,#f0d48a,var(--gold));color:#14110c;border-color:var(--gold)}
 .host .bubble{background:var(--dk);color:var(--ink);border-color:var(--gold)}
 .host .bubble b{color:var(--gold2)}
-.tbar{background:#3a3124}
+.tbar{background:#2a2a2e}
 .chip{background:var(--dk);color:var(--ink);border-color:var(--ln)}
 .chip.ok{background:#1d3322;border-color:#5fae6b;color:#a8e6b0}
 .side,.ans,.team,.place,.best{background:var(--dk);color:var(--ink);border-color:var(--ln)}
@@ -131,7 +132,7 @@ input[type=text],textarea{background:#fffdf7;color:#222;border-color:var(--gold)
 .st{background:var(--dk);color:var(--ink);border-color:var(--ln)}
 .limits span{background:var(--gold);color:#14110c}
 .place.first{background:linear-gradient(180deg,#f3dc9b,#c9a54c);color:#14110c;border-color:var(--gold)}
-.team.win{background:#3a2f1c;border-color:var(--gold)}
+.team.win{background:#24221d;border-color:var(--gold)}
 td,th{border-bottom-color:var(--ln)}
 .hint,.sub{color:var(--muted)}.role{background:linear-gradient(180deg,#f0d48a,var(--gold));color:#14110c;font-weight:700}
 .big-num{text-shadow:0 4px 0 #000}
