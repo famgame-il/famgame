@@ -70,7 +70,7 @@ const chipsHTML = (list, done) => list.map(p => {
    0 תופים · 1 עזרת גברים מול עזרת נשים · 2 האלוף של עזרת גברים · 3 האלופה של עזרת נשים
    4 מקום שלישי · 5 מקום שני · 6 תופים · 7 מקום ראשון (קונפטי) · 8 הסוף */
 const RES_STEPS = 8;
-const RES_WAIT = [8200, 7000, 3500, 3500, 6300, 3500, 10000, 5000];   // (10.12.26) room for the drum rolls / booms (screen.html resultsSound)   // כמה זמן כל שלב נשאר לפני הבא
+const RES_WAIT = [9800, 7000, 3500, 3500, 6300, 3500, 10000, 5000];   // (11.12.26: step 0 = 3 s tune + the 5.6 s groom video) (10.12.26) room for the drum rolls / booms (screen.html resultsSound)   // כמה זמן כל שלב נשאר לפני הבא
 const CLOSING_LINE = 'תודה רבה לכולכם! 💛<br>תודה שבאתם לשמוח איתנו בשמחה שלנו.<br>ועכשיו — <b>כפיים לכולם!</b> 👏👏👏';
 /* (10.12.26, Ayelet: "how many rated each answer") - "(8 דירוגים)" next to an average */
 const nR = s => s && s.n ? ` <small>(${s.n} ${s.n === 1 ? 'דירוג' : 'דירוגים'})</small>` : '';

@@ -325,6 +325,10 @@ function drawResults() {
   const r = S.res, step = S.resStep;
   if (step < RES_STEPS) {               // אותן תוצאות כמו במקרן, באותו רגע
     $app.innerHTML = `<div class="card">${resultsHTML(r, step)}</div>`;
+    // (11.12.26) the groom results video, muted (the sound comes from the projector), together with the projector after its 3 s tune
+    if (step === 0) { const v = document.createElement('video'); v.src = 'sheva-groom-results.mp4'; v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.style.cssText = 'display:block;margin:0 auto 10px;width:100%;max-width:340px;border-radius:18px;border:3px solid var(--gold)';
+      v.onerror = () => v.remove(); $app.querySelector('.card').prepend(v); setTimeout(() => { if (v.isConnected) v.play().catch(() => {}); }, 3000); }
     if (step === 7) confetti();
     showNewest();
     return;

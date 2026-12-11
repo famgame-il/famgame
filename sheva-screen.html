@@ -58,6 +58,8 @@ function groomSpeaks() {
   if (S.phase !== 'results') { if (!NEWS.paused) NEWS.pause(); SFX.step = -1; }   // the news tune only in the results
   // (11.12.26, Ayelet: "once the explainer video starts, the groom must stop his lines") - silent during the video
   if (S.phase === 'intro') { clearTimeout(VOICE.ht); if (!VOICE.a.paused) VOICE.a.pause(); return; }
+  // (11.12.26, Ayelet: "put the groom video into the game") - the drums line is said by the video, not by the voice file (unless the video failed)
+  if (S.phase === 'results' && S.resStep === 0 && !GRV.failed) return;
   const img = $app.querySelector('.host img[alt="החתן"]'), b = img && img.closest('.host').querySelector('.bubble');
   if (!b) return;
   const t = (b.dataset.say || b.innerText).replace(VOICE_EMO, '').replace(/\s+/g, ' ').trim();
@@ -642,10 +644,32 @@ function clapAfterVoice(step) {
   };
   setTimeout(wait, 400);
 }
+/* (11.12.26, Ayelet: "the groom video is great - put it into the real game") - results step 0 (drums):
+   after the 3 s of news tune the groom video plays big on the projector with its own voice; the tune goes soft under it.
+   If the video can't play, his recorded voice line is used instead. Phones show the same video, muted (phone.html). */
+const GRV = { failed: false, t: 0 };
+function groomResultsVideo() {
+  const v = document.createElement('video');
+  v.id = 'grv'; v.src = 'sheva-groom-results.mp4'; v.playsInline = true; v.preload = 'auto';
+  v.style.cssText = 'display:block;margin:0 auto 12px;max-width:100%;max-height:58vh;border-radius:22px;border:4px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.45)';
+  const hostEl = $app.querySelector('.host'); if (hostEl) hostEl.style.display = 'none';   // the video is the groom now - no extra bubble / picture
+  const fail = () => { if (GRV.failed) return; GRV.failed = true; v.remove(); if (hostEl) hostEl.style.display = ''; VOICE.last = ''; groomSpeaks(); };
+  v.onerror = fail;
+  v.onended = () => { if (S.phase === 'results' && !NEWS.paused && S.resStep < RES_STEPS) newsVol(NEWS_HI, 900); };
+  const card = $app.querySelector('.card'); if (card) card.prepend(v);
+  clearTimeout(GRV.t);
+  GRV.t = setTimeout(() => {
+    if (S.phase !== 'results' || S.resStep !== 0 || !v.isConnected) return;
+    if (!NEWS.paused) newsVol(NEWS_LO, 350);
+    v.play().catch(fail);
+  }, Math.max(0, (VOICE.holdUntil || 0) - Date.now()));
+}
 function drawResults() {
   const r = S.res, score = r.score, step = S.resStep;
+  if (step === 0 && SFX.step !== 0) GRV.failed = false;   // a new results show - try the video again
   resultsSound(step);
   $app.innerHTML = `<div class="card">${resultsHTML(r, step)}<div id="rest"></div></div>`;
+  if (step === 0 && !GRV.failed) groomResultsVideo();
   if (step === 7 || step === RES_STEPS) confetti();
   if (step < RES_STEPS) showNewest();
   if (step === RES_STEPS) {
