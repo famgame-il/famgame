@@ -136,3 +136,12 @@ input[type=text],textarea{background:#fffdf7;color:#222;border-color:var(--gold)
 td,th{border-bottom-color:var(--ln)}
 .hint,.sub{color:var(--muted)}.role{background:linear-gradient(180deg,#f0d48a,var(--gold));color:#14110c;font-weight:700}
 .big-num{text-shadow:0 4px 0 #000}
+
+/* Ayelet 11.12.26 - gold sparkles that glow and slowly fall (goldDots) */
+.gd{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.gd.fix{position:fixed;z-index:-1}
+.gd i{position:absolute;top:-30px;border-radius:50%;background:radial-gradient(circle,#fff7dc 0,#e8d29a 40%,rgba(201,165,76,0) 72%);box-shadow:0 0 8px 2px rgba(232,210,154,.5);opacity:0;will-change:transform,opacity;animation:gdFall var(--d) linear var(--w) infinite,gdTw var(--t) ease-in-out var(--w) infinite}
+.gd i.b{box-shadow:none;filter:blur(2px);background:radial-gradient(circle,rgba(232,210,154,.4),rgba(201,165,76,0) 70%)}
+@keyframes gdFall{from{transform:translate(0,0)}to{transform:translate(var(--x),var(--h))}}
+@keyframes gdTw{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.gd i{top:var(--y);animation:gdTw 4s ease-in-out infinite}}

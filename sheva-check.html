@@ -20,7 +20,14 @@
   .hosts{direction:ltr;display:block;background:#f6f0dc;border-radius:10px;padding:8px;word-break:break-all;font-size:14px;margin:8px 0}
   .bar{height:10px;background:#eee;border-radius:6px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
   a.back{color:var(--gold2)}
-</style>
+/* Ayelet 11.12.26 - gold sparkles that glow and slowly fall (goldDots) */
+.gd{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.gd.fix{position:fixed;z-index:-1}
+.gd i{position:absolute;top:-30px;border-radius:50%;background:radial-gradient(circle,#fff7dc 0,#e8d29a 40%,rgba(201,165,76,0) 72%);box-shadow:0 0 8px 2px rgba(232,210,154,.5);opacity:0;will-change:transform,opacity;animation:gdFall var(--d) linear var(--w) infinite,gdTw var(--t) ease-in-out var(--w) infinite}
+.gd i.b{box-shadow:none;filter:blur(2px);background:radial-gradient(circle,rgba(232,210,154,.4),rgba(201,165,76,0) 70%)}
+@keyframes gdFall{from{transform:translate(0,0)}to{transform:translate(var(--x),var(--h))}}
+@keyframes gdTw{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.gd i{top:var(--y);animation:gdTw 4s ease-in-out infinite}}</style>
 </head>
 <body>
 <div class="wrap">
@@ -118,6 +125,24 @@ async function run() {
 }
 $('go').onclick = run;
 run();
+</script>
+<script>
+/* Ayelet 11.12.26 - gold sparkles: n glowing dots falling slowly inside host (body = full-screen layer behind everything) */
+function goldDots(host, n) {
+  if (!host || host.querySelector(':scope>.gd')) return;
+  const fix = host === document.body, g = document.createElement('div');
+  g.className = 'gd' + (fix ? ' fix' : ''); g.setAttribute('aria-hidden', 'true');
+  for (let k = 0; k < n; k++) {
+    const i = document.createElement('i'), big = Math.random() < .18;
+    const s = big ? 14 + Math.random() * 18 : 2.5 + Math.random() * 4, d = 10 + Math.random() * 14;
+    if (big) i.className = 'b';
+    i.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;--d:${d.toFixed(1)}s;--w:${(-Math.random() * d).toFixed(1)}s;--t:${(1.8 + Math.random() * 2.6).toFixed(1)}s;--x:${((Math.random() - .5) * 70).toFixed(0)}px;--y:${(Math.random() * 100).toFixed(0)}%`;
+    g.append(i);
+  }
+  const setH = () => g.style.setProperty('--h', ((fix ? innerHeight : host.offsetHeight) + 60) + 'px');
+  host.prepend(g); setH(); addEventListener('resize', setH);
+}
+goldDots(document.body,24);
 </script>
 </body>
 </html>

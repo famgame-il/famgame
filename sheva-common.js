@@ -171,3 +171,20 @@ const Net = (() => {
   if (!N.online) local.start();
   return N;
 })();
+
+/* Ayelet 11.12.26 - gold sparkles: n glowing dots falling slowly inside host (body = full-screen layer behind everything) */
+function goldDots(host, n) {
+  if (!host || host.querySelector(':scope>.gd')) return;
+  const fix = host === document.body, g = document.createElement('div');
+  g.className = 'gd' + (fix ? ' fix' : ''); g.setAttribute('aria-hidden', 'true');
+  for (let k = 0; k < n; k++) {
+    const i = document.createElement('i'), big = Math.random() < .18;
+    const s = big ? 14 + Math.random() * 18 : 2.5 + Math.random() * 4, d = 10 + Math.random() * 14;
+    if (big) i.className = 'b';
+    i.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;--d:${d.toFixed(1)}s;--w:${(-Math.random() * d).toFixed(1)}s;--t:${(1.8 + Math.random() * 2.6).toFixed(1)}s;--x:${((Math.random() - .5) * 70).toFixed(0)}px;--y:${(Math.random() * 100).toFixed(0)}%`;
+    g.append(i);
+  }
+  const setH = () => g.style.setProperty('--h', ((fix ? innerHeight : host.offsetHeight) + 60) + 'px');
+  host.prepend(g); setH(); addEventListener('resize', setH);
+}
+document.readyState==='loading' ? addEventListener('DOMContentLoaded',()=>goldDots(document.body,28)) : goldDots(document.body,28);
