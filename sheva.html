@@ -101,9 +101,12 @@
   .card .ic{font-size:38px}
   .card h3{margin:6px 0;color:var(--navy);font-size:21px}
   .card p{margin:0;color:var(--muted)}
-  .why{background:#fff}
+  /* 11.12.26 Ayelet: "too white, can't read the text" - warm background, white boxes, darker bolder text */
+  .why{background:linear-gradient(180deg,#f3e8cf,#ecdcb8)}
+  .why h2{color:#14110c}
   .why ul{list-style:none;padding:0;margin:0 auto;max-width:760px;display:grid;gap:14px}
-  .why li{background:var(--cream);border-radius:16px;padding:16px 20px;font-size:18px;border-right:6px solid var(--gold)}
+  .why li{background:#fff;border-radius:16px;padding:16px 20px;font-size:18px;font-weight:500;color:#111;border-right:6px solid var(--gold);box-shadow:0 4px 14px rgba(80,60,20,.14)}
+  .why li b{color:#000;font-weight:800}
 
   /* ---- שאלות ---- */
   .faq{max-width:800px;margin:0 auto}
@@ -299,7 +302,6 @@
 <section class="why">
   <div class="wrap">
     <h2>למה כולם אוהבים את זה? 💛</h2>
-    <p class="lead">&nbsp;</p>
     <ul>
       <li>😂 <b>צחוק אמיתי</b>: לראות איך עזרת גברים עונה כמו כלה... שווה כל רגע.</li>
       <li>🕍 <b>מתאים לציבור החרדי</b>: עזרת גברים ועזרת נשים, תוכן צנוע.</li>
