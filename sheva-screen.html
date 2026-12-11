@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="sheva-style.css">
 <style>
   #app{max-width:900px}
+  /* 11.12.26 Ayelet: "the video should fill the whole projector" - while the explainer plays the page uses the full width */
+  #app:has(#vid){max-width:none;padding:8px 10px 10px}
+  #app:has(#vid) > .card{padding:10px}
   .qs2{display:flex;gap:12px;margin-top:8px}
   .qbox{flex:1;background:var(--dk);color:var(--ink);border-radius:16px;padding:12px;border:2px solid var(--ln);text-align:center}
   .qbox .q{font-size:20px}
@@ -53,6 +56,8 @@ const VOICE_EMO = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}
 const voiceKey = t => { let h = 0x811c9dc5; for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 function groomSpeaks() {
   if (S.phase !== 'results') { if (!NEWS.paused) NEWS.pause(); SFX.step = -1; }   // the news tune only in the results
+  // (11.12.26, Ayelet: "once the explainer video starts, the groom must stop his lines") - silent during the video
+  if (S.phase === 'intro') { clearTimeout(VOICE.ht); if (!VOICE.a.paused) VOICE.a.pause(); return; }
   const img = $app.querySelector('.host img[alt="החתן"]'), b = img && img.closest('.host').querySelector('.bubble');
   if (!b) return;
   const t = (b.dataset.say || b.innerText).replace(VOICE_EMO, '').replace(/\s+/g, ' ').trim();
@@ -350,7 +355,7 @@ function drawIntro() {
   const g = S.gid; let finished = false, fb = false;
   const finish = () => { if (finished || S.gid !== g || S.phase !== 'intro') return; finished = true; startCountdown(); };   // (10.12.26) -> the last call
   $app.innerHTML = `<div class="card" style="text-align:center">
-    <video id="vid" playsinline style="display:none;margin:0 auto;max-width:100%;max-height:64vh;border-radius:22px;border:4px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.35)"></video>
+    <video id="vid" playsinline style="display:none;margin:0 auto;width:100%;max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;background:#000;border-radius:22px;border:4px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.35)"></video>
     <div id="vctl" dir="ltr" style="display:none;margin-top:10px"><button class="btn small" id="vBack">⏪ 10 שניות אחורה</button> <button class="btn small" id="vPlay">⏸️ עצירה</button> <button class="btn small" id="vFwd">10 שניות קדימה ⏩</button></div>
     <div id="fb"></div>
     <div id="introAgain" style="display:none;margin-top:14px"><div style="font-size:1.5em;font-weight:800;margin-bottom:10px">הבנו איך משחקים? 🤔</div><button class="btn" id="replay">🔁 לא הבנו — לנגן שוב</button> <button class="btn goldb" id="go">▶️ הבנו, ממשיכים למשחק!</button></div>

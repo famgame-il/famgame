@@ -138,6 +138,9 @@ td,th{border-bottom-color:var(--ln)}
 .big-num{text-shadow:0 4px 0 #000}
 /* 11.12.26 Ayelet: "the countdown number on the projector is too faint" - bigger, bright gold with a glow */
 #num.big-num{font-size:170px;color:#f3d77e;opacity:1;text-shadow:0 0 28px rgba(243,215,126,.55),0 5px 0 #000}
+/* 11.12.26 Ayelet: back 10 / pause / forward 10 on exactly one line */
+#vctl{display:flex;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:10px}
+#vctl .btn{width:auto;flex:1 1 0;margin:0;white-space:nowrap}
 #num.pp{animation:popN .45s ease}   /* size jump only - the old pop started from opacity 0 and looked pale */
 @keyframes popN{from{transform:scale(.7)}to{transform:scale(1)}}
 
