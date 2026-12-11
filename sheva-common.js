@@ -5,7 +5,7 @@ const NQ = 13;                // the most questions in a game (each side) = all 
 const NQ_BASE = 10;
 const MORE_SEC = 40;          // nobody pressed? go on to the stars
 const LIMITS = {5:2, 4:2};    // בכל שאלה: 5 כוכבים רק לשתי תשובות, 4 כוכבים רק לשתיים
-const COUNTDOWN_SEC = 20;   // (10.12.26) the last call after the video     // השעון לפני שמתחילים
+const COUNTDOWN_SEC = 10;   // (11.12.26, Ayelet: "10 seconds after the video, not 20") the last call after the video     // השעון לפני שמתחילים
 const WRITE_SEC = 150;        // זמן לכתוב תשובה לכל שאלה
 const RATE_SEC = 90;          // זמן לתת כוכבים לכל שאלה
 const SWITCH_SEC = 20;        // "מחליפים תפקידים" — 20 שניות, שיספיקו לקרוא
