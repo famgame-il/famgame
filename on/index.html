@@ -373,8 +373,8 @@ footer{text-align:center;color:var(--ink2);font-size:14px;padding:40px 0 30px}
     if(parts.length)requestAnimationFrame(frame);else running=false;
   }
   addEventListener('resize',size);size();
-  /* the logo pops in at 0s of every 7s cycle; the confetti follows ~1.6s later */
-  setTimeout(function(){burst(70);if(motion)setInterval(function(){if(!document.hidden)burst(35)},7000)},1600);
+  /* the logo pops in at 0s of every 7s cycle; the confetti follows ~1.6s later, then again every 3s (Ayelet 11.12.26) */
+  setTimeout(function(){burst(70);if(motion)setInterval(function(){if(!document.hidden)burst(35)},3000)},1600);
 
   /* ----- "coming soon" ----- */
   var toastEl=document.getElementById('toast'),tt;
