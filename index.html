@@ -4828,16 +4828,22 @@ function projNow(st, K_, Ks_, slotSecs, n) {
 function projLeft(P) { return P.until ? Math.max(0, P.until - srvNow()) : 0; }
 /* Ayelet 30.11.26 ("under the eyes there should be the progress, like on the computer"): who already answered the pair / recording now -
    from the groups' progress fields (eyesN = pairs answered, whoGot.r = the recording answered last) - never the answers themselves */
-function projBoardHtml(groups, st) {
+function projBoardHtml(groups, st, live) {   /* live = the phones (the seconds left); the projector keeps a fixed line, so its body is not redrawn every second */
   try {
     const eyes = st.stage === 'eyes', K = eyes ? st.eyesK : st.whoK; if (!Number.isInteger(K) || K < 0 || !groups.length) return '';
     const ok = g => eyes ? (Number(g.eyesN) || 0) >= K + 1 : !!(g.whoGot && g.whoGot.r === K && g.whoGot.n > 0);
     const n = groups.filter(ok).length;
-    return `<div class="proj-board"><p class="proj-board-t">${n === groups.length ? '✅ כל הקבוצות ענו — ממשיכים!' : `ענו: ${n} מתוך ${groups.length} קבוצות`}</p>${groups.map(g => `<span class="pb${ok(g) ? ' on' : ''}">${ok(g) ? '✅' : '⏳'} ${esc(g.name || '')}</span>`).join('')}</div>`;
+    return `<div class="proj-board"><p class="proj-board-t">${n === groups.length ? (live ? allDoneText(eyes, st) : `✅ כל הקבוצות ענו! ${eyes ? 'הזוג הבא' : 'ההקלטה הבאה'} כשהשעון נגמר`) /* Ayelet 11.12.26 - no skipping any more: the seconds left are shown */ : `ענו: ${n} מתוך ${groups.length} קבוצות`}</p>${groups.map(g => `<span class="pb${ok(g) ? ' on' : ''}">${ok(g) ? '✅' : '⏳'} ${esc(g.name || '')}</span>`).join('')}</div>`;
   } catch (e) { return ''; }
 }
+/* Ayelet 11.12.26 ("if everybody answered after 15 s of 20 - they see it stays 5 more seconds"): the line when every group answered */
+function allDoneText(eyes, st) {
+  const next = eyes ? 'הזוג הבא' : 'ההקלטה הבאה';
+  let s = 0; try { s = Math.ceil(projLeft(eyes ? eyesProjNow(st) : whoProjNow(st)) / 1000); } catch (e) { }
+  return s > 0 ? `✅ כל הקבוצות ענו! ${next} בעוד ${s} ${s === 1 ? 'שנייה' : 'שניות'}` : `✅ כל הקבוצות ענו! ${next} מגיע${eyes ? '' : 'ה'}…`;
+}
 function projBoardPut(c) {
-  try { const el = document.getElementById('projBoard'); if (!el) return; const gone = (c.state && c.state.gone) || {}, h = projBoardHtml((c.allGroups || []).filter(g => !gone[g.id]), c.state); if (el.__h !== h) { el.innerHTML = h; el.__h = h; } } catch (e) { }
+  try { const el = document.getElementById('projBoard'); if (!el) return; const gone = (c.state && c.state.gone) || {}, h = projBoardHtml((c.allGroups || []).filter(g => !gone[g.id]), c.state, true); if (el.__h !== h) { el.innerHTML = h; el.__h = h; } } catch (e) { }
 }
 function eyesProjNow(st) { return projNow(st, 'eyesK', 'eyesKs', st.eyesSlotSecs || 15, st.eyesItems || 0); }
 function eyesProjSave(c, k, guess) {
@@ -4849,9 +4855,9 @@ function renderEyesProj(main) {
   /* the pair before: its name once more (if it was picked and not sent yet) */
   try { const inp = document.getElementById('eyesProjGuess'), nm = inp && nameFromList(inp.value); if (nm && c.eyesProjK >= 0 && c.eyesProjSent !== c.eyesBuiltKey) eyesProjSave(c, c.eyesProjK, nm).catch(() => { }); } catch (e) { }
   c.eyesBuiltKey = bkey; c.eyesProjK = P.k; c.nameList = c.assignment.names || [];
-  const clock = `<div class="timer-bar">⏱️ <span data-eproj-clock>${fmtClock(projLeft(P))}</span><span class="timer-of">עד ${st.eyesSlotSecs || 15} שניות לכל זוג — כשכל הקבוצות ענו, עוברים מיד</span></div>`;
+  const clock = `<div class="timer-bar">⏱️ <span data-eproj-clock>${fmtClock(projLeft(P))}</span><span class="timer-of">${st.eyesSlotSecs || 15} שניות לכל זוג — הזוג הבא מגיע כשהשעון נגמר</span></div>`;
   if (P.k < 0) {
-    main.innerHTML = `<div id="eyesProjBox">${nowBox('👀 מה עושים עכשיו?', ['העיניים מופיעות במקרן בגדול — וגם כאן בטלפון. כל הקבוצות רואות את אותן עיניים, יחד.', `לכל זוג עיניים ${st.eyesSlotSecs || 15} שניות: מחליטים יחד של מי העיניים, בוחרים שם ולוחצים ”סיימתי ✓”.`, 'כשכל הקבוצות ענו (או כשהזמן נגמר) — הזוג הבא מופיע לבד.'], 0, '⚡ נכון ומהר = יותר נקודות')}
+    main.innerHTML = `<div id="eyesProjBox">${nowBox('👀 מה עושים עכשיו?', ['העיניים מופיעות במקרן בגדול — וגם כאן בטלפון. כל הקבוצות רואות את אותן עיניים, יחד.', `לכל זוג עיניים ${st.eyesSlotSecs || 15} שניות: מחליטים יחד של מי העיניים, בוחרים שם ולוחצים ”סיימתי ✓”.`, 'כשהשעון נגמר — הזוג הבא מופיע לבד (גם אם כולם כבר ענו, יש זמן להסתכל ולצחוק 😄).'], 0, '⚡ נכון ומהר = יותר נקודות')}
       <div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>🔊 אלקנה מסביר — הזוג הראשון מופיע מיד כשהוא מסיים</strong></p></div></div>`;
     return;
   }
@@ -6784,14 +6790,14 @@ function renderWhoProj(main) {
   whoStopAudio(); clearTimeout(c.whoSaveTimer);
   c.whoBuilt = bkey; c.whoProjK = P.k; c.whoOver = false; c.whoDirty = false;
   const plays = Array.isArray(st.whoPlays) && st.whoPlays.length > 0; /* (05.12.26) the recording plays on the phones too */
-  const clock = `<div class="timer-bar">⏱️ <span data-proj-clock>${plays ? whoClockText(P) : fmtClock(projLeft(P))}</span><span class="timer-of">${plays ? `${st.whoSlotSecs || 15} שניות לנחש אחרי שההקלטה נגמרת — כשכל הקבוצות ענו, עוברים מיד` : `עד ${st.whoSlotSecs || 20} שניות לכל הקלטה — כשכל הקבוצות ענו, עוברים מיד`}</span></div>`;
+  const clock = `<div class="timer-bar">⏱️ <span data-proj-clock>${plays ? whoClockText(P) : fmtClock(projLeft(P))}</span><span class="timer-of">${plays ? `${st.whoSlotSecs || 15} שניות לנחש אחרי שההקלטה נגמרת — ההקלטה הבאה מגיעה כשהשעון נגמר` : `${st.whoSlotSecs || 20} שניות לכל הקלטה — ההקלטה הבאה מגיעה כשהשעון נגמר`}</span></div>`;
   if (P.k < 0) {
     main.innerHTML = `<div class="stage-headline c3"><span class="sh-num">שלב 3 — חלק ב׳</span><span class="sh-top">ההקלטות מוכנות!</span><span class="sh-word">${plays ? 'מקשיבים 🎧' : 'מקשיבים למקרן 📺'}</span></div>
       ${nowBox('🎧 מה עושים עכשיו?', plays && st.whoScreenSound
         ? ['ההקלטות מתנגנות אחת אחרי השנייה — ברמקול של המקרן 📺', `כשההקלטה נגמרת יש ${st.whoSlotSecs || 20} שניות: בוחרים כאן מי אמר ולוחצים ”סיימתי ✓” (אפשר גם לשמוע אותה שוב בטלפון)`, 'לא שומעים טוב? לוחצים ”🔈 לא שומעים? לשמוע בטלפון” — ומאז זה מתנגן גם אצלכם']
         : plays
         ? ['ההקלטות מתנגנות אחת אחרי השנייה — כאן בטלפון 🔊 (במקרן רואים את השאלה)', `כשההקלטה נגמרת יש ${st.whoSlotSecs || 20} שניות: בוחרים כאן מי אמר ולוחצים ”סיימתי ✓” (אפשר גם לשמוע אותה שוב)`, 'אחר כך ההקלטה הבאה מתחילה לבד']
-        : ['ההקלטות מתנגנות ברמקול של המקרן — אחת אחרי השנייה, לכולם יחד', `לכל הקלטה ${st.whoSlotSecs || 20} שניות: מקשיבים, בוחרים כאן מי אמר, ולוחצים ”סיימתי ✓”`, 'כשכל הקבוצות ענו (או כשהזמן נגמר) — ההקלטה הבאה מתחילה לבד'], 0, plays ? '🔊 הגבירו את הווליום! ⚡ נכון ומהר = יותר נקודות' : '⚡ נכון ומהר = יותר נקודות')}
+        : ['ההקלטות מתנגנות ברמקול של המקרן — אחת אחרי השנייה, לכולם יחד', `לכל הקלטה ${st.whoSlotSecs || 20} שניות: מקשיבים, בוחרים כאן מי אמר, ולוחצים ”סיימתי ✓”`, 'כשהשעון נגמר — ההקלטה הבאה מתחילה לבד (גם אם כולם כבר ענו, יש זמן לצחוק ולשמוע שוב 😄)'], 0, plays ? '🔊 הגבירו את הווליום! ⚡ נכון ומהר = יותר נקודות' : '⚡ נכון ומהר = יותר נקודות')}
       <div id="whoGuessBox"><div class="now-box" style="text-align:center"><p style="font-size:20px;margin:0"><strong>🔊 אלקנה מסביר — ההקלטה הראשונה מתחילה מיד כשהוא מסיים</strong></p></div></div>`;
     items.slice(0, 2).forEach(it => whoLoad(it.rid).catch(() => { }));
     return;
