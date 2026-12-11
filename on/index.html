@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחק המשפחה – דמו צבעוני</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Ayelet 11/12/2026 - hub mockup that looks exactly like the pastel sketch:
+   the sketch itself is the hero, and every moving part is a layer cut from the same picture */
+:root{--W:min(100vw,1920px);--ink:#2c1260;--ink2:#4a3474;--pink:#e8479b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;--hf:'Heebo',Arial,sans-serif;--bf:'Heebo',Arial,sans-serif;font-family:var(--bf);color:var(--ink);overflow-x:hidden;
+  background:#f1d6f7 url("img/backdrop.jpg") center/cover fixed}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ===== hero = the sketch ===== */
+.hero{position:relative;width:var(--W);margin:0 auto;aspect-ratio:1672/941;
+  background:url("img/hero.webp") 0 0/100% 100% no-repeat;overflow:hidden}
+/* a layer = the same picture, same size, clipped to one shape */
+.layer{position:absolute;inset:0;background:url("img/hero.webp") 0 0/100% 100% no-repeat;display:block}
+/* --- cards in the gift: each one bobs on its own --- */
+.card{animation:lit 5s ease-in-out infinite}
+.card::after{content:"";position:absolute;top:0;bottom:0;width:4%;left:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);animation:cardShine 5s ease-in-out infinite;animation-delay:inherit}
+@keyframes lit{0%,24%,100%{filter:none}10%{filter:brightness(1.22) saturate(1.25)}}
+@keyframes cardShine{0%{left:4%;opacity:0}3%{opacity:1}18%{left:26%;opacity:1}22%,100%{left:26%;opacity:0}}
+
+.c-blue{clip-path:polygon(12.71% 49.68%,18.54% 48.78%,18.69% 59.25%,13.01% 59.25%);animation-delay:0s}
+.c-yellow{clip-path:polygon(19.98% 50.05%,24.58% 53.56%,23.27% 62.8%,18.24% 59.62%);animation-delay:1s}
+.c-pink{clip-path:polygon(6.64% 55.37%,11.9% 51.65%,13.76% 61.1%,10.91% 61.64%,10.62% 66.95%,8.13% 66.84%);animation-delay:2s}
+.c-green{clip-path:polygon(10.65% 61.53%,16.51% 58.66%,17.28% 68.01%,11.51% 68.54%);animation-delay:3s}
+.c-purple{clip-path:polygon(17.49% 58.98%,22.43% 61.74%,21.83% 68.65%,17.19% 68.28%);animation-delay:4s}
+.gift-glow{position:absolute;left:9%;top:52%;width:16%;height:16%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,230,.85),transparent);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(1.15)}}
+/* --- the screen: only the real logo, comes and goes --- */
+.screen-clean{position:absolute;left:16.33%;top:17.32%;width:37.98%;height:40.7%;pointer-events:none;
+  background:url("img/screen-clean.jpg") center/100% 100% no-repeat;
+  clip-path:polygon(0 0,99.7% 8.6%,100% 100%,22.4% 100%,22.4% 88%,10.6% 78.1%,10.6% 64.5%,3% 48.3%,0 48.3%)}
+.screen-clean::after{content:"";position:absolute;inset:0;background:radial-gradient(45% 45% at 55% 45%,rgba(255,255,255,.75),transparent 70%);animation:pulse 3.5s ease-in-out infinite}.screen-logo{position:absolute;left:23.5%;top:27.5%;width:25%;pointer-events:none;
+  filter:drop-shadow(0 calc(var(--W)*.004) calc(var(--W)*.006) rgba(110,60,160,.3));animation:logoShow 7s ease-in-out infinite}
+@keyframes logoShow{
+  0%{opacity:0;transform:scale(.55) rotate(-4deg)}
+  9%{opacity:1;transform:scale(1.08) rotate(1deg)}
+  14%{transform:scale(1) rotate(0)}
+  70%{opacity:1;transform:scale(1)}
+  82%{opacity:0;transform:scale(1.12)}
+  100%{opacity:0;transform:scale(.55)}}
+.lens{position:absolute;left:38.6%;top:61.6%;width:5%;height:7%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,240,.95),rgba(255,230,200,.4) 50%,transparent);animation:flick 2.2s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:.6}30%{opacity:1}45%{opacity:.7}60%{opacity:1}}
+  /* projector: soft light rays turning slowly around the lens */
+.proj-rays{position:absolute;left:40.97%;top:65.04%;width:16%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 0deg,rgba(255,250,225,.55) 0deg 7deg,transparent 7deg 30deg);
+  -webkit-mask-image:radial-gradient(closest-side,#000 10%,rgba(0,0,0,.5) 45%,transparent 100%);mask-image:radial-gradient(closest-side,#000 10%,rgba(0,0,0,.5) 45%,transparent 100%);
+  animation:projSpin 14s linear infinite,projBreath 3.5s ease-in-out infinite,raysIn 1.2s ease-out 1.6s both}
+@keyframes projSpin{to{rotate:360deg}}
+@keyframes projBreath{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes raysIn{from{filter:opacity(0)}to{filter:opacity(1)}}
+/* a turning golden star, top right */
+.star{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:6;animation:raysIn 1.2s ease-out 2s both}
+.star::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,226,140,.95) 0deg 6deg,transparent 6deg 36deg);
+  -webkit-mask-image:radial-gradient(closest-side,#000 12%,rgba(0,0,0,.45) 50%,transparent);mask-image:radial-gradient(closest-side,#000 12%,rgba(0,0,0,.45) 50%,transparent);
+  animation:projSpin 12s linear infinite}
+.star::after{content:"";position:absolute;left:32%;top:32%;width:36%;height:36%;background:radial-gradient(circle,#fff 0 18%,#ffe9a6 40%,transparent 70%);
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:projBreath 2.6s ease-in-out infinite}
+.star-d{left:97.2%;top:3.2%;width:5.5%}
+/* --- top-right logo: the real one over the sketch's --- */
+.logo-patch{position:absolute;left:79%;top:0;width:20.2%;height:14.6%;pointer-events:none;
+  background:linear-gradient(90deg,#feebd2 0%,#fde3dc 25%,#fcd9e8 50%,#ecccfb 78%,#e2c1fb 100%);
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 80%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,#000 80%,transparent);mask-composite:intersect}.top-logo{position:absolute;left:80.7%;top:1.4%;width:16.4%;display:block}
+.top-logo img{width:100%;display:block;transition:transform .3s}
+.top-logo:hover img{transform:scale(1.05) rotate(-2deg)}
+/* --- shine sweeps on the ribbon and the pink button --- */
+.shine{pointer-events:none;overflow:hidden}
+.shine::after{content:"";position:absolute;top:0;bottom:0;width:6%;left:-10%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);animation:sweep var(--t,4s) ease-in-out infinite}
+@keyframes sweep{0%,55%{left:var(--from,-10%)}100%{left:var(--to,110%)}}
+.ribbon-shine{position:absolute;inset:0;clip-path:polygon(58.8% 39%,94.6% 40%,93.3% 47.5%,59.3% 47%);--from:57%;--to:96%}
+.cta-shine{position:absolute;inset:0;clip-path:inset(59.6% 11.4% 31.6% 64.4% round calc(var(--W)*.026));--from:62%;--to:90%;--t:3.4s}
+/* softer shine on the pink button: fades in, glides, fades out */
+.cta-shine::after{width:12%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);animation:softSweep 5.5s ease-in-out infinite}
+@keyframes softSweep{0%{left:60%;opacity:0}12%{opacity:1}55%{left:88%;opacity:0}100%{left:88%;opacity:0}}
+/* a gold light running around the frame of the ribbon */
+.ribbon-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ribbon-frame path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.ribbon-frame .run{stroke:#fff3c2;stroke-width:3.5;stroke-dasharray:110 890;filter:drop-shadow(0 0 4px #f2c14e) drop-shadow(0 0 8px rgba(242,193,78,.8));
+  animation:runFrame 6s linear infinite}
+@keyframes runFrame{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}/* pink button drawn over the picture's button: purchase / inquiries on WhatsApp */
+.buy{position:absolute;display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;overflow:hidden;text-decoration:none;color:#fff;font-weight:800;z-index:5;
+  background:linear-gradient(180deg,#f873b0 0%,#f1549d 38%,#de3f88 70%,#d0367c 100%);
+  box-shadow:0 .08em 0 rgba(255,255,255,.55) inset,0 -.1em 0 rgba(150,20,80,.25) inset,0 .35em .8em rgba(200,50,120,.35);
+  text-shadow:0 .06em .1em rgba(120,10,60,.35);transition:transform .25s}
+.buy:hover{transform:translateY(-2px) scale(1.03)}
+.buy .wa-ico{width:1.45em;height:1.45em;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 0 0 .12em rgba(255,255,255,.85)}
+.buy .wa-ico svg{width:72%;height:72%}
+.buy::after{content:"";position:absolute;top:0;bottom:0;width:18%;left:-20%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);animation:softSweepB 5.5s ease-in-out infinite}
+@keyframes softSweepB{0%{left:-20%;opacity:0}12%{opacity:1}55%{left:100%;opacity:0}100%{left:100%;opacity:0}}
+.buy-d{left:64.55%;top:59.75%;width:24%;height:8.6%;font-size:calc(var(--W)*.0225)}/* fonts for the live text (switchable in the demo) */
+.num,.steps b,.marquee-track span,.wa,.m-menu a,.toast{font-family:var(--hf)}
+.lbl2,.steps li,.about p,.contact p{font-family:var(--bf)}
+body.f2{--hf:'Secular One','Heebo',sans-serif;--bf:'Assistant',Arial,sans-serif}
+body.f3{--hf:'Varela Round','Heebo',sans-serif;--bf:'Heebo',Arial,sans-serif}
+body.f4{--hf:'Rubik',Arial,sans-serif;--bf:'Rubik',Arial,sans-serif}
+.fontpick{position:fixed;bottom:14px;left:14px;z-index:60;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(120,60,150,.25);padding:10px 12px;font:600 13px 'Heebo',sans-serif;color:#3b2a5a}
+.fontpick b{display:block;margin-bottom:6px}
+.fontpick button{display:block;width:100%;margin:4px 0;padding:6px 12px;border-radius:999px;border:2px solid #eadcf5;background:#faf5ff;cursor:pointer;font-size:15px;color:#3b2a5a}
+.fontpick button.on{border-color:#b57bff;background:#f1e6ff}
+/* the three pill labels, redrawn in one font over patches made from the pills themselves */
+.lbl-d{position:absolute;top:83.316%;height:4.782%;display:grid;place-items:center;pointer-events:none;z-index:4;background:0 0/100% 100% no-repeat;
+  font:800 calc(var(--W)*.0178)/1 'Heebo',sans-serif;color:#2a1848;white-space:nowrap;letter-spacing:-.2px}
+.fam-d{left:33.493%;width:13.756%;background-image:url("img/fam-patch.png");font-size:calc(var(--W)*.0158)}
+.shv-d{left:55.622%;width:13.457%;background-image:url("img/lbl-shv.png")}
+.hol-d{left:76.854%;width:13.756%;background-image:url("img/lbl-hol.png")}
+@media (max-width:760px){.fontpick{position:static;margin:10px auto 24px;width:fit-content}}.steps b,.num,.marquee-track span,.wa{font-weight:800}
+/* top menu redrawn: the picture's menu text is covered by a patch made from the picture itself */
+.nav-patch{position:absolute;left:23.325%;top:3.613%;width:37.38%;height:3.826%;background:url("img/nav-patch.png") 0 0/100% 100%;pointer-events:none}
+.nav-live{position:absolute;right:38.6%;top:3.613%;height:3.826%;display:flex;align-items:center;gap:calc(var(--W)*.032);direction:rtl}
+.nav-live a{font:500 calc(var(--W)*.0128)/1 'Heebo',sans-serif;color:#2a1848;text-decoration:none;padding:.35em .2em;border-bottom:2px solid transparent;transition:border-color .2s,color .2s}
+.nav-live a:hover{color:#8b3fd9;border-bottom-color:#c58cff}
+.top-btn{position:absolute;left:4.426%;top:3.826%;width:13.038%;height:3.932%;display:flex;align-items:center;justify-content:center;gap:.45em;
+  background:url("img/topbtn-patch.png") 0 0/100% 100%;font:700 calc(var(--W)*.0122)/1 'Heebo',sans-serif;color:#2a1848;text-decoration:none;border-radius:999px}
+.top-btn .wa-ico{width:1.6em;height:1.6em;border-radius:50%;background:#25d366;display:grid;place-items:center}
+.top-btn .wa-ico svg{width:72%;height:72%}
+.top-btn:hover{color:#1a9a52}/* --- clickable parts --- */
+.hot{position:absolute;display:block;border-radius:999px;transition:background .25s}
+.hot:focus-visible,.layer:focus-visible{outline:3px solid #8b5cf6;outline-offset:3px}
+.nav-hot:hover{background:rgba(255,255,255,.35)}
+.pill,.cta{transition:transform .35s cubic-bezier(.3,1.6,.5,1),filter .3s}
+.pill:hover,.pill:focus-visible{transform:translateY(calc(var(--W)*-.006)) scale(1.05);filter:drop-shadow(0 calc(var(--W)*.006) calc(var(--W)*.01) rgba(150,80,170,.35))}
+.p-hol{clip-path:inset(73.6% 6% 9.6% 73.7% round calc(var(--W)*.045));transform-origin:84% 82%}
+.p-shv{clip-path:inset(73.6% 27.5% 9.6% 52% round calc(var(--W)*.045));transform-origin:62% 82%}
+.p-bd{clip-path:inset(73.6% 49% 9.6% 31.2% round calc(var(--W)*.045));transform-origin:41% 82%}
+.cta{clip-path:inset(59.6% 11.4% 31.6% 64.4% round calc(var(--W)*.026));transform-origin:76% 64%}
+.cta:hover,.cta:focus-visible{transform:scale(1.05)}
+.soon-tag{position:absolute;left:39.2%;top:72.2%;font-size:calc(var(--W)*.009);font-weight:800;color:#fff;background:#8b5cf6;pointer-events:none;
+  padding:.3em .9em;border-radius:999px;transform:rotate(-4deg);box-shadow:0 4px 10px rgba(139,92,246,.35)}
+.spark{position:absolute;width:1.1%;aspect-ratio:1;background:#fff;pointer-events:none;
+  clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);filter:drop-shadow(0 0 6px #fff);animation:tw 2.2s ease-in-out infinite}
+@keyframes tw{0%,100%{transform:scale(.2);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-90px);background:#8b5cf6;color:#fff;font-weight:700;padding:12px 24px;border-radius:999px;
+  z-index:50;transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.toast.show{transform:translate(-50%,0)}
+/* ===== running banner between the top and the lower part ===== */
+.marquee{position:relative;overflow:hidden;direction:ltr;margin:0;padding:14px 0;
+  background:linear-gradient(90deg,#ff7cbf,#b57bff 35%,#7fb6ff 65%,#ff9ed2);
+  box-shadow:0 -3px 0 #ffd36b inset,0 3px 0 #ffd36b inset,0 10px 26px rgba(180,100,200,.25)}
+.marquee-track{display:flex;width:max-content;animation:marq 38s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee-track span{direction:rtl;white-space:nowrap;color:#fff;font-weight:800;font-size:clamp(18px,2vw,26px);padding:0 22px;text-shadow:0 2px 0 rgba(120,40,140,.35)}
+.marquee-track i{font-style:normal;color:#ffe27a}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* ===== phone: the phone sketch, with the same animations ===== */
+.mobile{display:none}
+@media (max-width:760px){
+  .hero{display:none}
+  .mobile{display:block}
+  .m-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(255,255,255,.7);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
+  .m-bar img{height:46px;display:block}
+  .m-menu-btn{font-size:30px;line-height:1;background:none;border:0;color:var(--ink);padding:4px 8px;cursor:pointer}
+  .m-menu{display:none;flex-direction:column;background:#fff;border-radius:0 0 22px 22px;box-shadow:0 12px 24px rgba(150,90,170,.2);position:sticky;top:66px;z-index:19}
+  .m-menu.open{display:flex}
+  .m-menu a{padding:14px 22px;color:var(--ink);font-weight:700;text-decoration:none;border-top:1px solid #f1e4f6}
+  .phero{position:relative;width:100%;aspect-ratio:768/1230;background:url("img/phone-hero.jpg") 0 0/100% 100% no-repeat;overflow:hidden}
+  .phero .pl{position:absolute;display:block}
+  .p-screen{left:37.2%;top:38.1%;width:55%;height:19.7%;background:url("img/phone-screen-clean.jpg") center/100% 100%;
+    clip-path:polygon(0 0,100% 0,100% 100%,3.5% 100%,3.5% 55%,0 55%);
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 6%);mask-image:linear-gradient(to right,transparent,#000 6%)}
+  .p-logo{left:41.5%;top:41.6%;width:44%;opacity:0;animation:logoShow 7s ease-in-out infinite}
+  .p-rays{left:73.6%;top:63.3%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);mix-blend-mode:screen;
+    background:repeating-conic-gradient(from 0deg,rgba(255,250,225,.55) 0deg 7deg,transparent 7deg 30deg);
+    -webkit-mask-image:radial-gradient(closest-side,#000 10%,rgba(0,0,0,.5) 45%,transparent);mask-image:radial-gradient(closest-side,#000 10%,rgba(0,0,0,.5) 45%,transparent);
+    animation:projSpin 14s linear infinite,projBreath 3.5s ease-in-out infinite,raysIn 1.2s ease-out 1.6s both}
+  .phero .buy{display:flex}
+  .buy-p{left:17%;top:71.8%;width:66.8%;height:8.4%;font-size:5.6vw}
+  .p-cta::after{content:"";position:absolute;top:0;bottom:0;width:18%;left:-20%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);animation:softSweepM 5.5s ease-in-out infinite}
+  @keyframes softSweepM{0%{left:-20%;opacity:0}12%{opacity:1}55%{left:100%;opacity:0}100%{left:100%;opacity:0}}
+  .p-pill{top:83.7%;width:29.4%;height:15.9%;border-radius:22%;transition:transform .2s}
+  .p-pill:active{transform:scale(.96)}
+  .q-hol{left:68%}.q-shv{left:36.2%}.q-bd{left:4.2%}
+  .p-soon{left:15%;top:82.3%;background:#8b5cf6;color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;transform:rotate(-5deg)}
+  .phero .lbl-p{top:91.382%;height:6.667%;display:grid;place-items:center;text-align:center;pointer-events:none;background:0 0/100% 100% no-repeat;
+    font:800 5.3vw/1.02 'Heebo',sans-serif;color:#2a1848}
+  .phero .fam-p{left:8.594%;width:22.656%;background-image:url("img/fam-patch-phone.png");font-size:4.4vw}
+  .phero .shv-p{left:39.063%;width:23.698%;background-image:url("img/lbl-shv-phone.png")}
+  .phero .hol-p{left:70.964%;width:24.74%;background-image:url("img/lbl-hol-phone.png")}
+  .p-star{left:91%;top:3.5%;width:15%}
+  .marquee{margin-top:6px}
+  .phero-bottom{aspect-ratio:768/16;background:url("img/phone-bottom.png") 0 0/100% 100%}
+  .phero-ext{height:30px;background:url("img/phone-ext.png") 0 0/100% 100%;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+  .phero canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .phero .ribbon-frame{position:absolute;inset:0}
+}/* ===== lower sections ===== */
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.glass{background:rgba(255,255,255,.55);border:2.5px solid #fff;box-shadow:0 12px 30px rgba(160,100,180,.2);backdrop-filter:blur(6px)}
+.stats{display:flex;justify-content:center;margin:40px auto 0;max-width:620px;padding:22px 30px;border-radius:999px;text-align:center}
+.num{position:relative;display:inline-flex;align-items:baseline;direction:ltr;font-weight:900;font-size:clamp(44px,5.5vw,68px);line-height:1;
+  background:linear-gradient(90deg,#8b5cf6,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.num .plus{font-size:.7em;margin-right:4px}
+.num.tick .plus{animation:pp .25s}
+@keyframes pp{50%{transform:scale(1.5)}}
+.count{font-variant-numeric:tabular-nums}
+.pops{position:absolute;top:0;left:100%;width:0;height:0}
+.pop{position:absolute;left:4px;top:0;font-size:20px;font-weight:800;-webkit-text-fill-color:var(--pink);white-space:nowrap;animation:popUp 1.1s ease-out forwards}
+@keyframes popUp{from{transform:translate(0,10px);opacity:1}to{transform:translate(var(--dx,10px),-50px);opacity:0}}
+.lbl2{margin-top:6px;font-size:18px;font-weight:500;color:var(--ink2)}
+.info{padding:60px 0 10px;text-align:center;scroll-margin-top:20px}
+.info h2{font-family:var(--hf);font-size:clamp(30px,3.4vw,44px);font-weight:800;letter-spacing:.3px;margin:0 0 30px;color:var(--ink)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.steps li{position:relative;padding:38px 14px 22px;border-radius:30px;display:flex;flex-direction:column;gap:6px;font-size:16px;color:var(--ink2)}
+.steps b{color:var(--ink);font-size:20px}
+.step-n{position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  font-weight:900;font-size:21px;color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.15)}
+.steps li:nth-child(1) .step-n{background:#ff7cbf}.steps li:nth-child(2) .step-n{background:#a979ff}
+.steps li:nth-child(3) .step-n{background:#38c9b8}.steps li:nth-child(4) .step-n{background:#ffb627}
+.about p,.contact p{font-size:clamp(17px,1.6vw,21px);line-height:1.7;color:var(--ink2);max-width:700px;margin:0 auto 12px}
+.draft{display:inline-block;margin-top:6px;color:#c92a7e;font-size:13px;font-weight:700}
+.wa{display:inline-block;margin-top:10px;padding:16px 40px;border-radius:999px;color:#fff;font-weight:800;font-size:21px;text-decoration:none;
+  background:linear-gradient(180deg,#5be08a,#25b864 55%,#1a9a52);box-shadow:0 12px 26px rgba(37,184,100,.35),0 0 0 3px rgba(255,255,255,.6) inset;transition:transform .25s}
+.wa:hover{transform:translateY(-3px)}
+footer{text-align:center;color:var(--ink2);font-size:14px;padding:40px 0 30px}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.3,1)}
+.reveal.in{opacity:1;transform:none}
+@media (max-width:760px){.steps{grid-template-columns:repeat(2,1fr);gap:32px 14px}.stats{border-radius:36px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .screen-logo{opacity:1}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<h1 class="sr">משחק המשפחה – משחקים בלי הכנה מראש, לכל אירוע ולכל הזדמנות</h1>
+
+<section class="hero" id="hero" aria-label="משחקים בלי הכנה מראש">
+  <p class="sr">בוחרים משחק, מקרינים במסך או משחקים במחשב/בטלפון – ומתחילים ליהנות!</p>
+  <!-- gift cards (back to front) -->
+  <!-- screen -->
+  <div class="screen-clean" aria-hidden="true"></div>
+  <img class="screen-logo" src="logo.png" alt="" aria-hidden="true">
+  <div class="proj-rays" aria-hidden="true"></div>
+  <div class="lens" aria-hidden="true"></div>
+  <!-- logo -->
+  <div class="logo-patch" aria-hidden="true"></div>
+  <a class="top-logo" href="#" aria-label="משחק המשפחה – לעמוד הבית"><img src="logo.png" alt="משחק המשפחה"></a>
+  <!-- shine -->
+  <svg class="ribbon-frame" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true"><path class="run" pathLength="1000" d="M982,367 C1100,373 1265,370 1415,362 S1540,362 1585,387 L1557,410 L1580,447 C1540,446 1480,441 1415,437 S1180,443 1115,440 S1000,434 977,432 L1012,400 Z"/></svg>
+  <!-- buttons -->
+  <a class="buy buy-d" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94" target="_blank" rel="noopener"><span class="wa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.24-9.43 9.44-9.43a9.38 9.38 0 0 1 9.43 9.44c0 5.2-4.23 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.7C5.8.7.7 5.8.7 12.06c0 2 .52 3.95 1.52 5.67L.6 23.4l5.8-1.52a11.3 11.3 0 0 0 5.64 1.44c6.26 0 11.35-5.1 11.36-11.36a11.3 11.3 0 0 0-3.33-8.03z"/></svg></span>לרכישה ולבירורים</a>
+  <a class="layer pill p-hol" href="https://getfamgame.com/" aria-label="משחקי חגים – משחק חנוכה"></a>
+  <a class="layer pill p-shv" href="https://getfamgame.com/sheva.html" aria-label="שבע ברכות"></a>
+  <a class="layer pill p-bd" href="#" data-soon="משחקים משפחתיים" aria-label="משחקים משפחתיים – לימי הולדת, ימי גיבוש וימי קיץ – בקרוב"></a>
+  <span class="lbl-d hol-d" aria-hidden="true">משחקי חגים</span><span class="lbl-d shv-d" aria-hidden="true">שבע ברכות</span><span class="lbl-d fam-d" aria-hidden="true">משחקים משפחתיים</span>
+  <span class="soon-tag" aria-hidden="true">בקרוב</span>
+  <!-- top menu -->
+  <div class="nav-patch" aria-hidden="true"></div>
+  <nav class="nav-live" aria-label="תפריט ראשי">
+    <a href="#how">איך זה עובד?</a>
+    <a href="#about">עלינו</a>
+  </nav>
+  <a class="hot nav-hot" href="#" style="left:62.7%;top:2.9%;width:9.7%;height:5.6%" aria-label="עמוד הבית"></a>
+  <a class="top-btn" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94" target="_blank" rel="noopener"><span class="wa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.24-9.43 9.44-9.43a9.38 9.38 0 0 1 9.43 9.44c0 5.2-4.23 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.7C5.8.7.7 5.8.7 12.06c0 2 .52 3.95 1.52 5.67L.6 23.4l5.8-1.52a11.3 11.3 0 0 0 5.64 1.44c6.26 0 11.35-5.1 11.36-11.36a11.3 11.3 0 0 0-3.33-8.03z"/></svg></span>צור קשר</a>
+  <span class="spark" style="left:17.6%;top:19.8%"></span>
+  <span class="spark" style="left:51.4%;top:23.6%;animation-delay:-.8s"></span>
+  <span class="spark" style="left:6.5%;top:47%;animation-delay:-1.4s"></span>
+  <span class="spark" style="left:26.5%;top:50%;animation-delay:-.5s;width:.8%"></span>
+  <span class="spark" style="left:44%;top:56%;animation-delay:-1.8s;width:.8%"></span>
+  <span class="star star-d" aria-hidden="true"></span>
+  <canvas id="confetti"></canvas>
+</section>
+
+<!-- phone only: the phone sketch with the same animations -->
+<div class="mobile">
+  <div class="m-bar">
+    <button class="m-menu-btn" type="button" aria-label="תפריט" aria-expanded="false" onclick="var m=document.getElementById('mMenu');m.classList.toggle('open');this.setAttribute('aria-expanded',m.classList.contains('open'))">☰</button>
+    <a href="#" aria-label="משחק המשפחה – לעמוד הבית"><img src="logo.png" alt="משחק המשפחה"></a>
+    <span style="width:46px"></span>
+  </div>
+  <nav class="m-menu" id="mMenu" aria-label="תפריט בטלפון" onclick="this.classList.remove('open')">
+    <a href="#">עמוד הבית</a><a href="#how">איך זה עובד?</a><a href="#about">עלינו</a><a href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94" target="_blank" rel="noopener">צור קשר בוואטסאפ</a>
+  </nav>
+  <div class="phero">
+    <div class="pl p-screen" aria-hidden="true"></div>
+    <img class="pl p-logo" src="logo.png" alt="" aria-hidden="true">
+    <div class="pl p-rays" aria-hidden="true"></div>
+    <svg class="ribbon-frame" viewBox="0 0 768 1230" preserveAspectRatio="none" aria-hidden="true"><path class="run" pathLength="1000" d="M75,222 C250,236 520,232 705,222 L668,262 L700,300 C520,290 260,292 75,302 L112,262 Z"/></svg>
+    <a class="pl buy buy-p" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94" target="_blank" rel="noopener"><span class="wa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.24-9.43 9.44-9.43a9.38 9.38 0 0 1 9.43 9.44c0 5.2-4.23 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.7C5.8.7.7 5.8.7 12.06c0 2 .52 3.95 1.52 5.67L.6 23.4l5.8-1.52a11.3 11.3 0 0 0 5.64 1.44c6.26 0 11.35-5.1 11.36-11.36a11.3 11.3 0 0 0-3.33-8.03z"/></svg></span>לרכישה ולבירורים</a>
+    <a class="pl p-pill q-hol" href="https://getfamgame.com/" aria-label="משחקי חגים – משחק חנוכה"></a>
+    <a class="pl p-pill q-shv" href="https://getfamgame.com/sheva.html" aria-label="שבע ברכות"></a>
+    <a class="pl p-pill q-bd" href="#" data-soon="משחקים משפחתיים" aria-label="משחקים משפחתיים – לימי הולדת, ימי גיבוש וימי קיץ – בקרוב"></a>
+    <span class="pl lbl-p hol-p" aria-hidden="true">משחקי<br>חגים</span><span class="pl lbl-p shv-p" aria-hidden="true">שבע<br>ברכות</span><span class="pl lbl-p fam-p" aria-hidden="true">משחקים<br>משפחתיים</span>
+    <span class="pl p-soon" aria-hidden="true">בקרוב</span>
+    <span class="star p-star" aria-hidden="true"></span>
+    <canvas id="pconfetti"></canvas>
+  </div>
+  <div class="phero-bottom" aria-hidden="true"></div>
+  <div class="phero-ext" aria-hidden="true"></div>
+</div>
+
+<!-- running banner -->
+<div class="marquee" aria-label="בלי הכנה מראש">
+  <div class="marquee-track">
+    <span>בלי הכנה מראש <i>✦</i> בלי לרשום שאלות קודם <i>✦</i> בלי לצלם תמונות קודם <i>✦</i> לא צריך להכין כלום <i>✦</i> פשוט נכנסים ומתחילים לשחק! <i>✦</i></span>
+    <span>בלי הכנה מראש <i>✦</i> בלי לרשום שאלות קודם <i>✦</i> בלי לצלם תמונות קודם <i>✦</i> לא צריך להכין כלום <i>✦</i> פשוט נכנסים ומתחילים לשחק! <i>✦</i></span>
+    <span aria-hidden="true">בלי הכנה מראש <i>✦</i> בלי לרשום שאלות קודם <i>✦</i> בלי לצלם תמונות קודם <i>✦</i> לא צריך להכין כלום <i>✦</i> פשוט נכנסים ומתחילים לשחק! <i>✦</i></span>
+    <span aria-hidden="true">בלי הכנה מראש <i>✦</i> בלי לרשום שאלות קודם <i>✦</i> בלי לצלם תמונות קודם <i>✦</i> לא צריך להכין כלום <i>✦</i> פשוט נכנסים ומתחילים לשחק! <i>✦</i></span>
+  </div>
+</div>
+<div class="wrap" id="games">
+  <!-- PEOPLE_TOTAL: demo value until connected to the real Hanukkah participant total -->
+  <section class="stats glass reveal" id="stats" aria-label="כמה כבר שיחקו">
+    <div>
+      <div class="num"><span class="plus">+</span><span class="count" data-to="268" data-mid="200">0</span><span class="pops"></span></div>
+      <div class="lbl2">אנשים כבר נהנו מהמשחקים שלנו</div>
+    </div>
+  </section>
+
+  <section class="info" id="how" aria-labelledby="howT">
+    <h2 id="howT" class="reveal">איך זה עובד?</h2>
+    <ol class="steps">
+      <li class="glass reveal"><span class="step-n">1</span><b>בוחרים משחק</b><span>לחג, לשבע ברכות או לכל אירוע משפחתי.</span></li>
+      <li class="glass reveal"><span class="step-n">2</span><b>מקבלים קוד</b><span>מיד אחרי הרכישה – בלי להכין שאלות ובלי לאסוף תמונות.</span></li>
+      <li class="glass reveal"><span class="step-n">3</span><b>מתחלקים לקבוצות</b><span>כל קבוצה נכנסת מהטלפון עם הקוד שלה.</span></li>
+      <li class="glass reveal"><span class="step-n">4</span><b>משחקים ונהנים</b><span>המנחה, השעון והניקוד רצים לבד – אתם רק משחקים.</span></li>
+    </ol>
+  </section>
+
+  <section class="info about reveal" id="about" aria-labelledby="aboutT">
+    <h2 id="aboutT">עלינו</h2>
+    <p>משחק המשפחה נולד מתוך רצון פשוט: שכל מפגש משפחתי – בחג, בשבע ברכות או סתם בערב בבית – יהיה שמח, מחבר ובלתי נשכח.</p>
+    <p>אנחנו בונים משחקים שמתאימים לכל המשפחה, מהקטנים ועד הסבא והסבתא, בתוכן נקי ומכבד שמתאים גם למשפחות דתיות וחרדיות. הכל מוכן מראש, כדי שאתם תוכלו פשוט ליהנות ביחד.</p>
+    <small class="draft">✏️ טיוטה – אפשר לשנות כל מילה</small>
+    <p>יש שאלה? רוצים משחק לאירוע מיוחד? נשמח לשמוע.</p>
+    <a class="wa" href="https://wa.me/972548920993">💬 כתבו לנו בוואטסאפ</a>
+  </section>
+</div>
+<footer>© משחק המשפחה · getfamgame.com · <a href="#">הצהרת נגישות</a></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ----- confetti from the gift ----- */
+  var mq=matchMedia('(max-width:760px)'),cv,ctx,parts=[],W=0,H=0,running=false,gx,gw,gy;
+  function pick(){var ph=mq.matches;cv=document.getElementById(ph?'pconfetti':'confetti');ctx=cv.getContext('2d');gx=ph?.12:.1;gw=ph?.2:.12;gy=ph?.5:.56;parts=[]}
+  var cols=['#ff6fa8','#9b6bff','#2fd0c0','#ffc93c','#5aa8ff','#ffffff'];
+  function size(){pick();var d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+  function burst(n){
+    if(!motion||!W)return;
+    for(var k=0;k<n;k++){
+      var a=-Math.PI/2+(Math.random()-.5)*1.5,sp=(2+Math.random()*4)*W/1400;
+      parts.push({x:W*(gx+Math.random()*gw),y:H*gy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*1.3,r:(3+Math.random()*4)*W/1400,rot:Math.random()*6,vr:(Math.random()-.5)*.3,
+        c:cols[(Math.random()*cols.length)|0],life:0,max:70+Math.random()*50,sq:Math.random()<.5});
+    }
+    if(!running){running=true;requestAnimationFrame(frame)}
+  }
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    for(var k=parts.length-1;k>=0;k--){
+      var p=parts[k];p.life++;p.x+=p.vx;p.y+=p.vy;p.vy+=.1*W/1400;p.vx*=.98;p.rot+=p.vr;
+      var t=1-p.life/p.max;if(t<=0){parts.splice(k,1);continue}
+      ctx.save();ctx.globalAlpha=Math.min(1,t*1.5);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;
+      if(p.sq)ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{ctx.beginPath();ctx.arc(0,0,p.r*.7,0,6.283);ctx.fill()}
+      ctx.restore();
+    }
+    if(parts.length)requestAnimationFrame(frame);else running=false;
+  }
+  addEventListener('resize',size);size();
+  /* the logo pops in at 0s of every 7s cycle; the confetti follows ~1.6s later */
+  setTimeout(function(){burst(70);if(motion)setInterval(function(){if(!document.hidden)burst(35)},7000)},1600);
+
+  /* ----- "coming soon" ----- */
+  var toastEl=document.getElementById('toast'),tt;
+  document.querySelectorAll('[data-soon]').forEach(function(a){a.addEventListener('click',function(e){
+    e.preventDefault();toastEl.textContent=a.dataset.soon+' – בקרוב! 🎁';toastEl.classList.add('show');
+    clearTimeout(tt);tt=setTimeout(function(){toastEl.classList.remove('show')},2200);burst(30);
+  })});
+
+  /* ----- counter: fast to "mid", then +1 ticks to the target ----- */
+  function fmt(n){return n.toLocaleString('he-IL')}
+  function runCounter(el){
+    var to=+el.dataset.to,mid=+el.dataset.mid,num=el.parentNode,pops=num.querySelector('.pops');
+    if(!motion){el.textContent=fmt(to);return}
+    var t0=performance.now();
+    (function fast(now){var p=Math.min((now-t0)/1400,1);el.textContent=fmt(Math.round(mid*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(fast);else slow(mid)})(t0);
+    function slow(n){
+      var iv=setInterval(function(){
+        n++;el.textContent=fmt(n);
+        num.classList.remove('tick');void num.offsetWidth;num.classList.add('tick');
+        if(n%4===0||n>=to){var b=document.createElement('span');b.className='pop';b.textContent='+1';b.style.setProperty('--dx',(Math.random()*30-10)+'px');pops.appendChild(b);setTimeout(function(){b.remove()},1100)}
+        if(n>=to)clearInterval(iv);
+      },70);
+    }
+  }
+  var cio=new IntersectionObserver(function(es){if(es[0].isIntersecting){cio.disconnect();document.querySelectorAll('.count').forEach(runCounter)}},{threshold:.5});
+  cio.observe(document.getElementById('stats'));
+
+  /* ----- reveal on scroll ----- */
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.15});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+})();
+</script>
+</body>
+</html>
