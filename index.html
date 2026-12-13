@@ -396,31 +396,16 @@ input.unsaved{outline:3px solid #ff9800;background:#fff3e0}.date-words{margin:4p
    a join / projector link shows only "נכנסים למשחק…" (openJoin / openScreen remove the class; 10 s at most) */
 html.deeplink body>*{visibility:hidden}html.deeplink body::after{content:'⏳ נכנסים למשחק…';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#5b3a00;background:#fffaf0}</style>
 <script>if(/^#(join|screen)=/.test(location.hash)){document.documentElement.classList.add('deeplink');setTimeout(function(){document.documentElement.classList.remove('deeplink')},10000)}</script>
-<script>/* Ayelet 13.12.26 - getfamgame.com = the new main page (/on/) for a new visitor.
-   The Hanukkah game stays here, as before, for: any link with ? or # (join / projector / check / admin / gift / order...),
-   a phone that is signed in to the game (Firebase user saved on it), and a tab that was already in the game. */
-(function(){
- var d=document.documentElement,L=location,done=false,t;
- function keep(){try{sessionStorage.setItem('famStay','1')}catch(e){}}
- function show(){if(done)return;done=true;clearTimeout(t);d.classList.remove('famgate');keep()}
- function go(){if(done)return;done=true;clearTimeout(t);L.replace('/on/')}
- var stay=!!(L.hash||L.search);try{if(sessionStorage.getItem('famStay'))stay=true}catch(e){}
- if(stay){keep();return}
- if(!window.indexedDB){keep();return}
- d.classList.add('famgate');t=setTimeout(show,1500);
- try{
-  var r=indexedDB.open('firebaseLocalStorageDb');
-  r.onupgradeneeded=function(){try{r.transaction.abort()}catch(e){}};   /* no saved sign-in on this phone */
-  r.onerror=function(e){if(e&&e.preventDefault)e.preventDefault();go()};
-  r.onblocked=show;
-  r.onsuccess=function(){var db=r.result;
-   if(!db.objectStoreNames.contains('firebaseLocalStorage')){db.close();go();return}
-   var q=db.transaction('firebaseLocalStorage','readonly').objectStore('firebaseLocalStorage').getAllKeys();
-   q.onsuccess=function(){var ks=q.result||[],u=false;for(var i=0;i<ks.length;i++)if(String(ks[i]).indexOf('firebase:authUser:')===0)u=true;db.close();u?show():go()};
-   q.onerror=function(){db.close();show()}};
- }catch(e){show()}
+<script>/* Ayelet 13.12.26 - the root opens the home page (/on/) like every site; it stays here only for a game link (# or ?),
+   a tab that is already in the game, or a group phone that joined a game in the last 12 hours (it goes back into its game by itself).
+   (was: any saved sign-in stayed - so the admin's own computer always saw the Hanukkah game) */
+(function(){var L=location,ok=false;
+ try{if(L.hash||L.search||sessionStorage.getItem('famStay'))ok=true}catch(e){ok=true}
+ try{var g=localStorage.getItem('familyGame.groupGameId'),at=+localStorage.getItem('familyGame.groupAt')||0;if(g&&Date.now()-at<12*36e5)ok=true}catch(e){}
+ if(ok){try{sessionStorage.setItem('famStay','1')}catch(e){}return}
+ L.replace('/on/');
 })();</script>
-<style>html.famgate body{visibility:hidden}</style></head><body>
+</head><body>
 <section class="start-screen" id="startScreen">
   <!-- Ayelet 13.12.26 - the "חדש! שבע ברכות" strip was taken off (Hanukkah is over, the main page is /on/) -->
   <div class="start-card">
@@ -3929,7 +3914,7 @@ window.joinGame = async function () {
         await joinTx(true);
       }
     }
-    try { localStorage.setItem(GROUP_KEY, gameId); } catch (e) { }
+    try { localStorage.setItem(GROUP_KEY, gameId); localStorage.setItem('familyGame.groupAt', String(Date.now())); } catch (e) { }   /* 13.12.26 groupAt: the root gate */
     startGroup(gameId);
   } catch (e) {
     console.warn(e);
