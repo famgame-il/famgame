@@ -47,6 +47,12 @@ a{color:inherit}
   font:900 4.25vw/1 'Heebo',sans-serif;color:#fff;white-space:nowrap;letter-spacing:-.01em;text-shadow:0 .15vw .3vw rgba(0,40,10,.45);gap:.34em}
 /* Ayelet 13.12.26 ("the words stay on the screen; first בוחרים grows and shrinks, then משחק... without disappearing") -
    one word after another pops a little bigger and back, then a short rest, and again */
+/* 13.12.26 (Ayelet: "on the computer the words do not pop like on the phone") - the same pop, the words are pictures cut out of hero-final.jpg */
+.rib-d .w{position:absolute;height:auto;pointer-events:none;z-index:2;transform-origin:50% 55%;animation:ribw 5s ease-in-out infinite;animation-delay:calc(var(--i)*.45s)}
+@media (prefers-reduced-motion:reduce){.rib-d .w{animation:none}}
+html.ng-still .rib-d .w{animation:none !important}
+/* each word grows away from the word beside it (the gaps in the picture are small) */
+.rib-d .w[style*="--i:0"],.rib-d .w[style*="--i:2"]{transform-origin:0 55%}.rib-d .w[style*="--i:1"],.rib-d .w[style*="--i:4"]{transform-origin:100% 55%}
 .rib-p .w{display:inline-block;animation:ribw 5s ease-in-out infinite;animation-delay:calc(var(--i)*.45s)}
 @keyframes ribw{0%,14%,100%{transform:none}7%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.rib-p .w{animation:none}}
@@ -108,10 +114,11 @@ footer{position:relative}
 .wrap{position:relative;max-width:1100px;margin:0 auto;padding:0 20px 10px}
 
 /* running banner = a green ribbon with gold edges, like the button of the picture */
-.marquee{position:relative;overflow:hidden;direction:ltr;margin:0 auto;padding:13px 0;width:min(1200px,94%);border-radius:999px;
+/* 13.12.26 (Ayelet: "why on the computer the green strip is not edge to edge, it closes in the middle") - edge to edge everywhere (was a pill 94% wide) */
+.marquee{position:relative;overflow:hidden;direction:ltr;margin:0 auto;padding:13px 0;width:100%;border-radius:0;
   /* the dark green of the chest (not the bright green of the WhatsApp button) */
   background:linear-gradient(180deg,#405f33,#2d4724 50%,#1e3317);
-  box-shadow:0 0 0 3px #f2c14e,0 0 0 6px rgba(120,70,10,.55),0 14px 30px rgba(0,0,0,.35),0 2px 0 rgba(255,255,255,.35) inset}
+  box-shadow:0 3px 0 #f2c14e inset,0 -3px 0 #f2c14e inset,0 14px 30px rgba(0,0,0,.35)}
 .marquee-track{display:flex;width:max-content;animation:marq 38s linear infinite}
 .marquee:hover .marquee-track{animation-play-state:paused}
 .marquee-track span{direction:rtl;white-space:nowrap;color:#fff;font-weight:800;font-size:clamp(17px,1.9vw,25px);padding:0 22px;text-shadow:0 2px 2px rgba(0,40,10,.4)}
@@ -182,11 +189,13 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
 <!-- computer -->
 <section class="hero hero-d" id="hero" aria-label="משחק המשפחה – בוחרים משחק ופשוט מתחילים לשחק">
   <img class="logo logo-d" src="img/logo-d.png" alt="משחק המשפחה">
+  <!-- 13.12.26 the words cut out of the picture, so they pop like on the phone -->
+  <div class="rib-d" aria-hidden="true"><img class="w" src="img/rib-d0.png" alt="" style="--i:0;left:63.968%;top:26.979%;width:15.279%"><img class="w" src="img/rib-d1.png" alt="" style="--i:1;left:50.057%;top:26.979%;width:13.056%"><img class="w" src="img/rib-d2.png" alt="" style="--i:2;left:71.437%;top:36.566%;width:10.091%"><img class="w" src="img/rib-d3.png" alt="" style="--i:3;left:57.127%;top:36.566%;width:13.797%"><img class="w" src="img/rib-d4.png" alt="" style="--i:4;left:47.548%;top:36.566%;width:9.179%"></div>
   <div class="glow" style="left:6%;top:42%;width:36%;height:34%" aria-hidden="true"></div>
   <div class="glow" style="left:0;top:8%;width:12%;height:28%" aria-hidden="true"></div>
   <div class="rays" style="left:85%;top:79.5%;width:9%" aria-hidden="true"></div>
   <div class="lens" style="left:85%;top:79.5%;width:3%" aria-hidden="true"></div>
-  <a class="hot pill-d" style="left:74.12%;width:14.82%" href="/?hanukkah" aria-label="משחקי חגים – משחק חנוכה"></a>
+  <a class="hot pill-d" style="left:74.12%;width:14.82%" href="/?hanukkah=1" aria-label="משחקי חגים – משחק חנוכה"></a>
   <a class="hot pill-d" style="left:58.04%;width:15.05%" href="https://getfamgame.com/sheva.html" aria-label="שבע ברכות"></a>
   <a class="hot pill-d" style="left:42.19%;width:14.82%" href="#" data-soon="משחקים משפחתיים" aria-label="משחקים משפחתיים – בקרוב"></a>
   <span class="soon soon-d" aria-hidden="true">בקרוב</span>
@@ -206,7 +215,7 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
   <div class="lens" style="left:30.4%;top:36.9%;width:8%" aria-hidden="true"></div>
   <a class="hot pill-p" style="top:64.1%" href="#" data-soon="משחקים משפחתיים" aria-label="משחקים משפחתיים – בקרוב"></a>
   <a class="hot pill-p" style="top:72.2%" href="https://getfamgame.com/sheva.html" aria-label="שבע ברכות"></a>
-  <a class="hot pill-p" style="top:80.2%" href="/?hanukkah" aria-label="משחקי חגים – משחק חנוכה"></a>
+  <a class="hot pill-p" style="top:80.2%" href="/?hanukkah=1" aria-label="משחקי חגים – משחק חנוכה"></a>
   <span class="soon soon-p" aria-hidden="true">בקרוב</span>
   <a class="hot cta-p" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94" target="_blank" rel="noopener" aria-label="לרכישה ולפרטים בוואטסאפ"></a>
   <span class="spark" style="left:38%;top:44%;width:2.2%;animation-delay:-.5s"></span>
