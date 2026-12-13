@@ -3676,10 +3676,13 @@ window.checkConnection = async function (out, compact) {
     + (badFiles.length ? ' — כולל כל התמונות, הסרטונים והקולות של האתר' : '') + ': ' + [location.hostname, ...blocked].join(', ') + '. תודה!';
   window.lastFilterAsk = ask;
   if (compact && !blocked.length) { out.innerHTML = '<p><strong>✅ המכשיר הזה מתאים למשחק — הכול פתוח!</strong></p>'; return { blocked, fatal }; }
-  out.innerHTML = (compact ? '' : rows.join('<br>')) + (blocked.length
-    ? `<p class="warn">⚠️ משהו חסום במכשיר הזה — כנראה סינון אינטרנט. <strong>שלחו לחברת הסינון בקשה לפתוח את הכתובות</strong> (אלה לא קישורים לפתוח בדפדפן — רק להעביר לחברת הסינון):<br><span dir="ltr">${esc(location.hostname)}, ${esc(blocked.join(', '))}</span></p><button class="game-btn" type="button" onclick="navigator.clipboard.writeText(window.lastFilterAsk).then(()=>{this.textContent='✓ הבקשה הועתקה — הדביקו אותה בהודעה לחברת הסינון'})">📋 העתקת בקשה מוכנה לחברת הסינון</button>`
+  /* Ayelet 13.12.26 ("I don't want people to know what is not allowed") - no list of what is blocked on screen, only a general message;
+     the details are only inside the copied request for the filter company (and in the console) */
+  if (rows.length) console.warn('blocked:', rows, blocked);
+  out.innerHTML = (blocked.length
+    ? `<p class="warn">⚠️ <strong>יש בעיה: חלק מהמשחק לא נפתח במכשיר הזה</strong>, כנראה בגלל סינון אינטרנט. לוחצים על הכפתור, ושולחים את הבקשה המוכנה לחברת הסינון:</p><button class="game-btn" type="button" onclick="navigator.clipboard.writeText(window.lastFilterAsk).then(()=>{this.textContent='✓ הבקשה הועתקה — הדביקו אותה בהודעה לחברת הסינון'})">📋 העתקת בקשה מוכנה לחברת הסינון</button>`
       + (blocked.some(h => h.includes('firestore')) ? '<p class="warn">בלי זה אי־אפשר לשחק מהמכשיר הזה — נסו ממכשיר או מרשת אחרת.</p>'
-        : badFiles.length ? '<p class="warn">אפשר לשחק, אבל חלק מהתמונות / הסרטונים / הקולות לא יופיעו במכשיר הזה — כדאי לבקש מחברת הסינון לפתוח אותם, ואז לבדוק שוב.</p>'
+        : badFiles.length ? '<p class="warn"><strong>המכשיר הזה עוד לא מוכן למשחק.</strong> אחרי שחברת הסינון פותחת, בודקים שוב.</p>'
         : blocked.some(h => h.includes('jsdelivr') || h.includes('storage.')) ? '<p>אפשר לשחק — רק את העיניים יסמנו ידנית.</p>'
         : '<p>אפשר לשחק כרגיל — רק מיילים אוטומטיים לא יישלחו מהמכשיר הזה.</p>')
     : '<p style="font-size:20px"><strong>✅ הכול תקין — הטלפון הזה מוכן למשחק!</strong></p>');

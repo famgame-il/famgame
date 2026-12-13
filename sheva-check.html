@@ -110,12 +110,16 @@ async function run() {
   const ask = 'שלום, אבקש לפתוח באינטרנט המסונן שלי את האתר getfamgame.com (משחק לשבע ברכות) ואת הכתובות שהוא צריך'
     + (badFiles.length ? ', כולל כל התמונות, האימוג\'ים והקולות של האתר' : '') + ': ' + [location.hostname, ...blocked].join(', ') + '. תודה!';
   window.filterAsk = ask;
+  /* Ayelet 13.12.26 - a blocked emoji of the bride/groom = the phone is not ready ("they must pass the filter too, not only the projector").
+     And: "I don't want people to know what is not allowed" - only a general message; the details are only inside the copied request for the filter company. */
+  if (bad.length) console.warn('blocked:', bad, badFiles);
   out.innerHTML = !bad.length ? '<p style="font-size:21px"><b>✅ הכול תקין — המכשיר הזה מוכן למשחק!</b></p>'
-    : bad.join('<br>') + `<p class="warn">⚠️ משהו חסום במכשיר הזה, כנראה סינון אינטרנט. <b>שלחו לחברת הסינון בקשה לפתוח את הכתובות</b> (אלה לא קישורים לפתוח בדפדפן, רק להעביר לחברת הסינון):</p><span class="hosts">${esc([location.hostname, ...blocked].join(', '))}</span>`
+    : '<p class="warn" style="font-size:19px"><b>⚠️ יש בעיה: חלק מהמשחק לא נפתח במכשיר הזה</b>, כנראה בגלל סינון אינטרנט.</p>'
+      + '<p>לוחצים על הכפתור, ושולחים את הבקשה המוכנה לחברת הסינון:</p>'
       + '<button class="btn" type="button" id="copy">📋 העתקת בקשה מוכנה לחברת הסינון</button>'
       + (fatal ? '<p class="warn"><b>בלי זה אי־אפשר לשחק מהמכשיר הזה.</b> נסו ממכשיר אחר או מרשת אחרת.</p>'
-        : screenOnly ? '<p>בטלפון אפשר לשחק כרגיל 👍 רק <b>המחשב של המקרן</b> צריך את הסרטונים והקולות. אם זה המחשב של המקרן, כדאי לבקש לפתוח אותם ואז לבדוק שוב.</p>'
-        : '<p class="warn">אפשר לשחק, אבל חלק מהאימוג\'ים / התמונות לא יופיעו במכשיר הזה. כדאי לבקש מחברת הסינון לפתוח אותם, ואז לבדוק שוב.</p>');
+        : screenOnly ? '<p>בטלפון של משתתף אפשר לשחק כרגיל 👍 אם זה המחשב של המקרן, צריך לבקש לפתוח, ואז לבדוק שוב.</p>'
+        : '<p class="warn"><b>המכשיר הזה עוד לא מוכן למשחק.</b> אחרי שחברת הסינון פותחת, בודקים שוב.</p>');
   if (!fatal) out.insertAdjacentHTML('beforeend', '<p><button class="btn" type="button" id="voice">🔊 לשמוע את החתן (בדיקת קול)</button></p><div id="vtips" hidden></div>');
   const c = $('copy'); if (c) c.onclick = () => navigator.clipboard.writeText(window.filterAsk).then(() => { c.textContent = '✓ הבקשה הועתקה, הדביקו אותה בהודעה לחברת הסינון'; });
   const v = $('voice'); if (v) v.onclick = () => {
