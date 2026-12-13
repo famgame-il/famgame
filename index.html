@@ -16,7 +16,7 @@ body::before{content:'';position:fixed;inset:-20%;z-index:-1;pointer-events:none
 @media(prefers-reduced-motion:reduce){body,body::before{animation:none}}
 header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 4%;background:#ffffffcc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff99;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:900;white-space:nowrap}.brand small{display:block;font-size:12px;font-weight:500;color:#68768a}.brand .emoji{font-size:30px}.brand-logo{height:58px;width:auto;display:block}@media(max-width:850px){.brand-logo{height:46px}}
-nav{display:flex;align-items:center;gap:clamp(10px,2vw,25px);flex-wrap:wrap}nav button{border:0;background:transparent;color:var(--navy);font:800 15px Arial,sans-serif;cursor:pointer;padding:10px 0}nav button:hover{text-decoration:underline;color:#b77b0b}
+nav{display:flex;align-items:center;gap:clamp(10px,2vw,25px);flex-wrap:wrap}nav button{border:0;background:transparent;color:var(--navy);font:800 15px Arial,sans-serif;cursor:pointer;padding:10px 0}nav button:hover{text-decoration:underline;color:#b77b0b}nav a.nav-home{color:var(--navy);font:800 15px Arial,sans-serif;text-decoration:none;padding:10px 0}nav a.nav-home:hover{text-decoration:underline;color:#b77b0b}@media(max-width:850px){nav a.nav-home{font-size:12px}}
 .buy{border:0;border-radius:35px;background:var(--gold);color:var(--navy);font:900 16px Arial,sans-serif;padding:13px 25px;cursor:pointer;white-space:nowrap}.buy:hover,.action:hover{filter:brightness(.97)}
 .hero{width:100%;line-height:0;position:relative;aspect-ratio:1536/455;overflow:hidden}.hero img{display:block;width:100%;height:auto}
 .hero-hotspot{position:absolute;top:79.4%;height:6.2%;border:0;background:transparent;cursor:pointer;z-index:2;padding:0}.hero-hotspot:focus-visible{outline:3px solid #14345d;outline-offset:2px;border-radius:10px}/* מדבקות על האיור: שמות השלבים החדשים (במקום הכיתוב הישן שמצויר בתמונה) */
@@ -449,7 +449,7 @@ html.deeplink body>*{visibility:hidden}html.deeplink body::after{content:'⏳ נ
 <div id="siteContent" hidden>
 <header>
 <a class="brand" href="#home" style="text-decoration:none;color:inherit"><!-- Ayelet 16.11.26 - the logo Ayelet chose (B, colourful letters) --><img class="brand-logo" src="logo.png" width="363" height="130" alt="משחק המשפחה — לדף הבית"></a>
-<nav><button onclick="goTo('how')">איך זה עובד?</button><button onclick="goTo('before')">מה צריך?</button><button onclick="goTo('who')">למי זה מתאים?</button><button onclick="goTo('faq')">שאלות נפוצות</button></nav>
+<nav><a class="nav-home" href="/on/">🏠 לדף הבית</a><button onclick="goTo('how')">איך זה עובד?</button><button onclick="goTo('before')">מה צריך?</button><button onclick="goTo('who')">למי זה מתאים?</button><button onclick="goTo('faq')">שאלות נפוצות</button></nav>
 <div class="game-actions"><button class="game-btn" onclick="openGameAccess('choose')">▶️ אני רוצה לשחק</button><button class="buy" onclick="goTo('purchase')">🛒 רכישה</button><a class="head-wa" data-wa target="_blank" rel="noopener" href="#" aria-label="שאלות? כתבו לאיילת בוואטסאפ" title="שאלות? כתבו לנו בוואטסאפ"><svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.5A13.4 13.4 0 0 0 4.4 22.6L2.6 29.4l7-1.8A13.4 13.4 0 1 0 16 2.5z"/><path fill="#fff" d="M23.3 19.5c-.4-.2-2.3-1.1-2.6-1.2-.4-.1-.6-.2-.9.2l-1.2 1.5c-.2.3-.4.3-.8.1a10.6 10.6 0 0 1-5.3-4.6c-.4-.7.4-.6 1.1-2 .1-.3 0-.5 0-.6l-1.2-2.8c-.3-.7-.6-.6-.9-.6h-.7c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.2s1.4 3.7 1.6 4c.2.3 2.7 4.2 6.6 5.8 2.5 1 3.4 1.1 4.7.9.8-.1 2.3-.9 2.6-1.9.3-.9.3-1.7.2-1.9-.1-.2-.4-.3-.8-.5z"/></svg></a><button class="game-btn" id="backToStart" type="button" onclick="backToStart()">← חזרה</button></div>
 </header>
 <main id="home">
@@ -3587,7 +3587,7 @@ function mediaGroups() {
   return [
     ['סרטוני אלקנה', ['elkana-intro.mp4', 'elkana-stage1.mp4', 'elkana-stage2.mp4', 'elkana-stage3.mp4', 'elkana-winners.mp4'], 'video'],
     ['הקולות של אלקנה', ['elkana-prize.mp3', 'elkana-hello.mp3'], 'audio'],
-    ['התמונות של אלקנה', [...poses.map(p => 'h-' + p + '.jpg'), 'e-welcome.jpg', 'e-instructions.jpg', 'e-trophy.jpg'], 'img'],
+    ['התמונות של אלקנה', [...poses.map(p => 'h-' + p + '.jpg'), 'e-welcome.jpg', 'e-instructions.jpg', 'e-trophy.jpg', 'how-elkana-cheer.webp', 'how-elkana-heart.webp'], 'img'],  /* 13.12.26: + the race / selfie pictures */
     ['התמונות של שלב 1', EYE_CHARS.map(c => c.src), 'img'],
     ['התמונות של שלב 2', SEE_PICS.map(p => p.src), 'img'],
   ];

@@ -26,6 +26,8 @@
   .keyform input{font-size:24px;text-align:center;letter-spacing:4px;direction:ltr;text-transform:uppercase}
   @media (max-width:640px){ .qs2,.sides{flex-direction:column} }
 </style>
+<!-- Ayelet 13.12.26 - the blue accessibility button on every page -->
+<script src="nagish.js" defer data-statement="accessibility.html"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -749,5 +751,7 @@ if (Net.online) {
   bootOnline();
 } else push();
 </script>
+<!-- Ayelet 13.12.26 - a way back to the home page from every page -->
+<a href="/on/" class="home-back" style="display:block;width:max-content;margin:18px auto 22px;background:rgba(20,16,10,.85);color:#f3dc9b;border:2px solid #c9a24a;border-radius:999px;padding:7px 16px;font:700 15px Rubik,Arial,sans-serif;text-decoration:none;position:relative;z-index:5">→ לדף הבית</a>
 </body>
 </html>
