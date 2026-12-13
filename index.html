@@ -394,7 +394,25 @@ input.unsaved{outline:3px solid #ff9800;background:#fff3e0}.date-words{margin:4p
 @media (prefers-reduced-motion:reduce){.sheva-tick .trk{animation:none;width:auto;flex:1}.sheva-tick .trk span+span{display:none}.sheva-tick .trk span{white-space:normal}}.prize-more{margin-top:12px}.prize-more .buy{display:inline-block;margin-top:6px}
 /* Ayelet 06.12.26 ("the WhatsApp link with the code first shows the site, then jumps to the join form"): until the game code is loaded,
    a join / projector link shows only "נכנסים למשחק…" (openJoin / openScreen remove the class; 10 s at most) */
-html.deeplink body>*{visibility:hidden}html.deeplink body::after{content:'⏳ נכנסים למשחק…';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#5b3a00;background:#fffaf0}</style>
+html.deeplink body>*{visibility:hidden}html.deeplink body::after{content:'⏳ נכנסים למשחק…';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#5b3a00;background:#fffaf0}/* hanwood 13.12.26 */
+/* Ayelet 13.12.26 ("wood like the home page, but greener; lots of green and brown, not the colors there are now") -
+   a dark green wood with brown grain instead of the moving pastel colors; text that sits right on it turns light */
+body{animation:none;background-color:#3d4a22;background-image:radial-gradient(ellipse 80% 420px at 50% 0,rgba(255,190,90,.20),transparent 70%),repeating-linear-gradient(180deg,rgba(150,95,45,.10) 0 2px,transparent 2px 9px),repeating-linear-gradient(180deg,rgba(50,25,8,.4) 0 1px,transparent 1px 23px),repeating-linear-gradient(90deg,rgba(60,30,10,.18) 0 2px,transparent 2px 340px),linear-gradient(180deg,#2e4e26 0,#36572b 22%,#3d4a22 45%,#4a3517 68%,#47250f 85%,#3a1d0c 100%);background-size:auto;background-attachment:fixed}
+/* text that sits right on the wood */
+#home>.stages-intro>h2,#home>.stages-intro>p,#home>.swipe-hint,#home>.section>.head h2,#home>.section>.head p,#home>.section>p,#home>.section>h2{color:#fff6dc!important;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+#home>.section>p.smallnote,#home>.swipe-hint,#home>.section>.head p{color:#efe2bd!important}
+#home>.stages-intro>h2.game-title{-webkit-text-fill-color:#fff6dc;background:none;filter:none}
+/* top bar: the wood + leaves of the home page (13.12.26, Ayelet: "put the leaves with the wood there, like the home page") */
+#siteContent>header{background:url(hdr-leaves-l.png) left center/auto 100% no-repeat,url(hdr-leaves-r.png) right center/auto 100% no-repeat,repeating-linear-gradient(180deg,rgba(255,196,130,.05) 0 2px,transparent 2px 9px),repeating-linear-gradient(180deg,rgba(0,0,0,.12) 0 1px,transparent 1px 23px),linear-gradient(180deg,#4b2610,#3a1d0c 60%,#2b1508);border-bottom:3px solid #c9a24a;-webkit-backdrop-filter:none;backdrop-filter:none}
+#siteContent>header nav button,#siteContent>header nav a.nav-home{color:#fff6dc;text-shadow:0 1px 4px rgba(0,0,0,.6)}#siteContent>header nav button:hover,#siteContent>header nav a.nav-home:hover{color:#ffd77a}
+body:not(.admin-mode):not(:has(#playScreen:not([hidden])):not(:has(#joinCode)))::before{background:radial-gradient(circle at 18% 18%,rgba(255,205,120,.14),transparent 32%),radial-gradient(circle at 85% 65%,rgba(140,200,100,.13),transparent 34%),radial-gradient(circle at 40% 90%,rgba(190,120,60,.14),transparent 30%)!important}
+#siteContent footer{background:linear-gradient(180deg,#2b1a0c,#1d1108)!important}
+/* the join page (13.12.26): same wood, light text */
+body:has(#joinCode) #playScreen .play-wrap>h2,body:has(#joinCode) #playScreen .game-form>label,body:has(#joinCode) #playScreen .game-form>label>span,body:has(#joinCode) #playScreen .game-form>label>span *,body:has(#joinCode) #playScreen .game-form>p.smallnote,body:has(#joinCode) #playScreen .game-form>p.smallnote>span,body:has(#joinCode) #playScreen .play-wrap>p.smallnote,body:has(#joinCode) #playScreen .play-wrap>p.smallnote>strong{color:#fff6dc!important;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+body:has(#joinCode) #playScreen .play-wrap>p.smallnote>a{color:#ffe08a!important}body:has(#joinCode) #playScreen .game-form input{text-shadow:none}
+/* during a game and in the admin screen the old colors stay for now (they were not checked on the dark wood yet) */
+body:has(#playScreen:not([hidden])):not(:has(#joinCode)),body.admin-mode{background:linear-gradient(-45deg,#ffc2d9,#ffe08a,#bfe3ff,#c7f0bd,#e2d1ff,#ffc2d9);background-size:400% 400%;background-attachment:fixed;animation:bgShift 24s ease-in-out infinite}
+</style>
 <script>if(/^#(join|screen)=/.test(location.hash)){document.documentElement.classList.add('deeplink');setTimeout(function(){document.documentElement.classList.remove('deeplink')},10000)}</script>
 <script>/* Ayelet 13.12.26 - the root opens the home page (/on/) like every site; it stays here only for a game link (# or ?),
    a tab that is already in the game, or a group phone that joined a game in the last 12 hours (it goes back into its game by itself).

@@ -112,7 +112,7 @@ td,th{padding:6px;border-bottom:1px solid #e5dcc4;text-align:right}
    Black & gold theme, like getfamgame.com and the explainer video. Overrides the old navy/cream above. */
 /* (11.12.26, Ayelet: "it's brown, not black") - true black + a soft gold glow; the dark boxes neutral grey-black (were brown) */
 :root{ --navy:#e8d29a; --cream:#0d0d0f; --ink:#f3ead4; --muted:#b8ab8c; --st:#f8f5f0; --dk:#1b1b1f; --ln:#45413a; }
-body{background:radial-gradient(circle at 50% 0%,rgba(201,165,76,.15) 0%,transparent 45%),#0b0b0d;color:var(--ink)}
+body{background:radial-gradient(ellipse 70% 260px at 50% 0,rgba(255,176,80,.17),transparent 70%),repeating-linear-gradient(180deg,rgba(255,196,130,.04) 0 2px,transparent 2px 9px),repeating-linear-gradient(180deg,rgba(0,0,0,.14) 0 1px,transparent 1px 23px),repeating-linear-gradient(90deg,rgba(0,0,0,.09) 0 1px,transparent 1px 340px),linear-gradient(180deg,#341a0b 0,#41210e 220px,#351b0c 60%,#251307 100%);/* 13.12.26 dark wood, like the home page (was black) */color:var(--ink)}
 .card{background:linear-gradient(180deg,#17171a,#0e0e10);color:var(--ink);border-color:var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 1px rgba(232,210,154,.15) inset}
 h1,h2,h3{color:var(--gold2)}
 input[type=text],textarea{background:#fffdf7;color:#222;border-color:var(--gold)}
