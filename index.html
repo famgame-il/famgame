@@ -7677,4 +7677,12 @@ setInterval(function () {
   host.style.display = '';
   var fab = host.shadowRoot && host.shadowRoot.querySelector('.fab'); if (fab) fab.style.visibility = hide ? 'hidden' : '';
 }, 400);
-</script></body></html>
+</script><script>/* Ayelet 13.12.26 - /?hanukkah (the "משחקי חגים" button of the main page): straight to the explanation page, not the welcome screen */
+(function hanukkahDirect(){
+ if(location.hash||!/[?&]hanukkah\b/.test(location.search))return;
+ function go(){var s=document.getElementById('startScreen'),c=document.getElementById('siteContent');
+  if(!s||!c||s.hidden)return;s.hidden=true;c.hidden=false;window.scrollTo({top:0,behavior:'instant'});
+  try{history.replaceState({screen:'site'},'')}catch(e){}}
+ go();addEventListener('load',function(){go();setTimeout(go,300)});
+})();</script>
+</body></html>
