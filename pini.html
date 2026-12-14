@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/nagish.js" defer data-statement="/accessibility.html"></script>
+<link rel="preload" as="image" href="pini-hero-phone.webp" media="(max-width:760px)" fetchpriority="high">
+<link rel="preload" as="image" href="pini-hero.webp" media="(min-width:761px)" fetchpriority="high">
 <title>פיני הבלש: יש לנו נעדר! ורק אתם יכולים למצוא אותו</title>
 <meta name="description" content="משחק קבוצתי לכל האירועים: יום הולדת, מסיבת רווקות, סבא וסבתא עם הנכדים, ערב גיבוש. פיני הבלש מוביל אתכם בשלושה מבחנים כדי למצוא את מי שנעלם.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Ayelet 13.12.26 - the page of the detective game (local draft, not online yet).
    One page made of one piece: Ayelet's cream paper all the way down, her burgundy-gold waves at the top and the bottom,
@@ -202,7 +204,7 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 .trial{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;
   background:linear-gradient(90deg,#e8b45a,#f6dc97,#e8b45a);color:#1a2340;font:700 16px Rubik,Arial,sans-serif;text-align:center;box-shadow:0 3px 12px #0006}
 .trial b{background:#1a2340;color:#f6dc97;border-radius:999px;padding:2px 12px}
-.trial a{color:#1a2340}
+.trial a.home{background:#1a2340;color:#fff6dc;text-decoration:none;border-radius:999px;padding:5px 14px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px #0005}.trial a.home:hover,.trial a.home:focus-visible{background:#24366b}
 #buy{scroll-margin-top:64px}
 .order{max-width:620px;margin:26px auto 0;background:#0f1f42;border:2px solid var(--gold);border-radius:22px;padding:20px 18px;text-align:right}
 .order h3{margin:0 0 6px;text-align:center}
@@ -224,7 +226,7 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 </style>
 </head>
 <body>
-<div class="trial" role="note"><b>בהרצה</b><span>המשחק בשלבי הרצה אחרונים. אפשר כבר להזמין ולשריין תאריך!</span><a href="/">← לכל המשחקים</a></div>
+<div class="trial" role="note"><b>בהרצה</b><span>המשחק בשלבי הרצה אחרונים. אפשר כבר להזמין ולשריין תאריך!</span><a class="home" href="/">🏠 לדף הבית</a></div>
 
 <div class="gd" id="gd" aria-hidden="true"></div>
 
@@ -234,7 +236,7 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
   <div class="openpic">
     <picture>
       <source media="(max-width:760px)" srcset="pini-hero-phone.webp">
-      <img class="base" src="pini-hero.webp" alt="פיני הבלש! משחק בחירה מבוקש. משחק חברתי מהנה שבו אתם בוחרים איך לחוות את ההרפתקה. מתאים לערב משפחתי עם נכדים, סבא וסבתא, למסיבת רווקות וימי הולדת, ולגיבוש לעבודה ולערבי צוות">
+      <img class="base" fetchpriority="high" decoding="async" src="pini-hero.webp" alt="פיני הבלש! משחק בחירה מבוקש. משחק חברתי מהנה שבו אתם בוחרים איך לחוות את ההרפתקה. מתאים לערב משפחתי עם נכדים, סבא וסבתא, למסיבת רווקות וימי הולדת, ולגיבוש לעבודה ולערבי צוות">
     </picture>
     <!-- moving parts over the picture: the lamps glow, the bluish hat jumps above "פיני הבלש", the magnifier glass turns, sparkles twinkle -->
     <span class="lamp d" style="--x:5.8%;--y:15.5%" aria-hidden="true"></span>
