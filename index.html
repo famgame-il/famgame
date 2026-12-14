@@ -1,5 +1,20 @@
 <!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 14.12.26: moved to the very top, so getfamgame.com moves to the home page before the big game file loads -->
+<script>/* Ayelet 13.12.26 - the root opens the home page (/on/) like every site; it stays here only for a game link (# or ?),
+   a tab that is already in the game, or a group phone that joined a game in the last 12 hours (it goes back into its game by itself).
+   (was: any saved sign-in stayed - so the admin's own computer always saw the Hanukkah game) */
+(function(){var L=location,ok=false;
+ /* 13.12.26 fix (Ayelet: "I open the site and get the Hanukkah game"): the tab remembered "stay" after ANY visit (?hanukkah, #admin).
+    Now it remembers only a tab that was really inside a game (or the admin) when it was left/reloaded */
+ try{sessionStorage.removeItem('famStay')}catch(e){}
+ addEventListener('pagehide',function(){try{var p=document.getElementById('playScreen'),a=document.getElementById('adminScreen');
+  if((p&&!p.hidden)||(a&&!a.hidden))sessionStorage.setItem('famPlay','1');else sessionStorage.removeItem('famPlay')}catch(e){}});
+ try{if(L.hash||L.search||sessionStorage.getItem('famPlay'))ok=true}catch(e){ok=true}
+ try{var g=localStorage.getItem('familyGame.groupGameId'),at=+localStorage.getItem('familyGame.groupAt')||0;if(g&&Date.now()-at<12*36e5)ok=true}catch(e){}
+ if(ok)return;
+ L.replace('/on/');
+})();</script>
 <title>משחק משפחתי — בלי הכנה מראש</title>
 <!-- Ayelet 18.11.26 - a decorative Hebrew font for the dreidel bonus (letters + title) -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -418,20 +433,6 @@ body:has(#playScreen:not([hidden])):not(:has(#joinCode)),body.admin-mode{backgro
 <style>/* Ayelet 14.12.26 ("the holiday game shows in two steps") - ?hanukkah: the page stays hidden until it jumps to the explanation page, then shows at once */html.hdirect body{visibility:hidden}</style>
 <script>if(!location.hash&&/[?&]hanukkah\b/.test(location.search)){document.documentElement.classList.add('hdirect');setTimeout(function(){document.documentElement.classList.remove('hdirect')},8000)}</script>
 <script>if(/^#(join|screen)=/.test(location.hash)){document.documentElement.classList.add('deeplink');setTimeout(function(){document.documentElement.classList.remove('deeplink')},10000)}</script>
-<script>/* Ayelet 13.12.26 - the root opens the home page (/on/) like every site; it stays here only for a game link (# or ?),
-   a tab that is already in the game, or a group phone that joined a game in the last 12 hours (it goes back into its game by itself).
-   (was: any saved sign-in stayed - so the admin's own computer always saw the Hanukkah game) */
-(function(){var L=location,ok=false;
- /* 13.12.26 fix (Ayelet: "I open the site and get the Hanukkah game"): the tab remembered "stay" after ANY visit (?hanukkah, #admin).
-    Now it remembers only a tab that was really inside a game (or the admin) when it was left/reloaded */
- try{sessionStorage.removeItem('famStay')}catch(e){}
- addEventListener('pagehide',function(){try{var p=document.getElementById('playScreen'),a=document.getElementById('adminScreen');
-  if((p&&!p.hidden)||(a&&!a.hidden))sessionStorage.setItem('famPlay','1');else sessionStorage.removeItem('famPlay')}catch(e){}});
- try{if(L.hash||L.search||sessionStorage.getItem('famPlay'))ok=true}catch(e){ok=true}
- try{var g=localStorage.getItem('familyGame.groupGameId'),at=+localStorage.getItem('familyGame.groupAt')||0;if(g&&Date.now()-at<12*36e5)ok=true}catch(e){}
- if(ok)return;
- L.replace('/on/');
-})();</script>
 </head><body>
 <section class="start-screen" id="startScreen">
   <!-- Ayelet 13.12.26 - the "חדש! שבע ברכות" strip was taken off (Hanukkah is over, the main page is /on/) -->
