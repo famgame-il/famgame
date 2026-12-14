@@ -1536,11 +1536,13 @@ async function showAdminPanel(user) {
     <div class="adm-tabs" role="tablist" aria-label="איזה משחק">
       <button class="adm-tab" id="admTabFam" type="button" role="tab" onclick="window.adminTab('fam')">🕎 משחק חנוכה</button>
       <button class="adm-tab" id="admTabSv" type="button" role="tab" onclick="window.adminTab('sv')">💍 שבע ברכות<span class="adm-n" id="admTabSvN"></span></button>
+      <button class="adm-tab" id="admTabPi" type="button" role="tab" onclick="window.adminTab('pi')">🕵️ פיני הבלש<span class="adm-n" id="admTabPiN"></span></button>
     </div>
-    <div id="admSv" role="tabpanel" hidden><div id="shevaAdmin"></div></div>
+    <div id="admSv" role="tabpanel" hidden><p class="smallnote">📄 ההזמנות כאן מגיעות מהדף <a href="sheva.html" target="_blank" rel="noopener" dir="ltr">getfamgame.com/sheva.html</a></p><div id="shevaAdmin"></div></div>
+    <div id="admPi" role="tabpanel" hidden><div id="piniAdmin"></div></div>
     <div id="admFam" role="tabpanel">
     <style>.live-game{border:1px solid #e3e6ee;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}.live-game.live-warn{border-color:#f0a020;background:#fff8ec}.live-head{margin-bottom:4px}.live-g{display:inline-block;background:#eef3ff;border-radius:8px;padding:1px 7px;margin:2px}.live-g.gone{background:#f3f3f3;color:#999;text-decoration:line-through}</style><div class="info" id="liveBox"><h3>🎮 משחקים היום — בזמן אמת</h3><div id="liveGames"><p class="smallnote">טוענים…</p></div></div>
-    <div class="info"><h3>📋 הזמנות</h3><div id="adminSum"></div><div class="admin-filter" id="adminFilter"></div><div id="ordersList"><p class="smallnote">טוענים הזמנות…</p></div></div>
+    <div class="info"><h3>📋 הזמנות משחק חנוכה</h3><p class="smallnote">📄 ההזמנות כאן מגיעות מטופס הרכישה של משחק חנוכה (getfamgame.com/?hanukkah=1)</p><div id="adminSum"></div><div class="admin-filter" id="adminFilter"></div><div id="ordersList"><p class="smallnote">טוענים הזמנות…</p></div></div>
     <h3 class="admin-group">⚙️ הגדרות וכלים <span class="smallnote">(לחיצה על כותרת פותחת אותה)</span></h3>
     <details class="info admin-sec"><summary>🧪 משחק בדיקה (חינם)</summary><p class="smallnote">משחק אמיתי להיום, בלי רכישה ובלי תשלום — כדי לבדוק את שלבים 1, 2, 3 בעצמך. אפשר לשחק עם 2 קבוצות בלבד (2 טלפונים), ומנהל המשחק במחשב או בטלפון שלישי.</p>
       <button class="game-btn" type="button" onclick="window.adminTestGame(this)">🧪 יצירת משחק בדיקה להיום</button></details>
@@ -1561,20 +1563,22 @@ async function showAdminPanel(user) {
     <div id="adminTools"></div>
     </div>`;
   /* (10.12.26) the two tabs - the last one chosen is remembered on this computer */
+  /* Ayelet 14.12.26 - a third tab: the Pini detective game (pini-admin.js) */
   window.adminTab = t => {
-    const sv = t === 'sv';
-    document.getElementById('admSv').hidden = !sv;
-    document.getElementById('admFam').hidden = sv;
-    document.getElementById('admTabSv').classList.toggle('on', sv);
-    document.getElementById('admTabFam').classList.toggle('on', !sv);
-    document.getElementById('admTabSv').setAttribute('aria-selected', sv);
-    document.getElementById('admTabFam').setAttribute('aria-selected', !sv);
-    try { localStorage.setItem('admTab', sv ? 'sv' : 'fam'); } catch (e) { }
+    if (!['fam', 'sv', 'pi'].includes(t)) t = 'fam';
+    [['fam', 'admFam', 'admTabFam'], ['sv', 'admSv', 'admTabSv'], ['pi', 'admPi', 'admTabPi']].forEach(([k, panel, tab]) => {
+      document.getElementById(panel).hidden = k !== t;
+      document.getElementById(tab).classList.toggle('on', k === t);
+      document.getElementById(tab).setAttribute('aria-selected', k === t);
+    });
+    try { localStorage.setItem('admTab', t); } catch (e) { }
   };
-  window.adminTab((() => { try { return localStorage.getItem('admTab'); } catch (e) { return ''; } })() === 'sv' ? 'sv' : 'fam');
+  window.adminTab((() => { try { return localStorage.getItem('admTab'); } catch (e) { return ''; } })());
   window.loadAiUsage();
   /* Ayelet 06.12.26 - the Sheva Brachot game's orders / coupons / test game (its own file, its own collections) */
   import('./sheva-admin.js').then(m => m.start && document.getElementById('shevaAdmin') && !document.getElementById('svList') && m.start()).catch(e => console.warn('sheva admin', e));
+  /* Ayelet 14.12.26 - the Pini detective game's orders (its own file, its own collection piniOrders) */
+  import('./pini-admin.js').then(m => m.start && document.getElementById('piniAdmin') && !document.getElementById('piList') && m.start()).catch(e => console.warn('pini admin', e));
   try { const s = await getDoc(doc(db, 'settings', 'payment')); if (s.exists()) { adminPay = { bitPhone: s.data().bitPhone || '', bitLink: s.data().bitLink || '' }; document.getElementById('bitPhoneInput').value = formatPhone(s.data().bitPhone || ''); document.getElementById('bitLinkInput').value = s.data().bitLink || ''; } } catch (e) { console.warn(e); }
   await loadPricing();
   [['pcBase', 'basePrice'], ['pcUpTo', 'baseUpTo'], ['pcExtra', 'perExtra'], ['pcCap', 'cap']].forEach(([id, k]) => document.getElementById(id).value = PRICING[k]);

@@ -1,0 +1,201 @@
+/* Ayelet 14.12.26 - the admin of the Pini detective game ("🕵️ פיני הבלש" tab) inside the family game's admin screen.
+   Loaded by hanukkah.html (import('./pini-admin.js')) only after the admin logged in. Its own collection only (piniOrders).
+   The game is in trial: there is no server work here - the admin answers the customer on WhatsApp and marks the order herself. */
+import { getApp } from './firebase-app.js';
+import { getFirestore, collection, query, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, orderBy, limit, serverTimestamp } from './firebase-firestore.js';
+
+const db = getFirestore(getApp());
+const box = () => document.getElementById('piniAdmin');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dateHe = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m ? `${+m[3]}.${+m[2]}.${m[1].slice(2)}` : esc(d || ''); };
+const when = t => t && t.toDate ? t.toDate().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'עכשיו';
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+const phoneHe = p => p && p.length === 10 ? p.slice(0, 3) + '-' + p.slice(3) : (p || '');
+const STATUS = { pending: '🆕 חדשה, לחזור ללקוח', paid: '✅ שולמה', cancelled: '✖️ בוטלה' };
+const SOURCE = { 'pini.html': 'דף פיני הבלש (getfamgame.com/pini.html)' };
+
+let orders = [], filter = 'pending', unsub = null, coupons = [];
+const norm = s => String(s || '').trim().toUpperCase();
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm(s))))].map(b => b.toString(16).padStart(2, '0')).join('');
+let PRICING = { basePrice: 210, baseUpTo: 20, perExtra: 10, cap: 320 };
+const priceFor = n => { const p = PRICING; if (n <= p.baseUpTo || !p.perExtra) return p.basePrice; const v = p.basePrice + (n - p.baseUpTo) * p.perExtra; return p.cap > 0 ? Math.min(p.cap, v) : v; };
+const example = () => [10, 20, 30, 50].map(n => ` משתתפים:  ₪`).join(' · ');
+
+/* ---------- the frame ---------- */
+function mount() {
+  const b = box(); if (!b) return false;
+  b.innerHTML = `<style>
+    #piniAdmin .pi-row{border:1px solid #e3e6ee;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+    #piniAdmin .pi-row.pending{border-color:#f0a020;background:#fffaf0}#piniAdmin .pi-row.paid{border-color:#9bd3a8}#piniAdmin .pi-row.cancelled{opacity:.6}
+    #piniAdmin .pi-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:17px}
+    #piniAdmin .pi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px;margin-top:6px}
+    #piniAdmin .pi-src{display:inline-block;background:#eef3ff;border-radius:8px;padding:1px 8px;font-size:14px}
+    #piniAdmin .pi-note{background:#f6f8ff;border-radius:10px;padding:6px 10px;margin-top:6px;white-space:pre-wrap}
+    #piniAdmin .pi-tab{border:1px solid #c9cfe0;background:#fff;border-radius:20px;padding:4px 12px;margin:2px;cursor:pointer;font:inherit}
+    #piniAdmin .pi-tab.on{background:#1f2a4a;color:#fff;border-color:#1f2a4a}
+  </style>
+  <div class="info"><h3>🕵️ פיני הבלש: הזמנות</h3>
+    <p class="smallnote">📄 כל ההזמנות כאן מגיעות מהדף <a href="pini.html" target="_blank" rel="noopener" dir="ltr">getfamgame.com/pini.html</a>. המשחק <b>בהרצה</b>. מיד אחרי ההזמנה הלקוח רואה את פרטי התשלום (ביט / פייבוקס, מההגדרות של חנוכה). חוזרים אליו בוואטסאפ (הכפתור הירוק), וכשהתשלום מגיע לוחצים "✅ התשלום התקבל".</p>
+    <div id="piSum" class="smallnote"></div><div id="piTabs"></div><div id="piList"><p class="smallnote">טוענים הזמנות…</p></div>
+  </div>
+  <div class="info" id="piCredit"><h3>🤖 הקרדיט של פיני (Anthropic)</h3><p class="smallnote">טוענים…</p></div>
+  <h3 class="admin-group">⚙️ הגדרות של פיני <span class="smallnote">(לחיצה על כותרת פותחת אותה)</span></h3>
+  <details class="info admin-sec"><summary>💰 מחירון של פיני</summary>
+    <p class="smallnote">המחירים שמופיעים בדף של פיני ובטופס ההזמנה. נפרד מהמחירון של חנוכה. אפשר לשנות מתי שרוצים.</p>
+    <div class="order-actions"><label>מחיר בסיס (₪)<input id="piBase" type="number" min="1" style="width:90px"></label><label>עד כמה משתתפים בבסיס<input id="piUpTo" type="number" min="2" style="width:80px"></label><label>תוספת לכל משתתף נוסף (₪)<input id="piExtra" type="number" min="0" style="width:80px"></label><label>תקרה (₪, 0 = בלי תקרה)<input id="piCap" type="number" min="0" style="width:90px"></label></div>
+    <div class="order-actions" style="margin-top:8px"><button class="game-btn" type="button" id="piPriceSave">שמירה</button></div><p id="piPriceMsg" class="smallnote" role="status"></p></details>
+  <details class="info admin-sec"><summary>🎟️ קופונים של פיני</summary>
+    <p class="smallnote">קופונים רק למשחק פיני (נפרדים מחנוכה ומשבע ברכות). לכל קופון קוד ואחוז הנחה. 100% = בחינם. קופון שלא צריך: מורידים את "פעיל" או לוחצים "הסרה", ואז "שמירה".</p>
+    <div id="piCp"></div><div class="order-actions"><button class="game-btn" type="button" id="piCpAdd">➕ קופון חדש</button><button class="game-btn" type="button" id="piCpSave">שמירה</button></div><p id="piCpMsg" class="smallnote" role="status"></p></details>`;
+  b.querySelector('#piPriceSave').onclick = savePrice;
+  b.querySelector('#piCpAdd').onclick = () => { coupons.push({ code: '', percent: 10, active: true }); drawCoupons(); };
+  b.querySelector('#piCpSave').onclick = saveCoupons;
+  b.addEventListener('click', onClick);
+  return true;
+}
+
+/* ---------- orders (live) ---------- */
+function listen() {
+  if (unsub) unsub();
+  unsub = onSnapshot(query(collection(db, 'piniOrders'), orderBy('createdAt', 'desc'), limit(300)), snap => {
+    orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    draw();
+  }, err => { console.warn(err); const l = document.getElementById('piList'); if (l) l.innerHTML = '<p class="warn">לא הצלחנו לטעון את הזמנות פיני. רענני את הדף. אם זה חוזר, כנראה כללי האבטחה החדשים עוד לא פורסמו.</p>'; });
+}
+function draw() {
+  const n = s => orders.filter(o => o.status === s).length;
+  const income = orders.filter(o => o.status === 'paid').reduce((a, o) => a + (Number(o.amountPaid) || 0), 0);
+  const badge = document.getElementById('admTabPiN'); if (badge) badge.textContent = n('pending') || '';
+  document.getElementById('piSum').innerHTML = `🆕 חדשות: <b>${n('pending')}</b> · ✅ שולמו: <b>${n('paid')}</b> · ✖️ בוטלו: <b>${n('cancelled')}</b> · 💰 הכנסות: <b>${income.toLocaleString('he-IL')} ₪</b>`;
+  const tabs = [['pending', `חדשות (${n('pending')})`], ['paid', `שולמו (${n('paid')})`], ['cancelled', `בוטלו (${n('cancelled')})`], ['all', `הכול (${orders.length})`]];
+  document.getElementById('piTabs').innerHTML = tabs.map(([k, t]) => `<button type="button" class="pi-tab${filter === k ? ' on' : ''}" data-pi="tab" data-k="${k}">${t}</button>`).join('');
+  const list = filter === 'all' ? orders : orders.filter(o => o.status === filter);
+  /* soonest event first, so the next games are on top */
+  if (filter !== 'all') list.sort((a, b) => String(a.gameDate).localeCompare(String(b.gameDate)));
+  document.getElementById('piList').innerHTML = list.length ? list.map(row).join('') : '<p class="smallnote">אין כאן הזמנות.</p>';
+}
+function row(o) {
+  const btn = (act, t) => `<button type="button" class="game-btn" data-pi="${act}" data-id="${esc(o.id)}">${t}</button>`;
+  const acts = [];
+  if (o.phone) acts.push(`<a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff;font-weight:bold" target="_blank" rel="noopener" href="${waLink(o)}">💬 וואטסאפ ללקוח</a>`);
+  if (o.status === 'pending') acts.push(btn('paid', '✅ התשלום התקבל'));
+  if (o.status !== 'cancelled') acts.push(btn('date', '📅 שינוי תאריך'));
+  acts.push(btn('note', o.adminNote ? '📝 עריכת ההערה שלי' : '📝 הערה שלי'));
+  if (o.status !== 'cancelled') acts.push(btn('cancel', '✖️ ביטול'));
+  else acts.push(btn('restore', '↩️ החזרה לחדשות'));
+  if (o.status !== 'paid') acts.push(btn('delete', '🗑️ מחיקה'));
+  const past = o.gameDate && o.gameDate < today() ? ' <span class="smallnote">(עבר)</span>' : '';
+  const paid = o.status === 'paid' ? ` · 💰 שולם <b>${Number(o.amountPaid) || 0} ₪</b>${o.paidAt ? ` <span class="smallnote">(${when(o.paidAt)})</span>` : ''}` : '';
+  return `<div class="pi-row ${esc(o.status)}">
+    <div class="pi-head"><b>${esc(o.buyerName)}</b><span>📅 ${dateHe(o.gameDate)}${past}</span><span>${STATUS[o.status] || esc(o.status)}</span>${paid}</div>
+    <div class="pi-grid">
+      <span>🎉 אירוע: <b>${esc(o.eventType || '')}</b></span>
+      <span>🕵️ מי נעלם: <b>${esc(o.missingName || '')}</b></span>
+      <span>👥 משתתפים: <b>${esc(o.participants || '?')}</b></span>
+      <span>💰 סכום: <b>${Number(o.total) || 0} ₪</b>${o.coupon ? ` <span class="smallnote">(קופון <b dir="ltr">${esc(o.coupon)}</b>)</span>` : ''}</span>
+      <span>📞 <span dir="ltr">${esc(phoneHe(o.phone))}</span></span>
+      <span>✉️ <span dir="ltr">${esc(o.email)}</span></span>
+      <span>🔢 הזמנה <b>${esc(o.code)}</b> · נשלחה ${when(o.createdAt)}</span>
+      <span>📄 מאיפה: <span class="pi-src">${esc(SOURCE[o.source] || o.source || 'דף פיני הבלש')}</span></span>
+    </div>
+    ${o.notes ? `<div class="pi-note">💬 הלקוח כתב: ${esc(o.notes)}</div>` : ''}
+    ${o.adminNote ? `<div class="pi-note">📝 ההערה שלי: ${esc(o.adminNote)}</div>` : ''}
+    <div class="order-actions" style="margin-top:6px">${acts.join(' ')}</div></div>`;
+}
+function waLink(o) {
+  const p = String(o.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p;
+  const t = o.status === 'paid'
+    ? `שלום ${o.buyerName}, תודה! התשלום התקבל ✅ המשחק "פיני הבלש" לתאריך ${dateHe(o.gameDate)} שמור לכם. לפני האירוע נשלח את הקישורים למשחק 🕵️`
+    : `שלום ${o.buyerName}, כאן משחק המשפחה 😊 קיבלנו את ההזמנה שלכם (${o.code}) למשחק "פיני הבלש" ל${o.eventType || 'אירוע'} בתאריך ${dateHe(o.gameDate)}, שבו ${o.missingName || 'הדמות המרכזית'} נעלם/ת 🕵️`;
+  return `https://wa.me/${to}?text=${encodeURIComponent(t)}`;
+}
+async function onClick(e) {
+  const b = e.target.closest('[data-pi]'); if (!b) return;
+  const act = b.dataset.pi;
+  if (act === 'tab') { filter = b.dataset.k; draw(); return; }
+  const o = orders.find(x => x.id === b.dataset.id); if (!o) return;
+  const ref = doc(db, 'piniOrders', o.id);
+  b.disabled = true;
+  try {
+    if (act === 'paid') {
+      const a = prompt(`כמה ${o.buyerName} שילם/ה? (בשקלים)`, ''); if (a === null) { b.disabled = false; return; }
+      const amount = Math.round(Number(String(a).replace(/[^\d.]/g, '')));
+      if (!(amount >= 0 && amount <= 100000)) { alert('צריך לכתוב מספר, למשל 250'); b.disabled = false; return; }
+      await updateDoc(ref, { status: 'paid', amountPaid: amount, paidAt: serverTimestamp() });
+    } else if (act === 'date') {
+      const d = prompt('התאריך החדש של האירוע (למשל 2026-12-24):', o.gameDate || today()); if (!d) { b.disabled = false; return; }
+      if (!/^20\d\d-\d\d-\d\d$/.test(d.trim())) { alert('התאריך צריך להיות כמו 2026-12-24'); b.disabled = false; return; }
+      await updateDoc(ref, { gameDate: d.trim() });
+    } else if (act === 'note') {
+      const t = prompt('הערה שרק את רואה (למשל: "דיברנו, משלמים ביום ראשון"):', o.adminNote || ''); if (t === null) { b.disabled = false; return; }
+      await updateDoc(ref, { adminNote: t.trim().slice(0, 500) });
+    } else if (act === 'cancel') {
+      if (!confirm(`לבטל את ההזמנה של ${o.buyerName}?`)) { b.disabled = false; return; }
+      await updateDoc(ref, { status: 'cancelled', cancelledAt: serverTimestamp() });
+    } else if (act === 'restore') {
+      await updateDoc(ref, { status: 'pending' });
+    } else if (act === 'delete') {
+      if (!confirm(`למחוק לגמרי את ההזמנה של ${o.buyerName}? אי אפשר להחזיר.`)) { b.disabled = false; return; }
+      await deleteDoc(ref);
+    }
+  } catch (err) { console.warn(err); alert('לא הצלחנו לשמור. בדקי את האינטרנט ונסי שוב.'); b.disabled = false; }
+}
+
+/* ---------- the price list (settings/piniPricing; until it is saved the page uses the Hanukkah price list) ---------- */
+async function loadPrice() {
+  try {
+    const s = await getDoc(doc(db, 'settings', 'piniPricing'));
+    const h = s.exists() ? s : await getDoc(doc(db, 'settings', 'pricing'));
+    if (h.exists() && Number(h.data().basePrice) > 0) { const d = h.data(); PRICING = { basePrice: +d.basePrice, baseUpTo: +d.baseUpTo || 20, perExtra: +d.perExtra || 0, cap: +d.cap || 0 }; }
+    document.getElementById('piPriceMsg').textContent = (s.exists() ? 'כרגע: ' : 'עוד לא נשמר מחירון לפיני, אז הדף משתמש במחירון של חנוכה: ') + example();
+  } catch (e) { console.warn('pini price', e); }
+  [['piBase', 'basePrice'], ['piUpTo', 'baseUpTo'], ['piExtra', 'perExtra'], ['piCap', 'cap']].forEach(([id, k]) => document.getElementById(id).value = PRICING[k]);
+}
+async function savePrice() {
+  const msg = document.getElementById('piPriceMsg'), v = id => Math.round(Number(document.getElementById(id).value));
+  const p = { basePrice: v('piBase'), baseUpTo: v('piUpTo'), perExtra: v('piExtra'), cap: v('piCap') };
+  if (!(p.basePrice >= 1 && p.basePrice <= 100000) || !(p.baseUpTo >= 2) || !(p.perExtra >= 0) || !(p.cap >= 0)) { msg.textContent = 'צריך מספרים: מחיר בסיס לפחות 1, ומשתתפים בבסיס לפחות 2.'; return; }
+  try { await setDoc(doc(db, 'settings', 'piniPricing'), { ...p, updatedAt: serverTimestamp() }); PRICING = p; msg.textContent = 'נשמר ✓ המחירים בדף של פיני התעדכנו. לדוגמה: ' + example(); }
+  catch (e) { console.warn(e); msg.textContent = 'לא הצלחנו לשמור. בדקי את האינטרנט ונסי שוב.'; }
+}
+/* ---------- coupons (piniCoupons = only a fingerprint of the code, public; settings/piniSecret = the real codes, admin only) ---------- */
+async function loadCoupons() {
+  try { const s = await getDoc(doc(db, 'settings', 'piniSecret')); coupons = s.exists() ? (s.data().coupons || []).map(c => ({ ...c, saved: c.code })) : []; } catch (e) { console.warn('pini coupons', e); }
+  drawCoupons();
+}
+function drawCoupons() {
+  const el = document.getElementById('piCp'); if (!el) return;
+  el.innerHTML = coupons.map((c, i) => c.removed ? '' : `<div class="order-actions" style="margin:6px 0"><input data-cp="code" data-i="${i}" dir="ltr" placeholder="קוד" value="${esc(c.code)}" style="width:130px">
+    <label><input data-cp="percent" data-i="${i}" type="number" min="1" max="100" value="${Number(c.percent) || 10}" style="width:70px"> %</label>
+    <label><input data-cp="active" data-i="${i}" type="checkbox"${c.active ? ' checked' : ''}> פעיל</label>
+    <button class="game-btn" type="button" data-cpdel="${i}">הסרה</button></div>`).join('') || '<p class="smallnote">אין עדיין קופונים לפיני.</p>';
+  el.oninput = el.onchange = e => { const t = e.target, c = coupons[+t.dataset.i]; if (!c || !t.dataset.cp) return; c[t.dataset.cp] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.round(+t.value) : t.value; };
+  el.onclick = e => { const i = e.target.dataset.cpdel; if (i == null) return; coupons[+i].removed = true; coupons = coupons.filter(c => !c.removed || c.saved); drawCoupons(); };
+}
+async function saveCoupons() {
+  const msg = document.getElementById('piCpMsg');
+  const keep = coupons.filter(c => !c.removed && norm(c.code));
+  if (keep.some(c => !(c.percent >= 1 && c.percent <= 100))) { msg.textContent = 'האחוז צריך להיות בין 1 ל-100.'; return; }
+  try {
+    for (const c of coupons) if (c.saved && (c.removed || norm(c.saved) !== norm(c.code))) await deleteDoc(doc(db, 'piniCoupons', await sha(c.saved)));
+    for (const c of keep) await setDoc(doc(db, 'piniCoupons', await sha(c.code)), { active: !!c.active, percent: Math.round(c.percent), updatedAt: serverTimestamp() });
+    await setDoc(doc(db, 'settings', 'piniSecret'), { coupons: keep.map(c => ({ code: norm(c.code), percent: Math.round(c.percent), active: !!c.active })), updatedAt: serverTimestamp() }, { merge: true });
+    coupons = keep.map(c => ({ code: norm(c.code), percent: Math.round(c.percent), active: !!c.active, saved: norm(c.code) }));
+    drawCoupons(); msg.textContent = 'נשמר ✓ הקופונים פעילים בדף של פיני.';
+  } catch (e) { console.warn(e); msg.textContent = 'לא הצלחנו לשמור. בדקי את האינטרנט ונסי שוב.'; }
+}
+/* ---------- the AI credit: Pini talks with the same Anthropic account as Elkana (settings/aiUsage, counted by the server) ---------- */
+async function loadCredit() {
+  const box = document.getElementById('piCredit'); if (!box) return;
+  let u = {};
+  try { const s = await getDoc(doc(db, 'settings', 'aiUsage')); u = s.exists() ? s.data() : {}; } catch (e) { console.warn(e); box.innerHTML = '<h3>🤖 הקרדיט של פיני</h3><p class="smallnote">לא נטען. רענני את הדף.</p>'; return; }
+  const budget = Number(u.budgetUsd) || 5, spent = Number(u.spentUsd) || 0, pct = Math.min(100, Math.round(spent / budget * 100)), left = Math.max(0, budget - spent);
+  const warn = u.creditProblem ? '<p class="warn" style="font-size:17px"><strong>🔴 הקרדיט ב־Anthropic נגמר (או שהמפתח לא עובד)!</strong> טעני קרדיט ב־console.anthropic.com ← Billing.</p>'
+    : pct >= 80 ? `<p class="warn" style="font-size:17px"><strong>🟠 נוצלו ${pct}% מהקרדיט, כדאי לטעון עכשיו</strong> (console.anthropic.com ← Billing).</p>` : '';
+  box.innerHTML = `<h3>🤖 הקרדיט של פיני (Anthropic)</h3>${warn}
+    <p>נוצלו בערך <strong>$${spent.toFixed(2)}</strong> מתוך <strong>$${budget}</strong> שטענת. נשארו בערך <strong>$${left.toFixed(2)}</strong>.</p>
+    <div style="background:#eee;border-radius:8px;height:14px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct >= 80 || u.creditProblem ? '#c0392b' : '#2e9d5b'}"></div></div>
+    <p class="smallnote">פיני ואלקנה מדברים מאותו חשבון Anthropic, ולכן זה אותו קרדיט בדיוק כמו בלשונית חנוכה. כשטוענים קרדיט, מעדכנים פעם אחת בלשונית חנוכה ("💳 טענתי קרדיט"), וזה מתעדכן גם כאן. כרגע המשחק של פיני בהרצה ועוד לא מנצל קרדיט.</p>`;
+}
+
+export function start() { if (mount()) { listen(); loadPrice(); loadCoupons(); loadCredit(); } }

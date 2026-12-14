@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/nagish.js" defer data-statement="/accessibility.html"></script>
+<title>פיני הבלש: יש לנו נעדר! ורק אתם יכולים למצוא אותו</title>
+<meta name="description" content="משחק קבוצתי לכל האירועים: יום הולדת, מסיבת רווקות, סבא וסבתא עם הנכדים, ערב גיבוש. פיני הבלש מוביל אתכם בשלושה מבחנים כדי למצוא את מי שנעלם.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Ayelet 13.12.26 - the page of the detective game (local draft, not online yet).
+   One page made of one piece: Ayelet's cream paper all the way down, her burgundy-gold waves at the top and the bottom,
+   the door picture melting into the paper, and the words written straight on the paper (no separate "pictures") */
+:root{--wine:#1b3466;--wine2:#0b1a37;--navy:#0b1a37;--navy2:#13295a;--ink:#3a1a10;--gold:#e8b45a;--gold2:#c8932f;--cream:#fbe9c9;--paper:#f3dcb4}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+/* Ayelet 14.12.26: "the whole background of the site will be the gold-blue with the lamps on the side and the houses, instead of the burgundy":
+   a navy night street - deep blue sky, warm lamp glows, and a strip of houses with a street lamp on each side */
+body{margin:0;font-family:Rubik,Arial,sans-serif;color:#f3e6cc;line-height:1.6;font-size:17px;background-color:#08142b;
+  background-image:
+    radial-gradient(ellipse 40% 30% at 6% 18%,#f0b04a2e,transparent 70%),
+    radial-gradient(ellipse 40% 30% at 94% 46%,#f0b04a26,transparent 70%),
+    radial-gradient(ellipse 40% 30% at 8% 76%,#f0b04a22,transparent 70%),
+    radial-gradient(ellipse 120% 60% at 50% 50%,transparent 50%,#020611cc 100%),
+    linear-gradient(180deg,#0d1f42 0%,#0a1834 40%,#0b1a37 70%,#060f22 100%);
+  background-attachment:fixed}
+/* houses and a lamp on both sides of the page (the right edge of her picture, mirrored for the left) */
+body:before,body:after{content:'';position:fixed;top:0;bottom:0;width:min(170px,13vw);z-index:0;pointer-events:none;background:url('pini-side.webp') center/cover no-repeat;opacity:.75}
+body:before{right:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%)}
+body:after{left:0;transform:scaleX(-1);-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%)}h1,h2,h3{font-family:Rubik,Arial,sans-serif;font-weight:800;line-height:1.15;margin:0}
+h2{font-size:clamp(30px,5vw,44px);text-align:center;color:var(--gold);text-shadow:0 3px 0 #020814}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:34px 0}
+.lead{text-align:center;max-width:640px;margin:10px auto 0;font-size:18px}
+b{color:var(--gold)}
+/* gold ornament between parts */
+.orn{height:18px;width:min(320px,60%);margin:30px auto 0;background:
+  radial-gradient(circle,var(--gold) 0 5px,transparent 6px) center/18px 18px no-repeat,
+  linear-gradient(90deg,transparent,var(--gold2) 20%,var(--gold) 50%,var(--gold2) 80%,transparent) center/100% 2px no-repeat}
+/* Ayelet's waves */
+.wave-top{display:block;width:100%;height:14px;background:linear-gradient(90deg,#8a1621,var(--gold) 30%,#fff0c0 50%,var(--gold) 70%,#8a1621);box-shadow:0 4px 14px #0008;margin-bottom:20px}
+.wave-bot{width:100%;margin-top:30px;padding:22px 18px;text-align:center;color:#e8cfa8;font-size:14px;background:#050c1c;border-top:4px solid var(--gold)}
+
+/* ===== top: the door and the explanation side by side ===== */
+.hero{position:relative;z-index:1;padding-top:0}
+.hero .wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.door{position:relative;display:block;width:min(100%,820px);filter:drop-shadow(0 0 40px #d0782f66);aspect-ratio:1199/1312;background:url('pini-door.webp') center/100% 100% no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse 58% 56% at 50% 50%,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse 58% 56% at 50% 50%,#000 70%,transparent 100%)}
+.door .hit{position:absolute;left:28.8%;top:83.8%;width:54.6%;height:9.5%;border-radius:999px}
+.door .hit:focus-visible{outline:3px solid var(--wine)}
+.story{text-align:center;max-width:760px}
+.story ol{display:inline-block;text-align:right}
+.story h1{font-size:clamp(34px,5.4vw,58px);color:#fff3dc;text-shadow:0 3px 0 #020814}
+.story h1 span{display:block;color:var(--gold);text-shadow:0 3px 0 #020814}
+.story p{font-size:18px;margin:14px 0 0}
+.story h3{font-size:26px;color:var(--gold);margin-top:22px}
+.story ol{list-style:none;padding:0;margin:10px 0 0;counter-reset:n}
+.story li{position:relative;padding:8px 54px 8px 0;margin-bottom:12px;font-weight:600;font-size:18px;min-height:44px}
+.story li::before{counter-increment:n;content:counter(n);position:absolute;right:0;top:3px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#2f5296,var(--navy));color:var(--cream);font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:20px;box-shadow:0 0 0 3px var(--gold)}
+.btn{display:inline-block;margin-top:22px;padding:13px 30px;border-radius:999px;text-decoration:none;color:#fff3dc;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:21px;
+  background:linear-gradient(180deg,#24447f,#13295a 55%,#0b1a37);border:3px solid var(--gold);box-shadow:inset 0 2px 0 #ffffff30,0 0 18px #e8b45a55,0 6px 14px #0008}
+.btn:active{transform:translateY(2px)}
+.story .btn{display:table;margin:24px auto 0}
+
+/* ===== Pini's video ===== */
+.pini{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.pini .txt{max-width:680px}
+.pini h2{text-align:center}
+.lead,.pini p,.stage p,.steps p,details p{color:#f1dcc0}
+.pini p{font-size:18px}
+.vid{position:relative;max-width:360px;width:100%;margin:0 auto;border-radius:22px;overflow:hidden;background:#000;border:4px solid var(--gold);box-shadow:0 14px 30px #0009,0 0 24px #e8b45a44}
+.vid video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:#000}
+.soon{position:absolute;left:0;right:0;bottom:0;margin:0;padding:16px;text-align:center;font-weight:800;color:var(--cream);background:linear-gradient(0deg,#0b1a37ee,#0b1a3700)}
+
+/* ===== events: detective hats ===== */
+.hats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2.5vw,26px);margin-top:30px}
+.ehat{display:flex;flex-direction:column;align-items:center;text-decoration:none}
+.ehat .hat{width:90%;height:auto;filter:drop-shadow(0 8px 8px #0008);transform-origin:20% 90%;transition:transform .5s cubic-bezier(.2,.8,.2,1.3);position:relative;z-index:1}
+.ehat:hover .hat,.ehat:focus-visible .hat{transform:translateY(-10px) rotate(-12deg)}
+.tag{flex:1;margin-top:-12px;width:100%;background:linear-gradient(180deg,#16305f,#0b1a37);border:3px solid var(--gold);border-radius:18px;padding:20px 10px 14px;text-align:center;box-shadow:0 8px 16px #0008,0 0 16px #e8b45a33,inset 0 0 0 4px #0b1a37,inset 0 0 0 5px #e8b45a55}
+.tag b{display:block;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:clamp(17px,2.3vw,24px);color:var(--gold);line-height:1.15}
+.tag i{display:block;font-style:normal;font-size:clamp(12px,1.5vw,15px);color:#e9dcc0;margin-top:8px;line-height:1.35}
+.together{text-align:center;font-weight:600;font-size:18px;margin:26px auto 0;max-width:640px;color:var(--gold)}
+
+/* ===== the three tests ===== */
+.who{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.who button{font:inherit;font-weight:600;padding:8px 16px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:#f7e3c4;cursor:pointer}
+.who button.sel{background:var(--gold);color:#0b1a37}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.stage{text-align:center;background:linear-gradient(180deg,#16305fdd,#0b1a37ee);border:2px solid var(--gold);border-radius:22px;padding:26px 20px 24px;box-shadow:0 10px 24px #0008,0 0 18px #e8b45a33}
+.stage .num{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2f5296,var(--navy));color:#fff3dc;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:30px;box-shadow:0 0 0 4px var(--gold),0 8px 14px #0008}
+.stage h3{font-size:30px;color:#fff3dc;margin-top:12px}
+.stage p{margin:10px 0 0;font-size:17px;line-height:1.65}
+.stage .vid{margin-top:16px;max-width:300px}
+.final{text-align:center;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:26px;color:var(--gold);margin-top:30px}
+
+/* ===== how it works: a gold path ===== */
+.steps{max-width:720px;margin:26px auto 0;padding:0;list-style:none;counter-reset:s;position:relative}
+.steps::before{content:'';position:absolute;right:23px;top:10px;bottom:10px;width:3px;background:linear-gradient(180deg,var(--gold),var(--gold2))}
+.steps li{position:relative;padding:4px 70px 18px 0}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;right:0;top:0;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#2f5296,var(--navy));color:#fff3dc;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:22px;box-shadow:0 0 0 3px var(--gold)}
+.steps h3{font-size:23px;color:#fff3dc}
+.steps p{margin:4px 0 0}
+.needt{text-align:center;font-weight:800;font-size:22px;color:var(--gold);margin-top:36px}
+.need{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:30px;padding-top:26px}
+.need:before{content:'';position:absolute;top:0;left:4%;right:4%;height:30px;border-top:2px solid var(--gold2);border-radius:50% 50% 0 0 / 100% 100% 0 0;transform:scaleY(-1);transform-origin:top}
+.need div{position:relative;background:linear-gradient(180deg,#16305f,#0b1a37);border:2px solid var(--gold);border-radius:14px 14px 18px 18px;padding:34px 12px 18px;text-align:center;color:#f3e6cc;box-shadow:0 12px 22px #0009,inset 0 0 0 5px #0b1a37,inset 0 0 0 6px #e8b45a66;transform:rotate(var(--r));transform-origin:top center;transition:transform .4s}
+.need div:hover{transform:rotate(0)}
+.need div:before{content:'';position:absolute;top:-28px;left:50%;width:2px;height:30px;background:var(--gold2)}
+.need div:after{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:12px;height:12px;border-radius:50%;background:#050c1c;box-shadow:0 0 0 3px var(--gold)}
+.need svg{width:54px;height:54px;padding:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6d58a,#c8932f);stroke:#0b1a37;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 4px 10px #0006}
+.need b{display:block;margin-top:10px;font-size:18px;color:#fff3dc;line-height:1.3}
+.need small{display:block;margin-top:4px;font-size:14px;color:#e8c99a}
+@media (max-width:760px){.need{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:46px}.need:before{display:none}}
+
+.privacy{text-align:center;font-size:15px;margin-top:18px;color:#d9b98f}
+
+/* ===== questions ===== */
+details{max-width:720px;margin:0 auto;border-bottom:2px solid #e8b45a55;padding:14px 4px}
+summary{cursor:pointer;font-family:Rubik,Arial,sans-serif;font-weight:600;color:#fff3dc;font-size:21px;list-style:none}
+summary::before{content:'+';display:inline-block;width:28px;color:var(--gold2);font-weight:700}
+details[open] summary::before{content:'−'}
+details p{margin:8px 28px 0 0}
+
+section,.hero{position:relative;overflow:hidden}
+section>*,.hero>*{position:relative;z-index:1}
+section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.4;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600' viewBox='0 0 1200 600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23e8b45a' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f1d98d'/%3E%3Cstop offset='1' stop-color='%23e8b45a' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath stroke-width='2' d='M0 450C200 360 400 360 600 450S1000 540 1200 450'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:1200px 100%;background-repeat:repeat-x;animation:goldFlow 30s linear infinite}
+@keyframes goldFlow{from{background-position:0 0}to{background-position:-1200px 0}}
+.gd{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.gd i{position:absolute;top:-30px;border-radius:50%;background:radial-gradient(circle,#fff7dc 0,#e8d29a 40%,#c9a54c00 72%);box-shadow:0 0 8px 2px #e8d29a80;opacity:0;animation:gdFall var(--d) linear var(--w) infinite,gdTw var(--t) ease-in-out var(--w) infinite}
+@keyframes gdFall{from{transform:translate(0,0)}to{transform:translate(var(--x),var(--h))}}
+@keyframes gdTw{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){section:after,.hero:after{animation:none}.gd{display:none}}
+/* ===== opening: Ayelet's picture ===== */
+.hero .openpic{display:block;max-width:1400px;margin:0 auto}
+.openpic img.base{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(180deg,#000 72%,#000c 82%,#0004 92%,transparent 100%),linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,#000 72%,#000c 82%,#0004 92%,transparent 100%),linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-composite:intersect}
+.big{font-size:clamp(38px,6vw,76px);line-height:1.08;color:#fff3dc;text-align:center;text-shadow:0 4px 0 #020814,0 0 30px #e0903a44;margin-bottom:6px}
+.big span{display:block;color:var(--gold);text-shadow:0 4px 0 #020814,0 0 30px #e8b45a66}
+.intro2{padding-top:10px;margin-top:0}
+.hero .openpic{position:relative}
+.hero .openpic:after{content:'';position:absolute;left:0;right:0;bottom:-6vw;height:14vw;background:radial-gradient(ellipse 60% 50% at 50% 50%,#0b1a3780,transparent 70%);filter:blur(20px);pointer-events:none}
+.intro2 .story{max-width:780px}
+@media (max-width:760px){
+  .openpic img.base{-webkit-mask-image:linear-gradient(180deg,#000 80%,#0008 92%,transparent 100%);mask-image:linear-gradient(180deg,#000 80%,#0008 92%,transparent 100%)}
+}/* moving parts over the opening picture; places are in the picture's own pixels (computer 1112x568, phone 396x1004 - her clean banners, 14/12/2026) */
+.openpic{position:relative;overflow:hidden}
+.openpic picture{display:block}
+.openpic .m{display:none}
+.hatfx,.glassfx,.lamp{position:absolute;pointer-events:none}
+/* the jumping hat sits on top of the "פיני הבלש" words */
+.hatfx.d{left:calc(752/1112*100%);top:calc(2/568*100%);width:calc(100/1112*100%)}
+.glassfx.d{left:calc(836/1112*100%);top:calc(84/568*100%);width:calc(64/1112*100%)}
+.hatfx{animation:hatJump 5s cubic-bezier(.3,.7,.4,1) infinite;transform-origin:50% 90%;filter:drop-shadow(0 6px 6px #0009) drop-shadow(0 0 8px #e8b45a55)}
+@keyframes hatJump{0%,62%{transform:none}68%{transform:translateY(8%) scaleY(.88)}76%{transform:translateY(-28%) rotate(-7deg)}82%{transform:translateY(-34%) rotate(5deg)}90%{transform:translateY(0) scaleY(.94)}95%{transform:translateY(-5%)}100%{transform:none}}
+.glassfx{border-radius:50%;overflow:hidden;animation:glassTurn 6s ease-in-out infinite}
+.glassfx img{display:block;width:100%;height:auto}
+.glassfx:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#fff8 50%,transparent 65%);transform:translateX(-120%);animation:glint 6s ease-in-out infinite}
+@keyframes glassTurn{0%,100%{transform:rotate(0)}20%{transform:rotate(-35deg)}45%{transform:rotate(25deg)}65%{transform:rotate(-10deg)}80%{transform:rotate(0)}}
+@keyframes glint{0%,50%{transform:translateX(-120%)}70%,100%{transform:translateX(120%)}}
+/* the street lamps breathe a warm glow */
+.lamp{left:var(--x);top:var(--y);width:12%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffe7a6aa 0,#f5b54a55 30%,transparent 68%);mix-blend-mode:screen;animation:lampGlow 3.4s ease-in-out var(--dl,0s) infinite}
+@keyframes lampGlow{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.92)}45%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}55%{opacity:.8}}
+.tw{position:absolute;left:var(--x);top:var(--y);width:22px;height:22px;margin:-11px;background:radial-gradient(circle,#fff 0,#ffe39a 25%,transparent 60%);opacity:0;animation:tw 3.2s ease-in-out var(--d) infinite;pointer-events:none}
+.tw:before{content:'';position:absolute;inset:-12px 9px;background:linear-gradient(90deg,transparent,#fff7d6,transparent);border-radius:2px}
+.tw:after{content:'';position:absolute;inset:9px -12px;background:linear-gradient(0deg,transparent,#fff7d6,transparent);border-radius:2px}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+.shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,#fff3d02e 50%,transparent 60%);transform:translateX(-100%);animation:shine 7s ease-in-out 1s infinite}
+@keyframes shine{0%,70%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media (max-width:760px){
+  .openpic .d{display:none}
+  .openpic .m{display:block}
+  .hatfx.m{left:calc(246/396*100%);top:calc(262/1004*100%);width:calc(54/396*100%)}
+  .glassfx.m{left:calc(316/396*100%);top:calc(315/1004*100%);width:calc(40/396*100%)}
+  .lamp{width:22%}
+  .tw{width:16px;height:16px;margin:-8px}
+}@media (prefers-reduced-motion:reduce){.hatfx,.glassfx,.glassfx:after,.tw,.shine,.lamp{animation:none}.tw,.shine{display:none}}
+/* music on/off button, bottom corner */
+.musicbtn{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:2px solid var(--gold);background:linear-gradient(180deg,#24447f,#0b1a37);color:#ffe7b0;font:700 15px Rubik,sans-serif;cursor:pointer;box-shadow:0 6px 18px #0008}
+.musicbtn .ic{font-size:18px;line-height:1}
+.musicbtn.on .ic{animation:note 1.2s ease-in-out infinite}
+.musicbtn:not(.on) .tx:after{content:' כבויה'}
+@keyframes note{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-10deg)}}
+.musicbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* phones */
+@media (max-width:760px){
+  .hero .wrap,.pini{grid-template-columns:1fr}
+  .door{-webkit-mask-image:linear-gradient(180deg,#000 88%,transparent);mask-image:linear-gradient(180deg,#000 88%,transparent);width:calc(100% + 40px);margin:0 -20px}
+  .story{text-align:center}
+  .story ol{display:inline-block;text-align:right}
+  .pini h2{text-align:center}
+  .pini .txt{text-align:center}
+  .hats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stages{grid-template-columns:1fr;gap:38px}
+
+}
+/* Ayelet 14.12.26 - live site: the game is in trial ("בהרצה"), a link back to all the games, the order form */
+.trial{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;
+  background:linear-gradient(90deg,#e8b45a,#f6dc97,#e8b45a);color:#1a2340;font:700 16px Rubik,Arial,sans-serif;text-align:center;box-shadow:0 3px 12px #0006}
+.trial b{background:#1a2340;color:#f6dc97;border-radius:999px;padding:2px 12px}
+.trial a{color:#1a2340}
+#buy{scroll-margin-top:64px}
+.order{max-width:620px;margin:26px auto 0;background:#0f1f42;border:2px solid var(--gold);border-radius:22px;padding:20px 18px;text-align:right}
+.order h3{margin:0 0 6px;text-align:center}
+.order label{display:block;margin:12px 0 4px;font-weight:700}
+.order input,.order select,.order textarea{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:2px solid #3a5694;background:#fffaf0;color:#14203d}
+.order textarea{min-height:70px}
+.order .err{color:#ffb4a8;font-weight:700;min-height:1.4em;margin-top:8px}
+.order .note{background:#1b3466;border-radius:14px;padding:10px 12px;margin-top:12px;line-height:1.7}
+.order .done{text-align:center;line-height:1.8}
+.order .price{text-align:center;font-size:19px;line-height:1.6;margin:6px 0 0;color:#f6dc97}
+.order .crow{display:flex;gap:8px}.order .crow input{flex:1}
+.order .cbtn{font:700 16px Rubik,Arial,sans-serif;border:0;border-radius:12px;padding:0 14px;background:#e8b45a;color:#1a2340;cursor:pointer}
+.order .cmsg{min-height:1.3em;margin-top:4px;color:#bfe7c4}
+.order .total{text-align:center;font-size:21px;margin-top:14px}.order .total s{opacity:.6}
+.order .opt{background:#1b3466;border-radius:14px;padding:8px 12px;margin:10px 0}
+.order .copy{font:inherit;font-size:14px;border:0;border-radius:10px;padding:3px 10px;background:#e8b45a;color:#1a2340;cursor:pointer}
+.nettip{max-width:620px;margin:22px auto 0;background:#13284f;border:2px dashed #6f8fcf;border-radius:18px;padding:14px 16px;text-align:center;line-height:1.7}
+.wa{display:inline-block;margin-top:10px;background:#25d366;color:#fff;text-decoration:none;font:700 18px Rubik,Arial,sans-serif;padding:10px 22px;border-radius:999px}
+</style>
+</head>
+<body>
+<div class="trial" role="note"><b>בהרצה</b><span>המשחק בשלבי הרצה אחרונים. אפשר כבר להזמין ולשריין תאריך!</span><a href="/">← לכל המשחקים</a></div>
+
+<div class="gd" id="gd" aria-hidden="true"></div>
+
+<!-- ===== top: the door and what the game is ===== -->
+<header class="hero">
+  <!-- Ayelet 14.12.26: her new night-street opening (navy and gold, the older Pini), one version for computers and one for phones -->
+  <div class="openpic">
+    <picture>
+      <source media="(max-width:760px)" srcset="pini-hero-phone.webp">
+      <img class="base" src="pini-hero.webp" alt="פיני הבלש! משחק בחירה מבוקש. משחק חברתי מהנה שבו אתם בוחרים איך לחוות את ההרפתקה. מתאים לערב משפחתי עם נכדים, סבא וסבתא, למסיבת רווקות וימי הולדת, ולגיבוש לעבודה ולערבי צוות">
+    </picture>
+    <!-- moving parts over the picture: the lamps glow, the bluish hat jumps above "פיני הבלש", the magnifier glass turns, sparkles twinkle -->
+    <span class="lamp d" style="--x:5.8%;--y:15.5%" aria-hidden="true"></span>
+    <span class="lamp d" style="--x:94.6%;--y:25.8%;--dl:1.3s" aria-hidden="true"></span>
+    <span class="lamp m" style="--x:5.9%;--y:36.3%" aria-hidden="true"></span>
+    <span class="lamp m" style="--x:89.3%;--y:11%;--dl:1.3s" aria-hidden="true"></span>
+    <img class="hatfx d" src="pini-hat.webp" alt="" aria-hidden="true">
+    <img class="hatfx m" src="pini-hat.webp" alt="" aria-hidden="true">
+    <span class="glassfx d" aria-hidden="true"><img src="pini-glass.webp" alt=""></span>
+    <span class="glassfx m" aria-hidden="true"><img src="pini-glass-phone.webp" alt=""></span>
+    <span class="tw" style="--x:50%;--y:5%;--d:0s" aria-hidden="true"></span>
+    <span class="tw" style="--x:84%;--y:9%;--d:1.2s" aria-hidden="true"></span>
+    <span class="tw" style="--x:36%;--y:28%;--d:2.1s" aria-hidden="true"></span>
+    <span class="tw" style="--x:90%;--y:44%;--d:.6s" aria-hidden="true"></span>
+    <span class="tw" style="--x:62%;--y:56%;--d:1.7s" aria-hidden="true"></span>
+    <span class="shine" aria-hidden="true"></span>
+  </div>
+</header>
+
+<section class="intro2">
+  <div class="wrap story">
+    <h1 class="big"><span>יש לנו נעדר!</span>ורק אתם יכולים למצוא אותו!</h1>
+    <p>משחק קבוצתי מצחיק ומותח, שבו <b>הדמות המרכזית של האירוע</b> נעלמת,<br>ופיני הבלש מגייס את כל המשתתפים לחקירה.</p>
+    <h3>איך משחקים?</h3>
+    <ol>
+      <li>הדמות המרכזית של האירוע נעלמת.</li>
+      <li>פיני הבלש מגייס את כל הקבוצות לחקירה.</li>
+      <li>שלושה מבחנים: <b>מהירות, ערנות וחדות</b>.</li>
+      <li>הקבוצה הכי בלשית מנצחת!</li>
+    </ol>
+    <a class="btn" href="#buy">לפרטים ולהזמנה</a>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true"></div>
+
+<!-- ===== Pini's video ===== -->
+<section>
+  <div class="wrap pini">
+    <div class="txt">
+      <h2>פיני הבלש צריך אתכם</h2>
+      <p>יש לנו נעדר, ופיני רוצה לראות שאתם בלשים אמיתיים לפני שיוצאים לחפש את המבוקש. שלושה מבחנים, והוא מסביר הכל בעצמו.</p>
+      <p>כל קבוצה משחקת מהטלפון שלה. מתאים לילדים ולמבוגרים ביחד.</p>
+    </div>
+    <div class="vid" id="siteVid"><video src="pini-video.mp4" controls playsinline preload="metadata" poster="pini-poster.webp"></video><p class="soon" hidden>הסרטון של פיני בהכנה</p></div>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true"></div>
+
+<!-- ===== events: a detective hat for every kind of event ===== -->
+<section>
+  <div class="wrap">
+    <h2>מתאים לכל אירוע</h2>
+    <p class="lead">בכל אירוע יש דמות מרכזית, והיא זאת שנעלמת. בוחרים כובע, ופיני הבלש כבר יודע את מי לחפש.</p>
+    <div class="hats" id="hats"></div>
+    <p class="together">המבחנים פשוטים להבנה, ומה שמנצח זה מהירות, ערנות, עין חדה ועבודת צוות.</p>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true"></div>
+
+<!-- ===== the three tests ===== -->
+<section id="game">
+  <div class="wrap">
+    <h2>שלושה מבחנים</h2>
+    <p class="lead">לפני שיוצאים לחפש, פיני בודק אם אתם באמת בלשים. כל קבוצה עוברת שלושה מבחנים:</p>
+    <div class="stages">
+      <div class="stage">
+        <span class="num">1</span>
+        <h3>מהירות</h3>
+        <p>בלונים עם פרצופים עפים על המסך. לוחצים מהר רק על הבלונים של מי שנעלם ומפוצצים אותם. בלונים של אנשים אחרים לא נוגעים. ככל שהזמן עובר, הבלונים עפים מהר יותר.</p>
+      </div>
+      <div class="stage">
+        <span class="num">2</span>
+        <h3>ערנות</h3>
+        <p>פיני מראה תמונות ממצלמות האבטחה בשוק, בפארק ובשדרת החנויות, מלאות באנשים. כל קבוצה סופרת כמה פעמים מי שנעלם מופיע בתמונה וכותבת את המספר. בסוף הזמן רואים על המסך את התשובה ואת התוצאות של כל הקבוצות.</p>
+      </div>
+      <div class="stage">
+        <span class="num">3</span>
+        <h3>חדות</h3>
+        <p>פיני מראה תמונה אחת גדולה, ואז מגדיל בזכוכית המגדלת פרטים קטנים מתוכה: רק הקצה של מזלג, חתיכה של כפתור, פינה של מפה. כל קבוצה צריכה לזהות מה רואים בתמונה המוגדלת. מי שהעין שלו הכי חדה, מזהה ראשון!</p>
+      </div>
+    </div>
+    <p class="final">ובסוף: הכרזה על הקבוצה הכי בלשית!</p>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true"></div>
+
+<!-- ===== how it works ===== -->
+<section id="how">
+  <div class="wrap">
+    <h2>איך זה עובד?</h2>
+    <ol class="steps">
+      <li><h3>קונים את המשחק</h3><p>בוחרים את סוג האירוע וכותבים את השם של הדמות המרכזית.</p></li>
+      <li><h3>מעלים תמונה של הדמות המרכזית</h3><p>אפשר מיד אחרי התשלום, או בכל זמן אחר עד תחילת המשחק. רק מי שקנה יכול להעלות אותה, והיא נשארת הפתעה עד המשחק. צריך תמונת פנים ברורה, מקרוב, מסתכלים ישר למצלמה.</p></li>
+      <li><h3>מקבלים שני קישורים</h3><p><b>קישור המארגן</b>: רק לכם. ממנו מעלים את התמונה ופותחים את המשחק במקרן.<br><b>קישור המשתתפים</b>: שולחים לכל הקבוצות.<br>הקישורים לא חד־פעמיים. אפשר להעלות תמונה יומיים לפני, לסגור, ולפתוח שוב ביום המשחק.</p></li>
+      <li><h3>הקבוצות מצטרפות</h3><p>כל קבוצה (עד 5 משתתפים) נכנסת בקישור, כותבת שם לקבוצה ומצטלמת. לא חובה שכולם יצטלמו, מספיק אחד.</p></li>
+      <li><h3>פיני הבלש מריץ את הכל</h3><p>אין צורך במנהל משחק. פיני מסביר, סופר את הזמן, ומכריז על המנצחים. ותוך כדי המשחק פיני, דמות AI, זורק בדיחות על המשתתפים לפי מה שהוא קולט, כדי שיהיה מעניין.</p></li>
+    </ol>
+    <p class="needt">מה צריך לחקירה?</p>
+    <div class="need">
+      <div style="--r:-3deg"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg><b>טלפון לכל קבוצה</b><small>משחקים ממנו את כל המבחנים</small></div>
+      <div style="--r:2deg"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.2"/><circle cx="19" cy="9" r="2.2"/><path d="M6.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M1.5 19c0-2.5 1.5-4.3 3.5-4.3M22.5 19c0-2.5-1.5-4.3-3.5-4.3"/></svg><b>עד 5 משתתפים</b><small>בכל קבוצה</small></div>
+      <div style="--r:-2deg"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="10" rx="2"/><circle cx="8" cy="13" r="3"/><path d="M15 12h4M15 15h4M6 18v2M18 18v2"/></svg><b>מקרן</b><small>מומלץ, כדי שכולם יראו יחד</small></div>
+      <div style="--r:3deg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="11" r="3.2"/><path d="M6.5 20c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6"/></svg><b>תמונה של הדמות המרכזית</b><small>פנים ברורות, מקרוב</small></div>
+    </div>
+    <p class="privacy">התמונות משמשות רק למשחק שלכם ונמחקות בסופו.</p>
+    <!-- internet filters: the same check as the other games (same server) -->
+    <div class="nettip">
+      <b>📶 צריך אינטרנט בכל טלפון</b>
+      <p>המשחק עובד דרך האינטרנט, ולכן כל טלפון צריך קליטה טובה (וויי־פיי או גלישה). <b>המשחק נבדק גם במכשירים מסוננים</b>, אבל כל סינון קצת שונה, ולכן כדאי לבדוק מראש את הטלפונים לפני ההזמנה. שלחו את קישור הבדיקה לכל מי שישתתף.</p>
+      <a class="btn" href="pini-check.html" target="_blank" rel="noopener">🔌 בדיקה שהטלפון מתאים למשחק</a>
+    </div>
+    <div class="order" id="buy">
+      <div id="orderForm">
+        <h3>🕵️ הזמנת המשחק</h3>
+        <p class="price" id="pprice">טוענים את המחיר…</p>
+        <p class="note">המשחק <b>בהרצה</b>: שולחים הזמנה ומשריינים תאריך. מיד אחרי השליחה מופיעים כאן פרטי התשלום, ואנחנו חוזרים אליכם בוואטסאפ עם כל הפרטים.</p>
+        <label for="pd">תאריך האירוע</label>
+        <input id="pd" type="date">
+        <label for="pe">סוג האירוע</label>
+        <select id="pe"><option value="">בוחרים…</option><option>יום הולדת</option><option>מסיבת רווקות</option><option>ערב גיבוש</option><option>סבא וסבתא והנכדים</option><option>אחר</option></select>
+        <label for="pm">מי הדמות המרכזית שנעלמת? (שם)</label>
+        <input id="pm" type="text" maxlength="40" placeholder="למשל: סבא משה">
+        <label for="pn">שם המזמין/ה</label>
+        <input id="pn" type="text" autocomplete="name" maxlength="60">
+        <label for="pp">טלפון נייד (שמקבל וואטסאפ)</label>
+        <input id="pp" type="tel" autocomplete="tel" dir="ltr" placeholder="05X-XXXXXXX">
+        <label for="pa">אימייל</label>
+        <input id="pa" type="email" autocomplete="email" dir="ltr">
+        <label for="pq">כמה משתתפים בערך?</label>
+        <input id="pq" type="number" min="2" max="300" inputmode="numeric" placeholder="למשל 20">
+        <label for="pc">קוד קופון (אם יש)</label>
+        <div class="crow"><input id="pc" type="text" maxlength="30" autocomplete="off" placeholder="קוד הנחה"><button type="button" class="cbtn" id="pcb">הפעלת הקופון</button></div>
+        <div class="cmsg" id="pcmsg" role="status"></div>
+        <label for="px">הערות (לא חובה)</label>
+        <textarea id="px" maxlength="300"></textarea>
+        <div class="total" id="ptot"></div>
+        <div class="err" id="perr" role="alert"></div>
+        <div style="text-align:center"><button class="btn" id="psend" type="button">🕵️ שליחת ההזמנה</button></div>
+      </div>
+      <div class="done" id="orderDone" hidden></div>
+    </div>
+    <p style="text-align:center">רוצים לדבר לפני? <a class="wa" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A9%D7%9E%D7%95%D7%A2%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%A4%D7%99%D7%A0%D7%99%20%D7%94%D7%91%D7%9C%D7%A9" target="_blank" rel="noopener">💬 וואטסאפ</a></p>
+  </div>
+</section>
+
+<div class="orn" aria-hidden="true"></div>
+
+<!-- ===== questions ===== -->
+<section>
+  <div class="wrap">
+    <h2>שאלות</h2>
+    <details><summary>כמה זמן לוקח המשחק?</summary><p>כ־30 עד 40 דקות, תלוי במספר המשתתפים.</p></details>
+    <details><summary>זה מתאים גם לילדים?</summary><p>כן. המשחק נבנה כדי שסבא, סבתא והנכדים ישחקו ביחד. ילדים מצוינים במיוחד במבחני הערנות והחדות!</p></details>
+    <details><summary>הדמות המרכזית יכולה לשחק?</summary><p>כן. היא רואה את עצמה מופיעה בכל מקום, וזה רק מוסיף לצחוק.</p></details>
+    <details><summary>חייבים מקרן?</summary><p>לא חובה. כל קבוצה משחקת מהטלפון שלה. במקרן כולם רואים יחד את פיני, את התוצאות ואת המנצחים, וזה הרבה יותר כיף.</p></details>
+  </div>
+</section>
+
+<!-- suspense background music (Ayelet 14.12.26). Browsers allow sound only after the visitor touches the page, so it starts on the first tap/click/key -->
+<audio id="bgm" src="pini-music.mp3" loop preload="auto"></audio>
+<button class="musicbtn" id="musicBtn" type="button" aria-pressed="false" aria-label="הפעלת מוזיקת רקע"><span class="ic" aria-hidden="true">♪</span><span class="tx">מוזיקה</span></button>
+<footer class="wave-bot">פיני הבלש · משחק המשפחה · <a href="/" style="color:inherit">getfamgame.com</a> · <a href="/accessibility.html" style="color:inherit">הצהרת נגישות</a></footer>
+
+<script>
+'use strict';
+/* gold sparkles that glow and slowly fall (as on the Sheva Brachot page) */
+(() => {
+  const box = document.getElementById('gd');
+  for(let i = 0; i < 26; i++){
+    const s = document.createElement('i');
+    const z = 3 + Math.random() * 6;
+    s.style.cssText = `left:${Math.random()*100}%;width:${z}px;height:${z}px;--d:${14+Math.random()*16}s;--w:-${Math.random()*20}s;--t:${2+Math.random()*3}s;--x:${(Math.random()-.5)*120}px;--h:${innerHeight+60}px`;
+    box.appendChild(s);
+  }
+})();
+/* the four event hats (the same hat drawing for each) */
+const HAT = '<svg class="hat" viewBox="0 0 240 130" aria-hidden="true"><defs><linearGradient id="felt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98a5a"/><stop offset=".55" stop-color="#8f6236"/><stop offset="1" stop-color="#6a4322"/></linearGradient><linearGradient id="brim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87a4a"/><stop offset="1" stop-color="#5b381b"/></linearGradient></defs><ellipse cx="120" cy="104" rx="112" ry="22" fill="url(#brim)"/><path d="M52 98 C50 60 62 26 92 18 C104 30 136 30 148 18 C178 26 190 60 188 98 Z" fill="url(#felt)"/><path d="M92 18 C104 32 136 32 148 18 C140 40 100 40 92 18Z" fill="#5b381b" opacity=".55"/><path d="M54 76 C90 86 150 86 186 76 L188 98 C150 108 90 108 52 98Z" fill="#2e1a10"/><path d="M54 80 C90 90 150 90 186 80" stroke="#e8b45a" stroke-width="2" fill="none" opacity=".7"/><path d="M70 40 C80 30 92 26 100 26" stroke="#fff" stroke-width="4" fill="none" opacity=".18" stroke-linecap="round"/></svg>';
+const EVENTS = [
+  ['יום הולדת', 'בעל או בעלת השמחה נעלמו, דווקא ביום ההולדת'],
+  ['מסיבת רווקות', 'הכלה נעלמה רגע לפני המסיבה'],
+  ['ערב גיבוש', 'המנהל או המנהלת נעלמו באמצע הערב'],
+  ['סבא וסבתא והנכדים', 'סבא או סבתא נעלמו, והנכדים יוצאים לחפש']
+];
+document.getElementById('hats').innerHTML = EVENTS.map(([t, d]) => `<a class="ehat" href="#buy" data-ev="${t}">${HAT}<span class="tag"><b>${t}</b><i>${d}</i></span></a>`).join('');
+/* suspense background music: starts on the first touch of the page unless the visitor turned it off; quiet, loops */
+const bgm = document.getElementById('bgm'), mBtn = document.getElementById('musicBtn');
+bgm.volume = 0.15;
+let musicWanted = localStorage.getItem('pini-music') !== 'off';
+let videoPlaying = false;
+function showMusic(){
+  const on = !bgm.paused;
+  mBtn.classList.toggle('on', on);
+  mBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  mBtn.setAttribute('aria-label', on ? 'כיבוי מוזיקת רקע' : 'הפעלת מוזיקת רקע');
+}
+function playMusic(){ if(musicWanted && !videoPlaying){ bgm.play().then(showMusic).catch(showMusic); } }
+bgm.addEventListener('play', showMusic);
+bgm.addEventListener('pause', showMusic);
+/* first touch anywhere on the page starts it */
+function firstTouch(e){
+  if(e.target.closest && e.target.closest('#musicBtn')) return;
+  ['pointerdown','keydown','touchstart'].forEach(n => removeEventListener(n, firstTouch, true));
+  playMusic();
+}
+['pointerdown','keydown','touchstart'].forEach(n => addEventListener(n, firstTouch, true));
+/* some browsers allow it right away */
+playMusic();
+mBtn.addEventListener('click', () => {
+  musicWanted = bgm.paused;
+  localStorage.setItem('pini-music', musicWanted ? 'on' : 'off');
+  if(musicWanted){ videoPlaying = false; playMusic(); } else { bgm.pause(); }
+});
+/* Pini's videos have their own sound: the music waits while one plays and comes back after */
+document.querySelectorAll('video').forEach(v => {
+  v.addEventListener('play', () => { videoPlaying = true; bgm.pause(); });
+  ['pause','ended'].forEach(n => v.addEventListener(n, () => {
+    videoPlaying = [...document.querySelectorAll('video')].some(o => !o.paused && !o.ended);
+    playMusic();
+  }));
+});
+/* only one video plays at a time */
+document.querySelectorAll('video').forEach(v => v.addEventListener('play', () => {
+  document.querySelectorAll('video').forEach(o => { if(o !== v) o.pause(); });
+}));
+/* the site video is not ready yet: Pini's picture with "coming soon" instead of a broken player */
+const siteVideo = document.querySelector('#siteVid video');
+siteVideo.addEventListener('error', () => {
+  siteVideo.removeAttribute('controls');
+  document.querySelector('#siteVid .soon').hidden = false;
+});
+document.querySelectorAll('.ehat').forEach(a => a.addEventListener('click', () => { const s = document.getElementById('pe'); if (s) s.value = a.dataset.ev; }));
+</script>
+<script type="module" src="pini-buy.js"></script>
+</body>
+</html>
