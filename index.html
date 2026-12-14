@@ -415,6 +415,8 @@ body:has(#joinCode){animation:none;background-color:#2b1508;background-image:rad
 /* during a game and in the admin screen the old colors stay for now (they were not checked on the dark wood yet) */
 body:has(#playScreen:not([hidden])):not(:has(#joinCode)),body.admin-mode{background:linear-gradient(-45deg,#ffc2d9,#ffe08a,#bfe3ff,#c7f0bd,#e2d1ff,#ffc2d9);background-size:400% 400%;background-attachment:fixed;animation:bgShift 24s ease-in-out infinite}
 </style>
+<style>/* Ayelet 14.12.26 ("the holiday game shows in two steps") - ?hanukkah: the page stays hidden until it jumps to the explanation page, then shows at once */html.hdirect body{visibility:hidden}</style>
+<script>if(!location.hash&&/[?&]hanukkah\b/.test(location.search)){document.documentElement.classList.add('hdirect');setTimeout(function(){document.documentElement.classList.remove('hdirect')},8000)}</script>
 <script>if(/^#(join|screen)=/.test(location.hash)){document.documentElement.classList.add('deeplink');setTimeout(function(){document.documentElement.classList.remove('deeplink')},10000)}</script>
 <script>/* Ayelet 13.12.26 - the root opens the home page (/on/) like every site; it stays here only for a game link (# or ?),
    a tab that is already in the game, or a group phone that joined a game in the last 12 hours (it goes back into its game by itself).
@@ -7700,6 +7702,6 @@ setInterval(function () {
  function go(){var s=document.getElementById('startScreen'),c=document.getElementById('siteContent');
   if(!s||!c||s.hidden)return;s.hidden=true;c.hidden=false;window.scrollTo({top:0,behavior:'instant'});
   try{history.replaceState({screen:'site'},'')}catch(e){}}
- go();addEventListener('load',function(){go();setTimeout(go,300)});
+ go();document.documentElement.classList.remove('hdirect');addEventListener('load',function(){go();setTimeout(go,300)});
 })();</script>
 </body></html>
