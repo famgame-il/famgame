@@ -2,13 +2,18 @@
 <html lang="he" dir="rtl">
 <head>
 <base href="/on/">
+<!-- 14.12.26 (Ayelet: "first brown and the words, only then the picture") - the big picture is asked for first; the picture and its buttons show together -->
+<link rel="preload" as="image" href="img/hero-final.jpg" media="(min-width:761px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/phone-final-clean.jpg" media="(max-width:760px)" fetchpriority="high">
+<style>html.hwait .hero>*{visibility:hidden}</style>
+<script>(function(){var d=document.documentElement;d.classList.add('hwait');var im=new Image();var done=function(){d.classList.remove('hwait')};im.onload=done;im.onerror=done;setTimeout(done,4000);im.src=matchMedia('(max-width:760px)').matches?'/on/img/phone-final-clean.jpg':'/on/img/hero-final.jpg'})()</script>
 <script>/* Ayelet 14.12.26 ("the /on is unnecessary") - the home page lives at getfamgame.com itself; opened as /on/ it shows the address without /on */if(location.pathname.indexOf('/on')===0){try{history.replaceState(null,'','/')}catch(e){}}</script>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>משחק המשפחה – בוחרים משחק ופשוט מתחילים לשחק</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Ayelet 13.12.26 - the final design: a warm room (window, lamp, wooden table). No separate top bar - everything comes from the picture,
    and the wooden table goes on down the whole page, so it is one place and not a picture stuck on a page.
