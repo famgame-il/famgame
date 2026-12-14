@@ -179,16 +179,6 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
   .logo{opacity:1}
   .reveal{opacity:1;transform:none}
 }
-/* Ayelet 14.12.26 - the new game: Pini the detective (in trial), a card under the running banner */
-.pini-card{display:flex;align-items:center;gap:18px;margin:6px auto 22px;max-width:760px;padding:16px;text-decoration:none;color:inherit;position:relative;overflow:hidden}
-.pini-card img{width:150px;height:150px;object-fit:cover;object-position:top;border-radius:16px;flex:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.pini-card,.pini-card p{color:#3a2410;text-shadow:none}
-.pini-card h2{margin:0 0 4px;font-size:clamp(22px,3.4vw,30px);color:#6b3410;text-shadow:none}
-.pini-card p{margin:4px 0;line-height:1.6}
-.pini-card .tag{display:inline-block;background:#1a2a5a;color:#ffe39a;border-radius:999px;padding:2px 12px;font-weight:800;font-size:15px;margin-inline-start:8px;vertical-align:middle}
-.pini-card .go{display:inline-block;margin-top:8px;background:linear-gradient(180deg,#f6dc97,#e0a940);color:#1a2340;font-weight:900;border-radius:999px;padding:9px 20px}
-.pini-card:hover .go,.pini-card:focus-visible .go{filter:brightness(1.08)}
-@media (max-width:560px){.pini-card{flex-direction:column;text-align:center}.pini-card img{width:100%;height:220px}}
 </style>
 <!-- Ayelet 13.12.26 - the blue accessibility button on every page -->
 <script src="/nagish.js" defer data-statement="/accessibility.html"></script>
@@ -207,8 +197,8 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
   <div class="lens" style="left:85%;top:79.5%;width:3%" aria-hidden="true"></div>
   <a class="hot pill-d" style="left:74.12%;width:14.82%" href="/?hanukkah=1" aria-label="משחקי חגים – משחק חנוכה"></a>
   <a class="hot pill-d" style="left:58.04%;width:15.05%" href="https://getfamgame.com/sheva.html" aria-label="שבע ברכות"></a>
-  <a class="hot pill-d" style="left:42.19%;width:14.82%" href="#" data-soon="משחקים משפחתיים" aria-label="משחקים משפחתיים – בקרוב"></a>
-  <span class="soon soon-d" aria-hidden="true">בקרוב</span>
+  <a class="hot pill-d" style="left:42.19%;width:14.82%" href="/pini.html" aria-label="משחקים משפחתיים – פיני הבלש, בהרצה"></a>
+  <span class="soon soon-d" aria-hidden="true">בהרצה</span>
   <a class="hot cta-d" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94" target="_blank" rel="noopener" aria-label="לרכישה ולפרטים בוואטסאפ"></a>
   <span class="spark" style="left:16%;top:46%;width:.9%;animation-delay:-.5s"></span>
   <span class="spark" style="left:33%;top:44%;width:.9%;animation-delay:-1.6s"></span>
@@ -223,10 +213,10 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
   <div class="glow" style="left:20%;top:40%;width:66%;height:20%" aria-hidden="true"></div>
   <div class="rays" style="left:30.4%;top:36.9%;width:26%" aria-hidden="true"></div>
   <div class="lens" style="left:30.4%;top:36.9%;width:8%" aria-hidden="true"></div>
-  <a class="hot pill-p" style="top:64.1%" href="#" data-soon="משחקים משפחתיים" aria-label="משחקים משפחתיים – בקרוב"></a>
+  <a class="hot pill-p" style="top:64.1%" href="/pini.html" aria-label="משחקים משפחתיים – פיני הבלש, בהרצה"></a>
   <a class="hot pill-p" style="top:72.2%" href="https://getfamgame.com/sheva.html" aria-label="שבע ברכות"></a>
   <a class="hot pill-p" style="top:80.2%" href="/?hanukkah=1" aria-label="משחקי חגים – משחק חנוכה"></a>
-  <span class="soon soon-p" aria-hidden="true">בקרוב</span>
+  <span class="soon soon-p" aria-hidden="true">בהרצה</span>
   <a class="hot cta-p" href="https://wa.me/972548920993?text=%D7%94%D7%99%D7%99%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%A2%D7%9C%20%D7%9E%D7%A9%D7%97%D7%A7%20%D7%94%D7%9E%D7%A9%D7%A4%D7%97%D7%94" target="_blank" rel="noopener" aria-label="לרכישה ולפרטים בוואטסאפ"></a>
   <span class="spark" style="left:38%;top:44%;width:2.2%;animation-delay:-.5s"></span>
   <span class="spark" style="left:78%;top:46%;width:2.2%;animation-delay:-1.6s"></span>
@@ -245,13 +235,6 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
     </div>
   </div>
   <div class="wrap" id="games">
-    <!-- Ayelet 14.12.26 - Pini the detective (in trial) -->
-    <a class="pini-card card reveal" href="/pini.html" aria-label="חדש: פיני הבלש, משחק בהרצה. לפרטים ולהזמנה">
-      <img src="/pini-poster.webp" alt="">
-      <div><h2>🕵️ פיני הבלש <span class="tag">חדש · בהרצה</span></h2>
-        <p>יש לנו נעדר! הדמות המרכזית של האירוע נעלמת, ופיני הבלש מגייס את כולם לחקירה. ליום הולדת, למסיבת רווקות, לערב גיבוש ולסבא וסבתא עם הנכדים.</p>
-        <span class="go">לפרטים ולהזמנה ←</span></div>
-    </a>
     <!-- PEOPLE_TOTAL: participants in paid Hanukkah orders, counted 11.12.26 (kli-chirum\people-total.cjs). Live counter after Hanukkah -->
     <section class="stats card reveal" id="stats" aria-label="כמה כבר שיחקו">
       <div>
