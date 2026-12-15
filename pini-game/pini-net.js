@@ -190,6 +190,26 @@
     throw e;
   });
 
+  /* ---------- Ayelet 15.12.26: Pini talks live (server pini.js) ---------- */
+  /* the device that runs the game asks for a line at a moment; one id per moment, so a reload never asks twice */
+  N.hostReq = (key, moment, stage, facts, to)=>{
+    if(!F) return;
+    const id = String(key).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+    F.setDoc(ref('hostReq', id), {moment, stage: stage | 0, facts: String(facts || '').slice(0, 1500), to: String(to || 'all').slice(0, 20), uid, t: Date.now()})
+      .catch(()=>{});   // already asked (the id exists) - fine
+  };
+  /* every device hears the lines that arrive from now on (the ones already there when it opened are old - skipped,
+     by the first answer and not by the clock: phones' clocks are not exact) */
+  N.onHost = cb=>{
+    N.ready.then(()=>{
+      let first = true;
+      F.onSnapshot(F.collection(db, 'piniGames', G, 'host'), snap=>{
+        if(first){ first = false; return; }
+        snap.docChanges().forEach(c=>{ if(c.type === 'added') cb(Object.assign({id: c.doc.id}, c.doc.data())); });
+      }, e=>console.warn('pini-net host', e));
+    }).catch(()=>{});
+  };
+
   /* what a device shows when the link is wrong or the game is not open now */
   N.fail = el=>{
     el.innerHTML = `<div style="max-width:440px;margin:18vh auto 0;padding:24px;text-align:center;font:600 19px Rubik,Arial,sans-serif;color:#fff6dc">

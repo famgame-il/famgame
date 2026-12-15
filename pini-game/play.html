@@ -74,6 +74,7 @@ if(PININET.on){ J.wantedName = PININET.missingName || ''; J.wantedPhoto = PG.wan
 let S = null, engine = null, ctlUpdate = null, built = '', canHost = false, iframe = null, sentPause = null;
 const client = new PiniClient(s=>{ S = s; render(); });
 S = client.s;
+PG.hostUI({team: ()=>me.id, state: ()=>S});   // Pini talks live: lines to my team, and to everyone when there is no projector
 
 /* ---------- who runs the game ---------- */
 const amHost = ()=>!!engine;

@@ -67,6 +67,7 @@ if(new URLSearchParams(location.search).get('quick') === '1' && !engine.s.quick)
 if(PININET.missingName && !engine.s.wanted.name && engine.s.phase === 'lobby') engine.setWanted(PININET.missingName);
 ctlUpdate = PG.mountControls(engine);
 ctlUpdate();
+PG.hostUI({screen: true, state: ()=>engine.s});   // Pini talks live (lines to everyone)
 $('tapSound').onclick = ()=>{ video.muted = false; $('tapSound').hidden = true; };
 
 /* ---------- build each screen once; refresh its moving parts ---------- */

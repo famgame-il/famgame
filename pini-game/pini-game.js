@@ -54,6 +54,70 @@ PG.BEAT_MS = ()=>window.PININET && PININET.on ? 9000 : 3500;
 PG.screenAlive = ()=>Date.now() - (+localStorage.getItem('pini-screen-beat') || 0) < PG.BEAT_MS();
 PG.phoneHost = ()=>{ try{ const h = JSON.parse(localStorage.getItem('pini-phone-host') || 'null'); return h && Date.now() - h.beat < PG.BEAT_MS() ? h.id : null; }catch(e){ return null; } };
 
+/* ---------- Ayelet 15.12.26: Pini talks live, like Elkana (server pini.js) ----------
+   The engine asks for a line at each moment, with the facts in plain Hebrew. Only over the server (a ?g= link). */
+PG.tname = t=>(t && t.name) || 'קבוצה בלי שם';
+PG.facts = {
+  list: (s, ids)=>ids.map(id=>PG.tname(s.teams[id])).join(', '),
+  stageRows: s=>Object.values(s.teams).filter(t=>t.ready).sort((a, b)=>(b.scores[s.stage] || 0) - (a.scores[s.stage] || 0))
+    .map(t=>`${PG.tname(t)} ${t.scores[s.stage] == null ? 'לא סיימה' : t.scores[s.stage]}`).join(', '),
+  totals: s=>PG.ranking(s).map(t=>`${PG.tname(t)} ${PG.total(t)}`).join(', ')
+};
+PG.talk = (s, key, moment, facts, to)=>{
+  if(!(window.PININET && PININET.on && PININET.hostReq)) return;
+  PININET.hostReq(s.gameId + '-' + key, moment, s.stage || 0, `הנעדר: ${s.wanted.name || 'בן משפחה'}. ${facts}`, to || 'all');
+};
+
+/* Pini on the screen: a small older Pini in the corner, a speech bubble and his voice.
+   o: {screen: true} on the projector, or {team: ()=>my team id} on a phone; o.state() = the game state now.
+   Lines to everyone play on the projector (or on every phone when there is no projector); a line to one team only on its phone. */
+PG.hostUI = o=>{
+  if(!(window.PININET && PININET.on && PININET.onHost)) return;
+  const css = document.createElement('style');
+  css.textContent = `#piniHost{position:fixed;z-index:9999;left:12px;bottom:12px;display:flex;align-items:flex-end;gap:10px;direction:rtl;pointer-events:none;
+      max-width:min(92vw,760px);opacity:0;transform:translateY(30px);transition:opacity .35s,transform .35s}
+    #piniHost.on{opacity:1;transform:none}
+    #piniHost img{width:${o.screen ? 128 : 76}px;height:${o.screen ? 128 : 76}px;border-radius:50%;border:4px solid #e8b45a;box-shadow:0 6px 18px #0008;flex:none;order:2}
+    #piniHost.talk img{animation:piniTalk .32s ease-in-out infinite alternate}
+    @keyframes piniTalk{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.07)}}
+    #piniHost .b{background:#fff8e6;color:#1d2440;border-radius:22px 22px 4px 22px;padding:${o.screen ? '16px 22px' : '10px 14px'};font:700 ${o.screen ? 30 : 17}px/1.35 Rubik,Arial,sans-serif;
+      box-shadow:0 6px 18px #0008;order:1}
+    #piniHost .n{display:block;font-size:.62em;color:#a5701c;margin-bottom:2px}`;
+  document.head.appendChild(css);
+  const box = document.createElement('div');
+  box.id = 'piniHost';
+  box.innerHTML = `<img src="תמונות/פיני-מבוגר/פנים.jpg" alt=""><div class="b" role="status" aria-live="polite"><span class="n">🕵️ פיני הבלש</span><span class="t"></span></div>`;
+  document.body.appendChild(box);
+  const audio = new Audio();
+  const q = [];
+  let busy = false;
+  const mine = l=>o.screen ? l.to === 'all' : (l.to === (o.team && o.team()) || (l.to === 'all' && !PG.screenAlive()));
+  function next(){
+    if(busy || !q.length) return;
+    const st = o.state && o.state();
+    /* never over Pini's own videos: wait for the video to end (a line that waited over a minute is not said any more) */
+    if(st && st.phase === 'video'){ setTimeout(next, 1000); return; }
+    const l = q.shift();
+    if(Date.now() - l.came > 60000) return next();
+    busy = true;
+    box.querySelector('.t').textContent = l.text;
+    box.classList.add('on');
+    const done = ()=>{ box.classList.remove('talk'); setTimeout(()=>{ box.classList.remove('on'); setTimeout(()=>{ busy = false; next(); }, 450); }, 1600); };
+    if(l.audio){
+      audio.src = l.audio;
+      audio.onended = done;
+      audio.onerror = done;
+      box.classList.add('talk');
+      audio.play().catch(()=>{ box.classList.remove('talk'); setTimeout(done, Math.min(9000, 2500 + l.text.length * 60)); });
+    }else setTimeout(done, Math.min(9000, 2500 + l.text.length * 60));
+  }
+  PININET.onHost(l=>{
+    if(!l.text || !mine(l)) return;
+    q.push(Object.assign(l, {came: Date.now()}));
+    next();
+  });
+};
+
 /* ---------- the engine (runs on the projector, or on the host phone) ---------- */
 class PiniEngine {
   /* o: {kind: 'screen'|'phone', hostTeam, onState(s), videoTime() -> seconds of the host's own video} */
@@ -84,6 +148,10 @@ class PiniEngine {
     if(m.t === 'join' && m.team && m.team.id){
       const old = s.teams[m.team.id];
       s.teams[m.team.id] = Object.assign(old || {scores: [null, null, null], joinedAt: Date.now()}, m.team, {ready: true});
+      if(!old){
+        const ids = Object.keys(s.teams).filter(id=>s.teams[id].ready);
+        PG.talk(s, 'join-' + m.team.id, 'teamJoined', `הקבוצה שהצטרפה עכשיו: ${PG.tname(m.team)} (${m.team.players || '?'} בלשים). ${ids.length === 1 ? 'זו הקבוצה הראשונה.' : `עכשיו יש ${ids.length} קבוצות: ${PG.facts.list(s, ids)}.`}${s.phase === 'lobby' ? '' : ' היא הצטרפה באמצע המשחק.'}`);
+      }
       return this.send();
     }
     if(m.t === 'leave'){ delete s.teams[m.id]; return this.send(); }
@@ -92,6 +160,13 @@ class PiniEngine {
       const t = s.teams[m.id];
       if(!t || t.scores[m.stage] != null) return;
       t.scores[m.stage] = Math.round(+m.score || 0);
+      /* Pini: the first team that finished (3+ teams) - to everyone; the last team still playing - only to its phone */
+      if(s.phase === 'stage' && s.stage === m.stage){
+        const done = s.players.filter(id=>s.teams[id] && s.teams[id].scores[m.stage] != null);
+        const left = s.players.filter(id=>s.teams[id] && s.teams[id].scores[m.stage] == null);
+        if(done.length === 1 && left.length >= 2) PG.talk(s, 'first-' + m.stage, 'firstDone', `סיימה ראשונה: ${PG.tname(t)}. עוד משחקות: ${PG.facts.list(s, left)}.`);
+        if(left.length === 1 && s.players.length >= 2) PG.talk(s, 'last-' + m.stage, 'lastOne', `הקבוצה שעוד משחקת (אליה אתה מדבר): ${PG.tname(s.teams[left[0]])}. כל השאר כבר סיימו: ${PG.facts.list(s, done)}.`, left[0]);
+      }
       return this.send();
     }
   }
@@ -116,6 +191,17 @@ class PiniEngine {
     if(f.k === 'score') s.timer = this.clock(PG.SCORE_SECS);
     if(f.k === 'winners') s.timer = this.clock(PG.WIN_SECS);
     this.send();
+    /* Pini: the stage results, the winners, and one line to every team's phone at the end */
+    if(f.k === 'score'){
+      const last = f.stage === PG.STAGES.length - 1;
+      PG.talk(s, 'score-' + f.stage, last ? 'scoreLast' : 'score', `התוצאות של המבחן: ${PG.facts.stageRows(s)}.${last ? '' : ` הניקוד הכולל עד עכשיו: ${PG.facts.totals(s)}.`}`);
+    }
+    if(f.k === 'winners'){
+      const rank = PG.ranking(s);
+      PG.talk(s, 'winners', 'winners', `המנצחת: ${PG.tname(rank[0])}. כל הדירוג: ${PG.facts.totals(s)}.`);
+      rank.forEach((t, i)=>PG.talk(s, 'end-' + t.id, 'teamEnd', `הקבוצה (אליה אתה מדבר): ${PG.tname(t)}. מקום ${i + 1} מתוך ${rank.length}. ` +
+        PG.STAGES.map((st, j)=>`${st.short}: ${t.scores[j] == null ? 'לא שיחקה' : t.scores[j]}`).join(', ') + `. סך הכול ${PG.total(t)}. המנצחת: ${PG.tname(rank[0])}.`, t.id));
+    }
   }
   next(){ if(this.s.step < PG.FLOW.length - 1) this.go(this.s.step + 1); }
   start(){ if(this.s.phase === 'lobby') this.go(1); }
@@ -137,6 +223,12 @@ class PiniEngine {
   videoEnded(file){ if(this.s.phase === 'video' && this.s.video && this.s.video.file === file && !this.s.paused) this.next(); }
   tick(){
     const s = this.s;
+    /* Pini welcomes everyone once the missing person's name is known (once per game - the id of the request) */
+    if(s.phase === 'lobby' && s.wanted.name && this.welcomed !== s.gameId){
+      this.welcomed = s.gameId;
+      const n = Object.values(s.teams).filter(t=>t.ready).length;
+      PG.talk(s, 'welcome', 'welcome', n ? `כבר הצטרפו ${n} קבוצות. מחכים לשאר הקבוצות.` : 'עוד אין קבוצות. מחכים שהקבוצות יצטרפו מהטלפונים.');
+    }
     if(s.paused) return;
     if(s.timer && PG.left(s) <= 0 && (s.phase === 'recap' || s.phase === 'score' || s.phase === 'stage')) return this.next();
     if(s.phase === 'stage'){
