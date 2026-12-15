@@ -19,7 +19,7 @@ const norm = s => String(s || '').trim().toUpperCase();
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm(s))))].map(b => b.toString(16).padStart(2, '0')).join('');
 let PRICING = { basePrice: 210, baseUpTo: 20, perExtra: 10, cap: 320 };
 const priceFor = n => { const p = PRICING; if (n <= p.baseUpTo || !p.perExtra) return p.basePrice; const v = p.basePrice + (n - p.baseUpTo) * p.perExtra; return p.cap > 0 ? Math.min(p.cap, v) : v; };
-const example = () => [10, 20, 30, 50].map(n => ` משתתפים:  ₪`).join(' · ');
+const example = () => [10, 20, 30, 50].map(n => `${n} משתתפים: ${priceFor(n)} ₪`).join(' · ');
 
 /* ---------- the frame ---------- */
 function mount() {
@@ -102,11 +102,26 @@ function row(o) {
     ${o.adminNote ? `<div class="pi-note">📝 ההערה שלי: ${esc(o.adminNote)}</div>` : ''}
     <div class="order-actions" style="margin-top:6px">${acts.join(' ')}</div></div>`;
 }
+/* Ayelet 15.12.26 ("like Elkana: not paid - what to pay, paid - all the game details") - the WhatsApp text follows the order's status.
+   The payment details come from the same settings as the other games (settings/payment, loaded once). */
+let PAY = null;
+getDoc(doc(db, 'settings', 'payment')).then(s => { PAY = s.exists() ? s.data() : {}; if (orders.length) draw(); }).catch(e => { console.warn(e); PAY = {}; });
+const fmtPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3) : d; };
 function waLink(o) {
   const p = String(o.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p;
-  const t = o.status === 'paid'
-    ? `שלום ${o.buyerName}, תודה! התשלום התקבל ✅ המשחק "פיני הבלש" לתאריך ${dateHe(o.gameDate)} שמור לכם. לפני האירוע נשלח את הקישורים למשחק 🕵️`
-    : `שלום ${o.buyerName}, כאן משחק המשפחה 😊 קיבלנו את ההזמנה שלכם (${o.code}) למשחק "פיני הבלש" ל${o.eventType || 'אירוע'} בתאריך ${dateHe(o.gameDate)}, שבו ${o.missingName || 'הדמות המרכזית'} נעלם/ת 🕵️`;
+  const total = Number(o.total) || 0, sum = total.toLocaleString('he-IL');
+  const facts = `מספר הזמנה: ${o.code}\nאירוע: ${o.eventType || '-'} · תאריך: ${dateHe(o.gameDate)}\nמשתתפים: ${o.participants || '-'}\nהדמות שנעלמה: ${o.missingName || '-'}`;
+  let t;
+  if (o.status === 'paid') {
+    t = `שלום ${o.buyerName}, תודה! 🎉 התשלום התקבל והמשחק "פיני הבלש" שלכם שמור ✅\n\nהנה כל הפרטים:\n${facts}\n\n🕵️ איך משחקים: ביום האירוע פותחים את הקישור למשחק במחשב שמחובר למקרן או לטלוויזיה, וכל קבוצה נכנסת מהטלפון שלה. פיני מוביל את כל המשחק לבד: שלושה מבחנים, ובסוף מוצאים את ${o.missingName || 'הנעדר'}!\n\n🔗 הקישור למשחק ותמונה של ${o.missingName || 'הדמות המרכזית'}: נשלח לכם כאן בוואטסאפ כמה ימים לפני האירוע.\n\nיש שאלה? אני כאן בשבילכם 😊`;
+  } else {
+    const pay = PAY || {}, lines = [];
+    if (/^https:\/\//.test(pay.bitLink || '')) lines.push(`💳 בקישור (פייבוקס): ${pay.bitLink}`);
+    lines.push(pay.bitPhone ? `📱 אפשר לשלם בביט, למספר ${fmtPhone(pay.bitPhone)}` : '📱 אפשר לשלם בביט (המספר בהודעה הבאה)');
+    t = `שלום ${o.buyerName}, כאן משחק המשפחה 😊 קיבלנו את ההזמנה שלכם למשחק "פיני הבלש" 🕵️\n\n${facts}\nלתשלום: ${sum} ₪\n` +
+      (total ? `\nכדי לשריין את התאריך נשאר רק לשלם ${sum} ₪:\n${lines.join('\n')}\nבהערה לתשלום כותבים: הזמנה ${o.code}\n` : '\nאין צורך לשלם 🎁\n') +
+      `\nמיד אחרי התשלום נשלח לך כאן את הקישורים למשחק ואת כל הפרטים 🔗\nיש שאלה? אני כאן בשבילכם 😊`;
+  }
   return `https://wa.me/${to}?text=${encodeURIComponent(t)}`;
 }
 async function onClick(e) {
