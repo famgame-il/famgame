@@ -47,8 +47,10 @@ a{color:inherit}
   74%{opacity:1;transform:scale(1)}
   86%{opacity:0;transform:scale(1.1)}
   100%{opacity:0;transform:scale(.6) rotate(-3deg)}}
-.logo-d{left:50.17%;top:6.466%;width:26.23%}
-.logo-p{left:20.83%;top:9.28%;width:61.81%}
+.logo-d{left:50.17%;top:6.466%;width:26.23%;aspect-ratio:460/154}
+.logo-p{left:20.83%;top:9.28%;width:61.81%;aspect-ratio:445/160}
+/* 15.12.26 (Ayelet: a white box comes and goes on the phone instead of the logo) - some Android phones paint the animated logo's drop-shadow as a white box: no shadow on phones */
+@media (hover:none),(max-width:760px){.logo{filter:none}}
 
 /* the corrected ribbon text on the phone picture (on the clean green ribbon) */
 .rib-p{position:absolute;left:12%;width:76%;top:21.9%;height:4.2%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2;
@@ -197,7 +199,7 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
 
 <!-- computer -->
 <section class="hero hero-d" id="hero" aria-label="משחק המשפחה – בוחרים משחק ופשוט מתחילים לשחק">
-  <img class="logo logo-d" src="img/logo-d.webp" alt="משחק המשפחה">
+  <img class="logo logo-d" src="img/logo-d.webp" width="460" height="154" alt="משחק המשפחה">
   <!-- 13.12.26 the words cut out of the picture, so they pop like on the phone -->
   <div class="rib-d" aria-hidden="true"><img class="w" src="img/rib-d0.webp" alt="" style="--i:0;left:63.968%;top:26.979%;width:15.279%"><img class="w" src="img/rib-d1.webp" alt="" style="--i:1;left:50.057%;top:26.979%;width:13.056%"><img class="w" src="img/rib-d2.webp" alt="" style="--i:2;left:71.437%;top:36.566%;width:10.091%"><img class="w" src="img/rib-d3.webp" alt="" style="--i:3;left:57.127%;top:36.566%;width:13.797%"><img class="w" src="img/rib-d4.webp" alt="" style="--i:4;left:47.548%;top:36.566%;width:9.179%"></div>
   <div class="glow" style="left:6%;top:42%;width:36%;height:34%" aria-hidden="true"></div>
@@ -217,7 +219,7 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
 
 <!-- phone -->
 <section class="hero hero-p" aria-label="משחק המשפחה – בוחרים משחק ופשוט מתחילים לשחק">
-  <img class="logo logo-p" src="img/logo-p.webp" alt="משחק המשפחה">
+  <img class="logo logo-p" src="img/logo-p.webp" width="445" height="160" alt="משחק המשפחה">
   <div class="rib-p" aria-hidden="true"><span class="w" style="--i:0">בוחרים</span><span class="w" style="--i:1">משחק</span><span class="w" style="--i:2">ופשוט</span><span class="w" style="--i:3">מתחילים</span><span class="w" style="--i:4">לשחק</span></div>
   <div class="glow" style="left:20%;top:40%;width:66%;height:20%" aria-hidden="true"></div>
   <div class="rays" style="left:30.4%;top:36.9%;width:26%" aria-hidden="true"></div>
