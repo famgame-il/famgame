@@ -2,7 +2,7 @@
    Loaded by hanukkah.html (import('./pini-admin.js')) only after the admin logged in. Its own collection only (piniOrders).
    The game is in trial: there is no server work here - the admin answers the customer on WhatsApp and marks the order herself. */
 import { getApp } from './firebase-app.js';
-import { getFirestore, collection, query, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, orderBy, limit, serverTimestamp, Timestamp } from './firebase-firestore.js';
+import { getFirestore, collection, query, where, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, orderBy, limit, serverTimestamp, Timestamp } from './firebase-firestore.js';
 
 const db = getFirestore(getApp());
 const box = () => document.getElementById('piniAdmin');
@@ -55,6 +55,10 @@ function mount() {
     <p class="smallnote">📄 כל ההזמנות כאן מגיעות מהדף <a href="pini.html" target="_blank" rel="noopener" dir="ltr">getfamgame.com/pini.html</a>. המשחק <b>בהרצה</b>. מיד אחרי ההזמנה הלקוח רואה את פרטי התשלום (ביט / פייבוקס, מההגדרות של חנוכה). חוזרים אליו בוואטסאפ (הכפתור הירוק), וכשהתשלום מגיע לוחצים "✅ התשלום התקבל".</p>
     <div id="piSum" class="smallnote"></div><div id="piTabs"></div><div id="piList"><p class="smallnote">טוענים הזמנות…</p></div>
   </div>
+  <div class="info"><h3>🧪 משחק בדיקה של פיני (חינם)</h3>
+    <p class="smallnote">משחק אמיתי להיום, בלי הזמנה ובלי תשלום. פותחים את הקישור למקרן במחשב, ואת הקישור לטלפונים בטלפון אחד או יותר (כל טלפון = קבוצה). פיני מדבר בו בקול, כמו במשחק אמיתי. הקישורים פתוחים מאתמול בערב עד מחר בבוקר.</p>
+    <div class="order-actions"><button class="game-btn" type="button" id="piTest">🧪 יצירת משחק בדיקה להיום</button></div>
+    <div id="piTests" class="smallnote"></div></div>
   <div class="info" id="piCredit"><h3>🤖 הקרדיט של פיני (Anthropic)</h3><p class="smallnote">טוענים…</p></div>
   <h3 class="admin-group">⚙️ הגדרות של פיני <span class="smallnote">(לחיצה על כותרת פותחת אותה)</span></h3>
   <details class="info admin-sec"><summary>💰 מחירון של פיני</summary>
@@ -67,6 +71,7 @@ function mount() {
   b.querySelector('#piPriceSave').onclick = savePrice;
   b.querySelector('#piCpAdd').onclick = () => { coupons.push({ code: '', percent: 10, active: true }); drawCoupons(); };
   b.querySelector('#piCpSave').onclick = saveCoupons;
+  b.querySelector('#piTest').onclick = makeTest;
   b.addEventListener('click', onClick);
   return true;
 }
@@ -206,6 +211,30 @@ async function onClick(e) {
   } catch (err) { console.warn(err); alert('לא הצלחנו לשמור. בדקי את האינטרנט ונסי שוב.'); b.disabled = false; }
 }
 
+/* ---------- Ayelet 15.12.26 ("I want a test game like Elkana's, any moment"): a free game for today, no order ---------- */
+async function makeTest() {
+  const name = prompt('השם של הנעדר במשחק הבדיקה (למשל: אבא):', 'אבא'); if (name === null) return;
+  const btn = document.getElementById('piTest'); btn.disabled = true;
+  try {
+    const g = doc(collection(db, 'piniGames'));
+    await setDoc(g, { orderId: 'test', code: '', gameDate: today(), missingName: name.trim().slice(0, 40), ...accessFor(today()), createdAt: serverTimestamp() });
+    await loadTests();
+  } catch (e) { console.warn(e); alert('לא הצלחנו ליצור משחק בדיקה. בדקי את האינטרנט ונסי שוב.'); }
+  btn.disabled = false;
+}
+/* the test games of the last days, newest first, with their two links */
+async function loadTests() {
+  const el = document.getElementById('piTests'); if (!el) return;
+  try {
+    const snap = await getDocs(query(collection(db, 'piniGames'), where('orderId', '==', 'test')));
+    const list = snap.docs.map(d => ({ gameId: d.id, ...d.data() })).filter(o => o.accessUntil && o.accessUntil.toMillis() > Date.now())
+      .sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0));
+    el.innerHTML = list.length ? list.map(o => `<div class="pi-row paid"><b>🧪 משחק בדיקה · ${dateHe(o.gameDate)} · הנעדר: ${esc(o.missingName || '')}</b> <span class="smallnote">(נוצר ${when(o.createdAt)})</span>
+      <div class="pi-grid"><span>📺 מקרן: <a href="${esc(screenUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(screenUrl(o))}</a></span><span>📱 טלפונים: <a href="${esc(playUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(playUrl(o))}</a></span></div></div>`).join('')
+      : 'אין כרגע משחק בדיקה פתוח.';
+  } catch (e) { console.warn('pini tests', e); el.textContent = 'לא הצלחנו לטעון את משחקי הבדיקה.'; }
+}
+
 /* ---------- the price list (settings/piniPricing; until it is saved the page uses the Hanukkah price list) ---------- */
 async function loadPrice() {
   try {
@@ -260,7 +289,7 @@ async function loadCredit() {
   box.innerHTML = `<h3>🤖 הקרדיט של פיני (Anthropic)</h3>${warn}
     <p>נוצלו בערך <strong>$${spent.toFixed(2)}</strong> מתוך <strong>$${budget}</strong> שטענת. נשארו בערך <strong>$${left.toFixed(2)}</strong>.</p>
     <div style="background:#eee;border-radius:8px;height:14px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct >= 80 || u.creditProblem ? '#c0392b' : '#2e9d5b'}"></div></div>
-    <p class="smallnote">פיני ואלקנה מדברים מאותו חשבון Anthropic, ולכן זה אותו קרדיט בדיוק כמו בלשונית חנוכה. כשטוענים קרדיט, מעדכנים פעם אחת בלשונית חנוכה ("💳 טענתי קרדיט"), וזה מתעדכן גם כאן. כרגע המשחק של פיני בהרצה ועוד לא מנצל קרדיט.</p>`;
+    <p class="smallnote">פיני ואלקנה מדברים מאותו חשבון Anthropic, ולכן זה אותו קרדיט בדיוק כמו בלשונית חנוכה. כשטוענים קרדיט, מעדכנים פעם אחת בלשונית חנוכה ("💳 טענתי קרדיט"), וזה מתעדכן גם כאן. פיני מדבר בקול חי בכל משחק (בערך 20 משפטים למשחק).</p>`;
 }
 
-export function start() { if (mount()) { listen(); loadPrice(); loadCoupons(); loadCredit(); } }
+export function start() { if (mount()) { listen(); loadPrice(); loadCoupons(); loadCredit(); loadTests(); } }
