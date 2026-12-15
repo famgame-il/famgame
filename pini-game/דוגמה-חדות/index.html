@@ -64,27 +64,38 @@ body.embed .mode,body.embed .small{display:none}
 <div id="end"><h2>🕵️ סיימנו את מבחן החדות!</h2><p id="sum"></p><button class="next" type="button" onclick="location.reload()">לשחק שוב</button></div>
 <p class="small">דוגמה בלבד. במשחק האמיתי כל הקבוצות מחפשות יחד מהטלפונים, והמקרן מראה את התמונה ואת החלק.</p>
 <script>
-/* Ayelet 15.12.26 - the 10 details are drawn close-ups (חלקים-מצוירים/, same list as parts.json there), not crops of the picture.
-   hits = every right place in the big picture (natural pixels of scene.webp); the train wheel is any of the 6 red wheels */
-const W = 2896, H = 2172, DRAWN = 'חלקים-מצוירים/';
-const PARTS = [
-  { img: '01.webp', name: 'השפיץ של כיפת הזהב בציור', hits: [{ x: 2092, y: 108, s: 72 }] },
-  { img: '02.webp', name: 'הקישוט שבראש השעון', hits: [{ x: 2560, y: 4, s: 72 }] },
-  { img: '03.webp', name: 'המרכז של מחוגי השעון', hits: [{ x: 2576, y: 246, s: 72 }] },
-  { img: '04.webp', name: 'השפיץ של מנורת הזהב', hits: [{ x: 2736, y: 496, s: 72 }] },
-  { img: '06.webp', name: 'הארובה של הרכבת', hits: [{ x: 1560, y: 1680, s: 72 }] },
-  { img: '07.webp', name: 'הציור על העציץ הכחול', hits: [{ x: 66, y: 766, s: 72 }] },
-  { img: '08.webp', name: 'המכסה של המלחייה', hits: [{ x: 1492, y: 952, s: 72 }] },
-  { img: '09.webp', name: 'השיניים של המזלג', hits: [{ x: 1376, y: 1132, s: 72 }] },
-  { img: '10.webp', name: 'הגדילים של אהיל המנורה', hits: [{ x: 2656, y: 906, s: 72 }] },
-  { img: '12.webp', name: 'גלגל של הרכבת', hits: [{ x: 975, y: 1975, s: 80 }, { x: 1055, y: 1965, s: 80 }, { x: 1170, y: 1942, s: 80 }, { x: 1252, y: 1932, s: 80 }, { x: 1415, y: 1905, s: 80 }, { x: 1542, y: 1890, s: 80 }] }
+/* Ayelet 15.12.26 - two big pictures, up to 10 close-ups each (the close-ups are drawn macro pictures, not crops).
+   hits = every right place in that picture (natural pixels of its file); a detail that appears several times lists them all */
+const SCENES = [
+  { src: 'scene.webp', W: 2896, H: 2172, dir: 'חלקים-מצוירים/', parts: [
+    { img: '01.webp', name: 'השפיץ של כיפת הזהב בציור', hits: [{ x: 2092, y: 108, s: 72 }] },
+    { img: '02.webp', name: 'הקישוט שבראש השעון', hits: [{ x: 2560, y: 4, s: 72 }] },
+    { img: '03.webp', name: 'המרכז של מחוגי השעון', hits: [{ x: 2576, y: 246, s: 72 }] },
+    { img: '04.webp', name: 'השפיץ של מנורת הזהב', hits: [{ x: 2736, y: 496, s: 72 }] },
+    { img: '06.webp', name: 'הארובה של הרכבת', hits: [{ x: 1560, y: 1680, s: 72 }] },
+    { img: '07.webp', name: 'הציור על העציץ הכחול', hits: [{ x: 66, y: 766, s: 72 }] },
+    { img: '08.webp', name: 'המכסה של המלחייה', hits: [{ x: 1492, y: 952, s: 72 }] },
+    { img: '09.webp', name: 'השיניים של המזלג', hits: [{ x: 1376, y: 1132, s: 72 }] },
+    { img: '10.webp', name: 'הגדילים של אהיל המנורה', hits: [{ x: 2656, y: 906, s: 72 }] },
+    { img: '12.webp', name: 'גלגל של הרכבת', hits: [{ x: 975, y: 1975, s: 80 }, { x: 1055, y: 1965, s: 80 }, { x: 1170, y: 1942, s: 80 }, { x: 1252, y: 1932, s: 80 }, { x: 1415, y: 1905, s: 80 }, { x: 1542, y: 1890, s: 80 }] }
+  ] },
+  /* the picnic (Ayelet 15.12): more close-ups are added here as they are made in Dreamina */
+  { src: 'scene2.webp', W: 2508, H: 2508, dir: 'חלקים-פיקניק/', parts: [
+    { img: 'p1.webp', name: 'הצהוב בפרח הוורוד', hits: [{ x: 2302, y: 2016, s: 100 }, { x: 2398, y: 2144, s: 100 }, { x: 2257, y: 2273, s: 100 }] },
+    { img: 'p2.webp', name: 'החורים בכפתור העץ', hits: [{ x: 1453, y: 2240, s: 140 }] },
+    { img: 'p3.webp', name: 'הספרה בשעון הכיס', hits: [{ x: 810, y: 1704, s: 72 }, { x: 890, y: 1784, s: 72 }] }
+  ] }
 ];
-/* load the drawn close-ups ahead, so each one is ready when its turn comes */
-PARTS.forEach(p => { p.el = new Image(); p.el.src = DRAWN + p.img; });
-/* each detail: a ping, 1.5 seconds to look at it, then 20 seconds to search */
-const PREP = 1.5, SECONDS = 20, SHOW = 4, CLOSE_PX = 22;
-/* short test version (?quick=1): only 3 details */
-if (PINI_EMBED.quick) PARTS.length = 3;
+/* short test version (?quick=1): 2 details from the first picture and 1 from the second */
+if (PINI_EMBED.quick) { SCENES[0].parts.length = 2; SCENES[1].parts.length = 1; }
+/* one list of all the details, each knowing its picture */
+const PARTS = [];
+SCENES.forEach((sc, k) => sc.parts.forEach(p => PARTS.push(Object.assign(p, { scene: k }))));
+/* load the close-ups ahead, so each one is ready when its turn comes */
+PARTS.forEach(p => { p.el = new Image(); p.el.src = SCENES[p.scene].dir + p.img; });
+let W = SCENES[0].W, H = SCENES[0].H, sceneNow = 0;
+/* each detail: a ping, 1.5 seconds to look at it, then 20 seconds to search; between the pictures a short break */
+const PREP = 1.5, SECONDS = 20, SHOW = 4, CLOSE_PX = 22, BETWEEN = 3;
 if (PINI_EMBED.on) document.body.classList.add('embed');
 PINI_EMBED.current = () => score;
 const $ = id => document.getElementById(id);
@@ -126,11 +137,24 @@ function showPart() {
   lastBeep = -1;
   pending = null;
   $('ask').hidden = true;
-  beep(1568, 350);
-  t0 = Date.now() + PREP * 1000;
   clearInterval(tick);
-  tick = setInterval(onTick, 200);
-  onTick();
+  /* the clock starts only when both the big picture and the close-up are on the screen */
+  t0 = Infinity;
+  $('timer').textContent = SECONDS;
+  $('barIn').style.transform = 'scaleX(1)';
+  whenLoaded([$('scene'), p.el], () => {
+    beep(1568, 350);
+    t0 = Date.now() + PREP * 1000;
+    tick = setInterval(onTick, 200);
+    onTick();
+  });
+}
+/* run fn once all the given pictures have finished loading */
+function whenLoaded(imgs, fn) {
+  const wait = imgs.filter(im => !(im.complete && im.naturalWidth));
+  if (!wait.length) return fn();
+  let left = wait.length;
+  wait.forEach(im => im.addEventListener('load', () => { if (--left === 0) fn(); }, { once: true }));
 }
 /* the clock: after 20 seconds the spot lights up for 4 seconds, then the next detail */
 function onTick() {
@@ -176,6 +200,7 @@ function reveal() {
 }
 function next() {
   i++;
+  if (i < PARTS.length && PARTS[i].scene !== sceneNow) return nextScene();
   if (i < PARTS.length) return showPart();
   clearInterval(tick);
   $('game').style.display = 'none';
@@ -184,6 +209,24 @@ function next() {
   const good = results.filter(r => r.ok).length;
   $('sum').innerHTML = results.map(r => (r.ok ? '✅ ' : '❌ ') + r.name).join('<br>') + '<br><br><b>מצאתם ' + good + ' מתוך ' + PARTS.length + ' · ' + score + ' נקודות</b>';
   PINI_EMBED.done(score, { good, of: PARTS.length });
+}
+/* move to the next big picture: a short "new picture!" break, then its first close-up */
+function nextScene() {
+  clearInterval(tick);
+  sceneNow = PARTS[i].scene;
+  const sc = SCENES[sceneNow];
+  W = sc.W;
+  H = sc.H;
+  document.querySelectorAll('.tap,.pend,.spot2').forEach(m => m.remove());
+  $('spot').style.display = 'none';
+  $('inner').style.width = '100%';
+  document.querySelectorAll('.zoom button').forEach(x => x.classList.toggle('on', x.dataset.z === '1'));
+  $('scene').src = sc.src;
+  $('big').textContent = '🖼️';
+  $('msg').textContent = 'תמונה חדשה! תמונה ' + (sceneNow + 1) + ' מתוך ' + SCENES.length;
+  $('say').textContent = 'יש לי עוד תמונה מזירת החקירה! מוכנים?';
+  beep(1175, 300);
+  setTimeout(showPart, BETWEEN * 1000);
 }
 /* a tap only marks the spot; the group must confirm "yes" before it counts (a wrong tap can be fixed with "no") */
 let pending = null;
@@ -222,7 +265,8 @@ $('yes').addEventListener('click', () => {
   m.style.left = pct(x, W);
   m.style.top = pct(y, H);
   $('inner').appendChild(m);
-  $('big').textContent = ok ? '✅' : '❌';
+  /* right: a big V; wrong: a crying face (like the Hanukkah game's stage 2) */
+  $('big').textContent = ok ? '✅' : '😭';
   const s = (Date.now() - t0) / 1000;
   if (ok) {
     const pts = Math.max(30, Math.round(100 - s * 3));
@@ -245,10 +289,8 @@ $('mode').addEventListener('click', () => {
   $('inner').style.width = '100%';
   showPart();
 });
-/* the 20 seconds start only once the big picture is on the screen */
-const firstImg = new Image();
-firstImg.onload = () => showPart();
-firstImg.src = 'scene.webp';
+/* start: the first close-up (its 20 seconds start only once the pictures are on the screen) */
+showPart();
 </script>
 </body>
 </html>
