@@ -1,0 +1,1750 @@
+[
+    {
+        "f":  "p1-0",
+        "w":  161,
+        "h":  392,
+        "headCx":  67.4,
+        "neckY":  43,
+        "headW":  52,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p3-0",
+        "w":  141,
+        "h":  283,
+        "headCx":  77.3,
+        "neckY":  47,
+        "headW":  38,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p3-1",
+        "w":  162,
+        "h":  399,
+        "headCx":  64.4,
+        "neckY":  44,
+        "headW":  54,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p3-2",
+        "w":  195,
+        "h":  392,
+        "headCx":  65.7,
+        "neckY":  38,
+        "headW":  48,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p3-3",
+        "w":  105,
+        "h":  275,
+        "headCx":  55.3,
+        "neckY":  49,
+        "headW":  43,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p3-4",
+        "w":  138,
+        "h":  390,
+        "headCx":  71.9,
+        "neckY":  47,
+        "headW":  50,
+        "place":  "market",
+        "noWanted":  true
+    },
+    {
+        "f":  "p3-5",
+        "w":  108,
+        "h":  285,
+        "headCx":  58.4,
+        "neckY":  43,
+        "headW":  37,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p3-6",
+        "w":  134,
+        "h":  390,
+        "headCx":  86.9,
+        "neckY":  43,
+        "headW":  56,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p3-7",
+        "w":  226,
+        "h":  385,
+        "headCx":  49.6,
+        "neckY":  61,
+        "headW":  50,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p3-8",
+        "w":  108,
+        "h":  282,
+        "headCx":  54.5,
+        "neckY":  41,
+        "headW":  37,
+        "place":  "market",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p3-9",
+        "w":  190,
+        "h":  373,
+        "headCx":  113.9,
+        "neckY":  48,
+        "headW":  46,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p3-10",
+        "w":  128,
+        "h":  279,
+        "headCx":  73.7,
+        "neckY":  44,
+        "headW":  38,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p3-12",
+        "w":  180,
+        "h":  408,
+        "headCx":  89,
+        "neckY":  50,
+        "headW":  46,
+        "place":  "market"
+    },
+    {
+        "f":  "p3-13",
+        "w":  142,
+        "h":  414,
+        "headCx":  71.6,
+        "neckY":  58,
+        "headW":  48,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p4-0",
+        "w":  150,
+        "h":  430,
+        "headCx":  70.9,
+        "neckY":  45,
+        "headW":  58,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p4-1",
+        "w":  174,
+        "h":  422,
+        "headCx":  65.8,
+        "neckY":  50,
+        "headW":  50,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p4-2",
+        "w":  106,
+        "h":  277,
+        "headCx":  52.5,
+        "neckY":  48,
+        "headW":  41,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p4-3",
+        "w":  153,
+        "h":  428,
+        "headCx":  78.4,
+        "neckY":  57,
+        "headW":  52,
+        "place":  "market",
+        "noWanted":  true
+    },
+    {
+        "f":  "p4-4",
+        "w":  145,
+        "h":  284,
+        "headCx":  72.6,
+        "neckY":  45,
+        "headW":  39,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p4-5",
+        "w":  134,
+        "h":  399,
+        "headCx":  62.7,
+        "neckY":  43,
+        "headW":  60,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p4-6",
+        "w":  192,
+        "h":  420,
+        "headCx":  56.8,
+        "neckY":  50,
+        "headW":  46,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p4-8",
+        "w":  147,
+        "h":  372,
+        "headCx":  64.8,
+        "neckY":  52,
+        "headW":  58,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p4-9",
+        "w":  106,
+        "h":  278,
+        "headCx":  53.7,
+        "neckY":  44,
+        "headW":  38,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p4-10",
+        "w":  152,
+        "h":  455,
+        "headCx":  69.2,
+        "neckY":  54,
+        "headW":  56,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p4-11",
+        "w":  108,
+        "h":  237,
+        "headCx":  56.5,
+        "neckY":  44,
+        "headW":  38,
+        "place":  "market",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p4-13",
+        "w":  184,
+        "h":  470,
+        "headCx":  88.9,
+        "neckY":  60,
+        "headW":  52,
+        "place":  "market"
+    },
+    {
+        "f":  "p5-0",
+        "w":  163,
+        "h":  403,
+        "headCx":  63.6,
+        "neckY":  43,
+        "headW":  54,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p5-1",
+        "w":  218,
+        "h":  406,
+        "headCx":  69.3,
+        "neckY":  38,
+        "headW":  50,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p5-2",
+        "w":  99,
+        "h":  235,
+        "headCx":  49.1,
+        "neckY":  45,
+        "headW":  40,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p5-3",
+        "w":  148,
+        "h":  408,
+        "headCx":  68.1,
+        "neckY":  52,
+        "headW":  50,
+        "place":  "market",
+        "noWanted":  true
+    },
+    {
+        "f":  "p5-4",
+        "w":  142,
+        "h":  243,
+        "headCx":  79.9,
+        "neckY":  43,
+        "headW":  39,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p5-5",
+        "w":  132,
+        "h":  386,
+        "headCx":  78.8,
+        "neckY":  43,
+        "headW":  62,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p5-6",
+        "w":  251,
+        "h":  394,
+        "headCx":  52.5,
+        "neckY":  58,
+        "headW":  48,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p5-7",
+        "w":  113,
+        "h":  240,
+        "headCx":  56.4,
+        "neckY":  40,
+        "headW":  38,
+        "place":  "market",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p5-8",
+        "w":  192,
+        "h":  392,
+        "headCx":  112.4,
+        "neckY":  48,
+        "headW":  50,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p5-9",
+        "w":  113,
+        "h":  239,
+        "headCx":  57.9,
+        "neckY":  41,
+        "headW":  40,
+        "place":  "market",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p5-10",
+        "w":  126,
+        "h":  422,
+        "headCx":  60,
+        "neckY":  48,
+        "headW":  54,
+        "place":  "market",
+        "off":  true
+    },
+    {
+        "f":  "p5-11",
+        "w":  126,
+        "h":  240,
+        "headCx":  74.1,
+        "neckY":  44,
+        "headW":  37,
+        "place":  "market",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "p5-13",
+        "w":  170,
+        "h":  421,
+        "headCx":  85.4,
+        "neckY":  54,
+        "headW":  48,
+        "place":  "market"
+    },
+    {
+        "f":  "park1-0",
+        "w":  115,
+        "h":  238,
+        "headCx":  55,
+        "neckY":  43,
+        "headW":  36,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park1-1",
+        "w":  237,
+        "h":  469,
+        "headCx":  81.6,
+        "neckY":  60,
+        "headW":  52,
+        "place":  "park"
+    },
+    {
+        "f":  "park1-2",
+        "w":  174,
+        "h":  469,
+        "headCx":  80.5,
+        "neckY":  54,
+        "headW":  56,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park1-3",
+        "w":  261,
+        "h":  478,
+        "headCx":  187,
+        "neckY":  58,
+        "headW":  54,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park1-4",
+        "w":  122,
+        "h":  411,
+        "headCx":  64.7,
+        "neckY":  55,
+        "headW":  57,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park1-5",
+        "w":  142,
+        "h":  389,
+        "headCx":  62.3,
+        "neckY":  54,
+        "headW":  82,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park1-6",
+        "w":  117,
+        "h":  235,
+        "headCx":  69.9,
+        "neckY":  49,
+        "headW":  44,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park1-8",
+        "w":  174,
+        "h":  465,
+        "headCx":  97.4,
+        "neckY":  66,
+        "headW":  59,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park1-9",
+        "w":  104,
+        "h":  212,
+        "headCx":  51.6,
+        "neckY":  42,
+        "headW":  38,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park1-10",
+        "w":  172,
+        "h":  453,
+        "headCx":  69,
+        "neckY":  58,
+        "headW":  58,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park1-11",
+        "w":  127,
+        "h":  414,
+        "headCx":  64.5,
+        "neckY":  66,
+        "headW":  58,
+        "place":  "park"
+    },
+    {
+        "f":  "park2-0",
+        "w":  164,
+        "h":  471,
+        "headCx":  87.4,
+        "neckY":  61,
+        "headW":  53,
+        "place":  "park"
+    },
+    {
+        "f":  "park2-1",
+        "w":  225,
+        "h":  460,
+        "headCx":  89.7,
+        "neckY":  62,
+        "headW":  51,
+        "place":  "park"
+    },
+    {
+        "f":  "park2-2",
+        "w":  165,
+        "h":  443,
+        "headCx":  97.7,
+        "neckY":  49,
+        "headW":  57,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park2-3",
+        "w":  260,
+        "h":  443,
+        "headCx":  87.8,
+        "neckY":  62,
+        "headW":  57,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park2-4",
+        "w":  146,
+        "h":  387,
+        "headCx":  87.3,
+        "neckY":  60,
+        "headW":  63,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park2-5",
+        "w":  111,
+        "h":  209,
+        "headCx":  66.4,
+        "neckY":  43,
+        "headW":  39,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park2-9",
+        "w":  156,
+        "h":  454,
+        "headCx":  73,
+        "neckY":  59,
+        "headW":  60,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park2-10",
+        "w":  191,
+        "h":  453,
+        "headCx":  68.9,
+        "neckY":  68,
+        "headW":  63,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park2-11",
+        "w":  157,
+        "h":  452,
+        "headCx":  87.5,
+        "neckY":  49,
+        "headW":  62,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park2-12",
+        "w":  128,
+        "h":  423,
+        "headCx":  65.2,
+        "neckY":  65,
+        "headW":  58,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park2-13",
+        "w":  123,
+        "h":  419,
+        "headCx":  66.5,
+        "neckY":  67,
+        "headW":  58,
+        "place":  "park"
+    },
+    {
+        "f":  "park3-0",
+        "w":  111,
+        "h":  214,
+        "headCx":  53.8,
+        "neckY":  37,
+        "headW":  34,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park3-1",
+        "w":  115,
+        "h":  211,
+        "headCx":  65.3,
+        "neckY":  35,
+        "headW":  35,
+        "place":  "park",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park3-2",
+        "w":  227,
+        "h":  453,
+        "headCx":  81.9,
+        "neckY":  56,
+        "headW":  58,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park3-3",
+        "w":  183,
+        "h":  443,
+        "headCx":  83.6,
+        "neckY":  51,
+        "headW":  56,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park3-4",
+        "w":  256,
+        "h":  438,
+        "headCx":  137.9,
+        "neckY":  51,
+        "headW":  59,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park3-5",
+        "w":  121,
+        "h":  392,
+        "headCx":  63.6,
+        "neckY":  47,
+        "headW":  60,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park3-6",
+        "w":  147,
+        "h":  384,
+        "headCx":  90.9,
+        "neckY":  59,
+        "headW":  51,
+        "place":  "park"
+    },
+    {
+        "f":  "park3-8",
+        "w":  95,
+        "h":  209,
+        "headCx":  47.3,
+        "neckY":  43,
+        "headW":  40,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park3-9",
+        "w":  146,
+        "h":  428,
+        "headCx":  81,
+        "neckY":  46,
+        "headW":  65,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park3-10",
+        "w":  130,
+        "h":  388,
+        "headCx":  66.1,
+        "neckY":  44,
+        "headW":  65,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park3-12",
+        "w":  280,
+        "h":  370,
+        "headCx":  161.8,
+        "neckY":  68,
+        "headW":  61,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park3-13",
+        "w":  105,
+        "h":  186,
+        "headCx":  51.6,
+        "neckY":  40,
+        "headW":  53,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park4-0",
+        "w":  109,
+        "h":  210,
+        "headCx":  52.7,
+        "neckY":  39,
+        "headW":  36,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park4-1",
+        "w":  178,
+        "h":  457,
+        "headCx":  87.6,
+        "neckY":  59,
+        "headW":  55,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park4-2",
+        "w":  94,
+        "h":  207,
+        "headCx":  52.6,
+        "neckY":  37,
+        "headW":  34,
+        "place":  "park",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park4-3",
+        "w":  213,
+        "h":  462,
+        "headCx":  125.4,
+        "neckY":  55,
+        "headW":  53,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park4-4",
+        "w":  120,
+        "h":  390,
+        "headCx":  69.8,
+        "neckY":  45,
+        "headW":  50,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park4-5",
+        "w":  93,
+        "h":  205,
+        "headCx":  58.2,
+        "neckY":  37,
+        "headW":  34,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park4-8",
+        "w":  202,
+        "h":  449,
+        "headCx":  140.2,
+        "neckY":  58,
+        "headW":  59,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park4-9",
+        "w":  131,
+        "h":  416,
+        "headCx":  67.7,
+        "neckY":  59,
+        "headW":  53,
+        "place":  "park"
+    },
+    {
+        "f":  "park4-10",
+        "w":  150,
+        "h":  414,
+        "headCx":  66.1,
+        "neckY":  45,
+        "headW":  66,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park4-11",
+        "w":  129,
+        "h":  394,
+        "headCx":  61.1,
+        "neckY":  57,
+        "headW":  50,
+        "place":  "park"
+    },
+    {
+        "f":  "park4-12",
+        "w":  115,
+        "h":  360,
+        "headCx":  43.8,
+        "neckY":  50,
+        "headW":  55,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park6-0",
+        "w":  202,
+        "h":  469,
+        "headCx":  94.8,
+        "neckY":  59,
+        "headW":  51,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park6-1",
+        "w":  87,
+        "h":  212,
+        "headCx":  40,
+        "neckY":  31,
+        "headW":  30,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park6-2",
+        "w":  267,
+        "h":  469,
+        "headCx":  92.7,
+        "neckY":  67,
+        "headW":  58,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park6-3",
+        "w":  169,
+        "h":  463,
+        "headCx":  97.9,
+        "neckY":  55,
+        "headW":  57,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park6-5",
+        "w":  89,
+        "h":  205,
+        "headCx":  52.4,
+        "neckY":  38,
+        "headW":  34,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park6-6",
+        "w":  156,
+        "h":  418,
+        "headCx":  85.6,
+        "neckY":  47,
+        "headW":  62,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park6-7",
+        "w":  169,
+        "h":  466,
+        "headCx":  87,
+        "neckY":  65,
+        "headW":  99,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park6-8",
+        "w":  130,
+        "h":  456,
+        "headCx":  69.2,
+        "neckY":  60,
+        "headW":  52,
+        "place":  "park"
+    },
+    {
+        "f":  "park6-9",
+        "w":  157,
+        "h":  457,
+        "headCx":  87.6,
+        "neckY":  49,
+        "headW":  60,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park6-10",
+        "w":  148,
+        "h":  438,
+        "headCx":  59.7,
+        "neckY":  66,
+        "headW":  57,
+        "place":  "park"
+    },
+    {
+        "f":  "park6-11",
+        "w":  198,
+        "h":  433,
+        "headCx":  84,
+        "neckY":  68,
+        "headW":  67,
+        "place":  "park"
+    },
+    {
+        "f":  "park6-13",
+        "w":  203,
+        "h":  386,
+        "headCx":  99.1,
+        "neckY":  62,
+        "headW":  62,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park7-0",
+        "w":  124,
+        "h":  208,
+        "headCx":  51.5,
+        "neckY":  31,
+        "headW":  32,
+        "place":  "park",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park7-1",
+        "w":  91,
+        "h":  208,
+        "headCx":  41.8,
+        "neckY":  31,
+        "headW":  30,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park7-2",
+        "w":  152,
+        "h":  439,
+        "headCx":  78.5,
+        "neckY":  51,
+        "headW":  51,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park7-3",
+        "w":  166,
+        "h":  419,
+        "headCx":  85.4,
+        "neckY":  48,
+        "headW":  52,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park7-4",
+        "w":  130,
+        "h":  384,
+        "headCx":  64.6,
+        "neckY":  53,
+        "headW":  61,
+        "place":  "park"
+    },
+    {
+        "f":  "park7-6",
+        "w":  77,
+        "h":  203,
+        "headCx":  39.8,
+        "neckY":  38,
+        "headW":  34,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park7-7",
+        "w":  93,
+        "h":  214,
+        "headCx":  50.1,
+        "neckY":  34,
+        "headW":  35,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park7-9",
+        "w":  162,
+        "h":  430,
+        "headCx":  76.1,
+        "neckY":  54,
+        "headW":  56,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park7-10",
+        "w":  140,
+        "h":  410,
+        "headCx":  67,
+        "neckY":  45,
+        "headW":  60,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park7-12",
+        "w":  268,
+        "h":  366,
+        "headCx":  127.6,
+        "neckY":  60,
+        "headW":  52,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park7-13",
+        "w":  187,
+        "h":  361,
+        "headCx":  114.8,
+        "neckY":  58,
+        "headW":  64,
+        "place":  "park"
+    },
+    {
+        "f":  "park8-0",
+        "w":  160,
+        "h":  470,
+        "headCx":  77,
+        "neckY":  56,
+        "headW":  51,
+        "place":  "park"
+    },
+    {
+        "f":  "park8-1",
+        "w":  262,
+        "h":  475,
+        "headCx":  100.2,
+        "neckY":  63,
+        "headW":  60,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park8-2",
+        "w":  124,
+        "h":  212,
+        "headCx":  80.7,
+        "neckY":  36,
+        "headW":  33,
+        "place":  "park",
+        "noWanted":  true,
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park8-3",
+        "w":  172,
+        "h":  452,
+        "headCx":  78.3,
+        "neckY":  55,
+        "headW":  57,
+        "place":  "park",
+        "noWanted":  true
+    },
+    {
+        "f":  "park8-4",
+        "w":  92,
+        "h":  207,
+        "headCx":  54.9,
+        "neckY":  37,
+        "headW":  36,
+        "place":  "park",
+        "off":  true,
+        "lowres":  true
+    },
+    {
+        "f":  "park8-5",
+        "w":  121,
+        "h":  411,
+        "headCx":  65.1,
+        "neckY":  55,
+        "headW":  67,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park8-7",
+        "w":  148,
+        "h":  469,
+        "headCx":  63.5,
+        "neckY":  61,
+        "headW":  59,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park8-9",
+        "w":  152,
+        "h":  463,
+        "headCx":  77.3,
+        "neckY":  64,
+        "headW":  57,
+        "place":  "park"
+    },
+    {
+        "f":  "park8-10",
+        "w":  146,
+        "h":  424,
+        "headCx":  64.8,
+        "neckY":  47,
+        "headW":  64,
+        "place":  "park"
+    },
+    {
+        "f":  "park8-11",
+        "w":  193,
+        "h":  427,
+        "headCx":  122.1,
+        "neckY":  69,
+        "headW":  63,
+        "place":  "park"
+    },
+    {
+        "f":  "park8-12",
+        "w":  279,
+        "h":  402,
+        "headCx":  146.6,
+        "neckY":  74,
+        "headW":  64,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "park8-13",
+        "w":  213,
+        "h":  376,
+        "headCx":  95.3,
+        "neckY":  61,
+        "headW":  65,
+        "place":  "park",
+        "off":  true
+    },
+    {
+        "f":  "girl1-1",
+        "w":  186,
+        "h":  488,
+        "headCx":  107.2,
+        "neckY":  87,
+        "headW":  79,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl1-2",
+        "w":  158,
+        "h":  468,
+        "headCx":  78.6,
+        "neckY":  82,
+        "headW":  79,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl1-3",
+        "w":  171,
+        "h":  464,
+        "headCx":  74.6,
+        "neckY":  85,
+        "headW":  86,
+        "place":  "girls",
+        "noWanted":  true
+    },
+    {
+        "f":  "girl1-4",
+        "w":  162,
+        "h":  462,
+        "headCx":  86,
+        "neckY":  83,
+        "headW":  78,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl1-5",
+        "w":  169,
+        "h":  456,
+        "headCx":  87,
+        "neckY":  82,
+        "headW":  89,
+        "place":  "girls",
+        "noWanted":  true
+    },
+    {
+        "f":  "girl1-8",
+        "w":  178,
+        "h":  486,
+        "headCx":  77.8,
+        "neckY":  91,
+        "headW":  85,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl1-9",
+        "w":  164,
+        "h":  487,
+        "headCx":  71.3,
+        "neckY":  83,
+        "headW":  84,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl1-10",
+        "w":  164,
+        "h":  482,
+        "headCx":  81,
+        "neckY":  74,
+        "headW":  76,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl1-11",
+        "w":  206,
+        "h":  482,
+        "headCx":  101.1,
+        "neckY":  88,
+        "headW":  84,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl1-12",
+        "w":  180,
+        "h":  484,
+        "headCx":  85.9,
+        "neckY":  83,
+        "headW":  88,
+        "place":  "girls",
+        "noWanted":  true
+    },
+    {
+        "f":  "girl1-13",
+        "w":  229,
+        "h":  479,
+        "headCx":  91.4,
+        "neckY":  84,
+        "headW":  84,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl2-0",
+        "w":  180,
+        "h":  518,
+        "headCx":  101,
+        "neckY":  97,
+        "headW":  98,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl2-1",
+        "w":  194,
+        "h":  507,
+        "headCx":  99.1,
+        "neckY":  99,
+        "headW":  96,
+        "place":  "girls",
+        "noWanted":  true
+    },
+    {
+        "f":  "girl2-2",
+        "w":  176,
+        "h":  508,
+        "headCx":  87.5,
+        "neckY":  96,
+        "headW":  97,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl2-3",
+        "w":  209,
+        "h":  507,
+        "headCx":  112.5,
+        "neckY":  95,
+        "headW":  96,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl2-5",
+        "w":  176,
+        "h":  508,
+        "headCx":  85.3,
+        "neckY":  96,
+        "headW":  95,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl2-7",
+        "w":  238,
+        "h":  478,
+        "headCx":  111,
+        "neckY":  90,
+        "headW":  91,
+        "place":  "girls",
+        "noWanted":  true
+    },
+    {
+        "f":  "girl2-8",
+        "w":  180,
+        "h":  478,
+        "headCx":  87.5,
+        "neckY":  88,
+        "headW":  82,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl2-9",
+        "w":  176,
+        "h":  478,
+        "headCx":  84,
+        "neckY":  90,
+        "headW":  91,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl2-11",
+        "w":  180,
+        "h":  478,
+        "headCx":  85.5,
+        "neckY":  90,
+        "headW":  91,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-1",
+        "w":  212,
+        "h":  500,
+        "headCx":  132.5,
+        "neckY":  94,
+        "headW":  95,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-2",
+        "w":  176,
+        "h":  500,
+        "headCx":  85.2,
+        "neckY":  92,
+        "headW":  99,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-4",
+        "w":  193,
+        "h":  494,
+        "headCx":  91.3,
+        "neckY":  93,
+        "headW":  90,
+        "place":  "girls",
+        "noWanted":  true
+    },
+    {
+        "f":  "girl3-5",
+        "w":  182,
+        "h":  494,
+        "headCx":  93.2,
+        "neckY":  90,
+        "headW":  96,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-6",
+        "w":  172,
+        "h":  494,
+        "headCx":  83.5,
+        "neckY":  93,
+        "headW":  94,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-7",
+        "w":  192,
+        "h":  493,
+        "headCx":  103.5,
+        "neckY":  93,
+        "headW":  94,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-9",
+        "w":  196,
+        "h":  491,
+        "headCx":  93.4,
+        "neckY":  96,
+        "headW":  99,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-11",
+        "w":  184,
+        "h":  492,
+        "headCx":  93,
+        "neckY":  92,
+        "headW":  93,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-12",
+        "w":  194,
+        "h":  490,
+        "headCx":  85.3,
+        "neckY":  94,
+        "headW":  94,
+        "place":  "girls"
+    },
+    {
+        "f":  "girl3-13",
+        "w":  189,
+        "h":  490,
+        "headCx":  86.5,
+        "neckY":  92,
+        "headW":  93,
+        "place":  "girls",
+        "noWanted":  true
+    },
+    {
+        "f":  "k1-0",
+        "w":  190,
+        "h":  494,
+        "headCx":  102.2,
+        "neckY":  68,
+        "headW":  59,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-1",
+        "w":  171,
+        "h":  449,
+        "headCx":  107.2,
+        "neckY":  69,
+        "headW":  58,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-2",
+        "w":  182,
+        "h":  493,
+        "headCx":  91.7,
+        "neckY":  71,
+        "headW":  58,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-3",
+        "w":  146,
+        "h":  448,
+        "headCx":  77,
+        "neckY":  70,
+        "headW":  59,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-4",
+        "w":  182,
+        "h":  486,
+        "headCx":  87.6,
+        "neckY":  64,
+        "headW":  62,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-5",
+        "w":  178,
+        "h":  484,
+        "headCx":  83.4,
+        "neckY":  69,
+        "headW":  59,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-6",
+        "w":  168,
+        "h":  446,
+        "headCx":  97.7,
+        "neckY":  72,
+        "headW":  57,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-7",
+        "w":  178,
+        "h":  487,
+        "headCx":  83.9,
+        "neckY":  64,
+        "headW":  54,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-8",
+        "w":  153,
+        "h":  445,
+        "headCx":  76.4,
+        "neckY":  67,
+        "headW":  58,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-9",
+        "w":  177,
+        "h":  484,
+        "headCx":  88.9,
+        "neckY":  62,
+        "headW":  55,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-10",
+        "w":  169,
+        "h":  438,
+        "headCx":  102.8,
+        "neckY":  63,
+        "headW":  55,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k1-11",
+        "w":  166,
+        "h":  485,
+        "headCx":  79.9,
+        "neckY":  62,
+        "headW":  53,
+        "place":  "market",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-0",
+        "w":  186,
+        "h":  491,
+        "headCx":  89.3,
+        "neckY":  62,
+        "headW":  53,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-1",
+        "w":  174,
+        "h":  465,
+        "headCx":  108.7,
+        "neckY":  61,
+        "headW":  54,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-2",
+        "w":  153,
+        "h":  433,
+        "headCx":  92.3,
+        "neckY":  66,
+        "headW":  54,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-3",
+        "w":  176,
+        "h":  485,
+        "headCx":  75.7,
+        "neckY":  62,
+        "headW":  53,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-4",
+        "w":  163,
+        "h":  429,
+        "headCx":  98.9,
+        "neckY":  66,
+        "headW":  55,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-5",
+        "w":  181,
+        "h":  491,
+        "headCx":  82.9,
+        "neckY":  60,
+        "headW":  51,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-6",
+        "w":  195,
+        "h":  445,
+        "headCx":  112.5,
+        "neckY":  64,
+        "headW":  63,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-7",
+        "w":  159,
+        "h":  462,
+        "headCx":  89.8,
+        "neckY":  62,
+        "headW":  54,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-8",
+        "w":  192,
+        "h":  468,
+        "headCx":  81.9,
+        "neckY":  58,
+        "headW":  51,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-9",
+        "w":  153,
+        "h":  432,
+        "headCx":  87.7,
+        "neckY":  61,
+        "headW":  54,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-10",
+        "w":  179,
+        "h":  462,
+        "headCx":  75.8,
+        "neckY":  57,
+        "headW":  51,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-11",
+        "w":  130,
+        "h":  424,
+        "headCx":  67,
+        "neckY":  60,
+        "headW":  55,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-12",
+        "w":  170,
+        "h":  465,
+        "headCx":  83.2,
+        "neckY":  64,
+        "headW":  51,
+        "place":  "park",
+        "sharp":  true
+    },
+    {
+        "f":  "k2-13",
+        "w":  170,
+        "h":  413,
+        "headCx":  100.6,
+        "neckY":  61,
+        "headW":  54,
+        "place":  "park",
+        "sharp":  true
+    }
+]
