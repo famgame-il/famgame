@@ -3,10 +3,10 @@
 <head>
 <base href="/on/">
 <!-- 14.12.26 (Ayelet: "first brown and the words, only then the picture") - the big picture is asked for first; the picture and its buttons show together -->
-<link rel="preload" as="image" href="img/hero-final.jpg" media="(min-width:761px)" fetchpriority="high">
-<link rel="preload" as="image" href="img/phone-final-clean.jpg" media="(max-width:760px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/hero-final.webp" media="(min-width:761px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/phone-final-clean.webp" media="(max-width:760px)" fetchpriority="high">
 <style>html.hwait .hero>*{visibility:hidden}</style>
-<script>(function(){var d=document.documentElement;d.classList.add('hwait');var im=new Image();var done=function(){d.classList.remove('hwait')};im.onload=done;im.onerror=done;setTimeout(done,4000);im.src=matchMedia('(max-width:760px)').matches?'/on/img/phone-final-clean.jpg':'/on/img/hero-final.jpg'})()</script>
+<script>(function(){var d=document.documentElement;d.classList.add('hwait');var im=new Image();var done=function(){d.classList.remove('hwait')};im.onload=done;im.onerror=done;setTimeout(done,2500);im.src=matchMedia('(max-width:760px)').matches?'/on/img/phone-final-clean.webp':'/on/img/hero-final.webp'})()</script>
 <script>/* Ayelet 14.12.26 ("the /on is unnecessary") - the home page lives at getfamgame.com itself; opened as /on/ it shows the address without /on */if(location.pathname.indexOf('/on')===0){try{history.replaceState(null,'','/')}catch(e){}}</script>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
@@ -18,7 +18,7 @@
 /* Ayelet 13.12.26 - the final design: a warm room (window, lamp, wooden table). No separate top bar - everything comes from the picture,
    and the wooden table goes on down the whole page, so it is one place and not a picture stuck on a page.
    Computer: img/hero-final.jpg (1754x897). Phone: img/phone-final-clean.jpg (720x1347).
-   "משחק המשפחה" was taken off both pictures (a clean parchment) and comes and goes as its own layer (img/logo-d.png, img/logo-p.png).
+   "משחק המשפחה" was taken off both pictures (a clean parchment) and comes and goes as its own layer (img/logo-d.webp, img/logo-p.webp).
    On the phone picture: the ת of "משחק" was made a ח, and the ribbon text is written again correctly (the picture had "מותילים"). */
 :root{--ink:#2a1606;--cream:#fff4dc;--gold:#e7b54a;--gold2:#c98a1b;--green:#1f7a2e}
 *{box-sizing:border-box}
@@ -29,8 +29,9 @@ a{color:inherit}
 
 /* ===== the picture ===== */
 .hero{position:relative;width:100%;margin:0 auto;overflow:hidden;background:0 0/100% 100% no-repeat}
-.hero-d{aspect-ratio:1754/897;background-image:url("img/hero-final.jpg")}
-.hero-p{display:none;aspect-ratio:720/1347;background-image:url("img/phone-final-clean.jpg")}
+/* 15.12.26 speed: lighter webp pictures; under them a tiny blurred copy shows at once, so no brown wait */
+.hero-d{aspect-ratio:1754/897;background-image:url("img/hero-final.webp"),url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAgBVpVQYAAD//gAQTGF2YzYzLjI0LjEwMAD/2wBDAAgMDA4MDhAQEBAQEBMSExQUFBMTExMUFBQVFRUZGRkVFRUUFBUVGBgZGRscGxoaGRocHB4eHiQkIiIqKiszMz7/xACCAAADAQEAAAAAAAAAAAAAAAAHBQQGAwEBAQEBAQAAAAAAAAAAAAAAAwIFBAYQAAIBAgQEAwcFAQAAAAAAAAECAxEEACExEgVBEyJRcTMGMmGBsXOy0XIUNEJSEQEAAQMDAgUFAQAAAAAAAAABAhESACFBAzETkSJRYXEy4cGBYnL/wAARCAAZADADASIAAhEAAxEA/9oADAMBAAIRAxEAPwCH+AyJDWaORZAR2bmK1GpBIFNq7fKlM8au3aGKJOxlJidSV3itCuValjQVrU4HFlAb2V060kAqJDEpK7gcl90kdufjrjUpwy2lYwyGdKjUSSZFjkRVmXPPXHmo8FxySuHtRukW6g7hmpMtePyyO4pGmoUN2umEGGzgeKNpwGqAay+JA/6Na8vHFi2PDRpFG3xAxBYvb29p0mqVtkHqH3qCgNdDuOH0dxbmMOgioQDoDma5Vy0ocNG9Bh27U6yJL4FMi6L0V/ylPHF7WfC1HuQp5qP0wMPauGOGGDpBVDv/AJ0IyI0yOC3NJbNGzGOJ8qgKAu7yPjkcDb2oMTGzG4bBIdBu0TIAc88Idw80yFP4rt7ORK2xC6vvT8Zk+GGSO5ZolSZQjArIrqxyNAMlBzpkDXnhnD7SXDSLus4PlG27cND3v8ThNwr0JvvD8Riyz/uL9w/XAVIy5JAiwtUepufDmgRnSJfpXpTTX95YvEL9uszjolVD9kacjmBuDgV0rhnacQmkcqrXb60pHajlrnCMcOM+vcftX6jAznxEWsNNDY9NPHOeXAxtt5GNDaMaO/SmFuHjUscqxtG5DNSsqxRqK69yJ8vDCLiEgvKsVbpxHeeoYGRSx7aGIBjlrXmKc6YFsnLDp/QTzH4jCAnR+rT74UxhGkm99dDT4DP/2Q==")}
+.hero-p{display:none;aspect-ratio:720/1347;background-image:url("img/phone-final-clean.webp"),url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAMMAxHAAD//gAQTGF2YzYzLjI0LjEwMAD/2wBDAAgMDA4MDhAQEBAQEBMSExQUFBMTExMUFBQVFRUZGRkVFRUUFBUVGBgZGRscGxoaGRocHB4eHiQkIiIqKiszMz7/xACKAAADAQEBAQAAAAAAAAAAAAAGBQcEAgEDAQEBAQEBAAAAAAAAAAAAAAAEAwEFAhAAAgEDAwICCAQHAQAAAAAAAQIDEQQSIQAxBVFBYSKhFAZSgRORcTIjQ7EzkhVUciSyEQACAQMCBQIHAQAAAAAAAAABAhEAIRIDMUFR4XEigWHCscGRofEyUv/AABEIADQAHAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AGvSemVjUxoshBVldpStDTwojjin22VP0qeVWVmRQzq+hy1Ugj9tOwrxtPFc9StlhisrSGbJMizSBADXUUZ1J7nXx3q9u94f8O1+0x9Yeh3w9LSXGTcneONWbVGmYxbviaWTe6cZLM0itmST6D8k15Eo3HOqWotbyWBQFEZA0y1qA1fSZj4993Fr73mAJ/t9o48mKn7PMP4bknXM2v5HkT6byJE7J8LGJQR8iNojE72rzkHWykGeK0WXUc4kgnilSOKi/WL6UxbWigUOQr4a7ZQ9Q9sIMFrLAD6eTsiqwFOKZNQ9sQKbHCXmtGL4FQhZlMrZAqDSn6hA7Upxv423WQLVV9hRgWMdFMv5QPInnjtpsOnDFM1yUNDQYIH3ueVdQrijDJkYrKnDKL/561zfw9RtKuXuUV9QRMT49laooPLY6RdPRmnbUaZyMTT16bNG6i18EtVtBErI4qWIYPizcluC/q2KlGiOMkZqPgaMCn9Jqe5J3uZuPGxMbXWbGJMe96EdPVJYjIrMCMp2uSO/Kjj3ehWawmY24cmTETEoTSi1QI1eO9Na+Wy49KiUFxZxqNWqEttBzXmvG5t0W/tba1lh/wClLh3yVozIVIAGmCOONanEnz2fHqtmVosfU8xSrEXZGnNVWdOfVtIhTcqJ5joau7GYkj16itsMUX1VpAjVrRf0BUFT45V43EOoOVvLhcDFSVxhllhRj6OVdad91Q9YtIzlJ7bgPzejeJ4fEbwga+R7bjl3JHJcSvGrhGdigc5NiSaZE1qe+p/HewpNo24foVTTYwbk+s/Ea7DFGDrpUDQcaU+fOvO9630y8Hxro8o176ONrTwv4b82dth2o+CPBZVYxuQCfzWyW7lkFCTT/Zz5cMzDjTfUSRlFJRSddTl3PYja87Zxfy1+f/o7m5ISQT/X0rSAi+IC34W+Vf/Z")}
 /* the bottom of the picture melts into the wood below (no edge) */
 .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9%;pointer-events:none;
   background:linear-gradient(180deg,rgba(58,29,12,0),rgba(58,29,12,.55) 55%,#3a1d0c)}
@@ -195,9 +196,9 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
 
 <!-- computer -->
 <section class="hero hero-d" id="hero" aria-label="משחק המשפחה – בוחרים משחק ופשוט מתחילים לשחק">
-  <img class="logo logo-d" src="img/logo-d.png" alt="משחק המשפחה">
+  <img class="logo logo-d" src="img/logo-d.webp" alt="משחק המשפחה">
   <!-- 13.12.26 the words cut out of the picture, so they pop like on the phone -->
-  <div class="rib-d" aria-hidden="true"><img class="w" src="img/rib-d0.png" alt="" style="--i:0;left:63.968%;top:26.979%;width:15.279%"><img class="w" src="img/rib-d1.png" alt="" style="--i:1;left:50.057%;top:26.979%;width:13.056%"><img class="w" src="img/rib-d2.png" alt="" style="--i:2;left:71.437%;top:36.566%;width:10.091%"><img class="w" src="img/rib-d3.png" alt="" style="--i:3;left:57.127%;top:36.566%;width:13.797%"><img class="w" src="img/rib-d4.png" alt="" style="--i:4;left:47.548%;top:36.566%;width:9.179%"></div>
+  <div class="rib-d" aria-hidden="true"><img class="w" src="img/rib-d0.webp" alt="" style="--i:0;left:63.968%;top:26.979%;width:15.279%"><img class="w" src="img/rib-d1.webp" alt="" style="--i:1;left:50.057%;top:26.979%;width:13.056%"><img class="w" src="img/rib-d2.webp" alt="" style="--i:2;left:71.437%;top:36.566%;width:10.091%"><img class="w" src="img/rib-d3.webp" alt="" style="--i:3;left:57.127%;top:36.566%;width:13.797%"><img class="w" src="img/rib-d4.webp" alt="" style="--i:4;left:47.548%;top:36.566%;width:9.179%"></div>
   <div class="glow" style="left:6%;top:42%;width:36%;height:34%" aria-hidden="true"></div>
   <div class="glow" style="left:0;top:8%;width:12%;height:28%" aria-hidden="true"></div>
   <div class="rays" style="left:85%;top:79.5%;width:9%" aria-hidden="true"></div>
@@ -215,7 +216,7 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
 
 <!-- phone -->
 <section class="hero hero-p" aria-label="משחק המשפחה – בוחרים משחק ופשוט מתחילים לשחק">
-  <img class="logo logo-p" src="img/logo-p.png" alt="משחק המשפחה">
+  <img class="logo logo-p" src="img/logo-p.webp" alt="משחק המשפחה">
   <div class="rib-p" aria-hidden="true"><span class="w" style="--i:0">בוחרים</span><span class="w" style="--i:1">משחק</span><span class="w" style="--i:2">ופשוט</span><span class="w" style="--i:3">מתחילים</span><span class="w" style="--i:4">לשחק</span></div>
   <div class="glow" style="left:20%;top:40%;width:66%;height:20%" aria-hidden="true"></div>
   <div class="rays" style="left:30.4%;top:36.9%;width:26%" aria-hidden="true"></div>
