@@ -2,7 +2,7 @@
    Loaded by hanukkah.html (import('./pini-admin.js')) only after the admin logged in. Its own collection only (piniOrders).
    The game is in trial: there is no server work here - the admin answers the customer on WhatsApp and marks the order herself. */
 import { getApp } from './firebase-app.js';
-import { getFirestore, collection, query, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, orderBy, limit, serverTimestamp } from './firebase-firestore.js';
+import { getFirestore, collection, query, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, orderBy, limit, serverTimestamp, Timestamp } from './firebase-firestore.js';
 
 const db = getFirestore(getApp());
 const box = () => document.getElementById('piniAdmin');
@@ -15,6 +15,23 @@ const STATUS = { pending: '🆕 חדשה, לחזור ללקוח', paid: '✅ ש�
 const SOURCE = { 'pini.html': 'דף פיני הבלש (getfamgame.com/pini.html)' };
 
 let orders = [], filter = 'pending', unsub = null, coupons = [];
+/* Ayelet 15.12.26 - the game itself (piniGames/<id>): the projector and the phones open these links */
+const GAME_BASE = 'https://getfamgame.com/pini-game/';
+const screenUrl = o => GAME_BASE + 'screen.html?g=' + o.gameId;
+const playUrl = o => GAME_BASE + 'play.html?g=' + o.gameId;
+/* the game is open from the day before the event (to take the missing person's photo) until the morning after */
+const dayMs = 86400000;
+const accessFor = d => { const t = Date.parse(d + 'T00:00:00Z'); return { accessFrom: Timestamp.fromMillis(t - dayMs - 3 * 3600000), accessUntil: Timestamp.fromMillis(t + dayMs + 8 * 3600000) }; };
+const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * dayMs).toISOString().slice(0, 10);
+/* has the manager already taken the missing person's photo? (only for games in the next days) */
+const hasPhoto = {};
+function checkPhotos() {
+  orders.filter(o => o.gameId && o.status === 'paid' && o.gameDate >= today() && o.gameDate <= addDays(today(), 3) && !(o.gameId in hasPhoto)).forEach(o => {
+    hasPhoto[o.gameId] = null;
+    getDoc(doc(db, 'piniGames', o.gameId, 'live', 'wanted')).then(s => { hasPhoto[o.gameId] = !!(s.exists() && s.data().p); draw(); })
+      .catch(e => { console.warn(e); delete hasPhoto[o.gameId]; });
+  });
+}
 const norm = s => String(s || '').trim().toUpperCase();
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm(s))))].map(b => b.toString(16).padStart(2, '0')).join('');
 let PRICING = { basePrice: 210, baseUpTo: 20, perExtra: 10, cap: 320 };
@@ -60,6 +77,7 @@ function listen() {
   unsub = onSnapshot(query(collection(db, 'piniOrders'), orderBy('createdAt', 'desc'), limit(300)), snap => {
     orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     draw();
+    checkPhotos();
   }, err => { console.warn(err); const l = document.getElementById('piList'); if (l) l.innerHTML = '<p class="warn">לא הצלחנו לטעון את הזמנות פיני. רענני את הדף. אם זה חוזר, כנראה כללי האבטחה החדשים עוד לא פורסמו.</p>'; });
 }
 function draw() {
@@ -79,15 +97,22 @@ function row(o) {
   const acts = [];
   if (o.phone) acts.push(`<a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff;font-weight:bold" target="_blank" rel="noopener" href="${waLink(o)}">💬 וואטסאפ ללקוח</a>`);
   if (o.status === 'pending') acts.push(btn('paid', '✅ התשלום התקבל'));
+  if (o.status === 'paid' && !o.gameId) acts.push(btn('game', '🎮 יצירת משחק'));
+  if (o.gameId) acts.push(`<a class="game-btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(screenUrl(o))}">📺 לפתוח את המקרן</a>`);
+  /* no photo of the missing person close to the event: a reminder she sends herself */
+  const soon = o.gameId && o.status === 'paid' && o.gameDate >= today() && o.gameDate <= addDays(today(), 1);
+  if (soon && hasPhoto[o.gameId] === false && o.phone) acts.push(`<a class="game-btn" style="text-decoration:none;background:#c0392b;color:#fff;font-weight:bold" target="_blank" rel="noopener" href="${waRemind(o)}">📷 תזכורת: אין תמונה של הנעדר</a>`);
   if (o.status !== 'cancelled') acts.push(btn('date', '📅 שינוי תאריך'));
   acts.push(btn('note', o.adminNote ? '📝 עריכת ההערה שלי' : '📝 הערה שלי'));
   if (o.status !== 'cancelled') acts.push(btn('cancel', '✖️ ביטול'));
   else acts.push(btn('restore', '↩️ החזרה לחדשות'));
   if (o.status !== 'paid') acts.push(btn('delete', '🗑️ מחיקה'));
   const past = o.gameDate && o.gameDate < today() ? ' <span class="smallnote">(עבר)</span>' : '';
+  const photo = !o.gameId ? (o.status === 'paid' ? ' · <span class="smallnote" style="color:#b35c00">🎮 עוד לא נוצר משחק</span>' : '')
+    : hasPhoto[o.gameId] === true ? ' · ✅ יש תמונה של הנעדר' : hasPhoto[o.gameId] === false ? ' · <b style="color:#c0392b">📷 אין עדיין תמונה של הנעדר!</b>' : '';
   const paid = o.status === 'paid' ? ` · 💰 שולם <b>${Number(o.amountPaid) || 0} ₪</b>${o.paidAt ? ` <span class="smallnote">(${when(o.paidAt)})</span>` : ''}` : '';
   return `<div class="pi-row ${esc(o.status)}">
-    <div class="pi-head"><b>${esc(o.buyerName)}</b><span>📅 ${dateHe(o.gameDate)}${past}</span><span>${STATUS[o.status] || esc(o.status)}</span>${paid}</div>
+    <div class="pi-head"><b>${esc(o.buyerName)}</b><span>📅 ${dateHe(o.gameDate)}${past}</span><span>${STATUS[o.status] || esc(o.status)}</span>${paid}${photo}</div>
     <div class="pi-grid">
       <span>🎉 אירוע: <b>${esc(o.eventType || '')}</b></span>
       <span>🕵️ מי נעלם: <b>${esc(o.missingName || '')}</b></span>
@@ -97,6 +122,7 @@ function row(o) {
       <span>✉️ <span dir="ltr">${esc(o.email)}</span></span>
       <span>🔢 הזמנה <b>${esc(o.code)}</b> · נשלחה ${when(o.createdAt)}</span>
       <span>📄 מאיפה: <span class="pi-src">${esc(SOURCE[o.source] || o.source || 'דף פיני הבלש')}</span></span>
+      ${o.gameId ? `<span>📺 מקרן: <a href="${esc(screenUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(screenUrl(o))}</a></span><span>📱 טלפונים: <a href="${esc(playUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(playUrl(o))}</a></span>` : ''}
     </div>
     ${o.notes ? `<div class="pi-note">💬 הלקוח כתב: ${esc(o.notes)}</div>` : ''}
     ${o.adminNote ? `<div class="pi-note">📝 ההערה שלי: ${esc(o.adminNote)}</div>` : ''}
@@ -113,7 +139,11 @@ function waLink(o) {
   const facts = `מספר הזמנה: ${o.code}\nאירוע: ${o.eventType || '-'} · תאריך: ${dateHe(o.gameDate)}\nמשתתפים: ${o.participants || '-'}\nהדמות שנעלמה: ${o.missingName || '-'}`;
   let t;
   if (o.status === 'paid') {
-    t = `שלום ${o.buyerName}, תודה! 🎉 התשלום התקבל והמשחק "פיני הבלש" שלכם שמור ✅\n\nהנה כל הפרטים:\n${facts}\n\n🕵️ איך משחקים: ביום האירוע פותחים את הקישור למשחק במחשב שמחובר למקרן או לטלוויזיה, וכל קבוצה נכנסת מהטלפון שלה. פיני מוביל את כל המשחק לבד: שלושה מבחנים, ובסוף מוצאים את ${o.missingName || 'הנעדר'}!\n\n🔗 הקישור למשחק ותמונה של ${o.missingName || 'הדמות המרכזית'}: נשלח לכם כאן בוואטסאפ כמה ימים לפני האירוע.\n\nיש שאלה? אני כאן בשבילכם 😊`;
+    const who = o.missingName || 'הנעדר';
+    const how = o.gameId
+      ? `📺 הקישור למקרן (למחשב שמחובר למקרן או לטלוויזיה):\n${screenUrl(o)}\n\n📱 הקישור לטלפונים (כל קבוצה נכנסת מהטלפון שלה):\n${playUrl(o)}\n\n📷 חשוב: לפני שמתחילים צריך לצלם את ${who} במסך של המקרן (הכפתור "לצלם / לבחור תמונה"). בלי התמונה המשחק לא מתחיל. אפשר להעלות אותה כבר מיום לפני האירוע.\n📷 איך מצלמים את הנעדר: פנים ישר למצלמה, הטלפון בגובה העיניים, בלי משקפיים, בלי שיער או ידיים על הפנים, פה סגור ורגיל, ובאור טוב. כמה שיותר נקי.\n\nאין מקרן? הטלפון הראשון שנכנס מהקישור לטלפונים מנהל את המשחק ומצלם את ${who}.`
+      : `🔗 הקישורים למשחק: נשלח לכם כאן בוואטסאפ כמה ימים לפני האירוע.`;
+    t = `שלום ${o.buyerName}, תודה! 🎉 התשלום התקבל והמשחק "פיני הבלש" שלכם שמור ✅\n\nהנה כל הפרטים:\n${facts}\n\n🕵️ איך משחקים: פיני מוביל את כל המשחק לבד: שלושה מבחנים, ובסוף מוצאים את ${who}!\n\n${how}\n\nיש שאלה? אני כאן בשבילכם 😊`;
   } else {
     const pay = PAY || {}, lines = [];
     if (/^https:\/\//.test(pay.bitLink || '')) lines.push(`💳 בקישור (פייבוקס): ${pay.bitLink}`);
@@ -122,6 +152,13 @@ function waLink(o) {
       (total ? `\nכדי לשריין את התאריך נשאר רק לשלם ${sum} ₪:\n${lines.join('\n')}\nבהערה לתשלום כותבים: הזמנה ${o.code}\n` : '\nאין צורך לשלם 🎁\n') +
       `\nמיד אחרי התשלום נשלח לך כאן את הקישורים למשחק ואת כל הפרטים 🔗\nיש שאלה? אני כאן בשבילכם 😊`;
   }
+  return `https://wa.me/${to}?text=${encodeURIComponent(t)}`;
+}
+/* the day before: there is still no photo of the missing person */
+function waRemind(o) {
+  const p = String(o.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p;
+  const who = o.missingName || 'הנעדר', when = o.gameDate === today() ? 'היום' : 'מחר';
+  const t = `שלום ${o.buyerName} 😊 תזכורת קטנה לקראת "פיני הבלש" ${when}:\n📷 עוד אין לנו תמונה של ${who}. בלי התמונה המשחק לא יכול להתחיל.\n\nפותחים את הקישור למקרן, לוחצים "לצלם / לבחור תמונה" ומעלים תמונה של ${who}.\n📷 איך מצלמים את הנעדר: פנים ישר למצלמה, הטלפון בגובה העיניים, בלי משקפיים, בלי שיער או ידיים על הפנים, פה סגור ורגיל, ובאור טוב. כמה שיותר נקי.\n\n${screenUrl(o)}\n\nיש שאלה? אני כאן 😊`;
   return `https://wa.me/${to}?text=${encodeURIComponent(t)}`;
 }
 async function onClick(e) {
@@ -133,13 +170,26 @@ async function onClick(e) {
   b.disabled = true;
   try {
     if (act === 'paid') {
-      const a = prompt(`כמה ${o.buyerName} שילם/ה? (בשקלים)`, ''); if (a === null) { b.disabled = false; return; }
+      const a = prompt(`כמה ${o.buyerName} שילם/ה? (בשקלים)`, o.total != null ? String(o.total) : ''); if (a === null) { b.disabled = false; return; }
       const amount = Math.round(Number(String(a).replace(/[^\d.]/g, '')));
       if (!(amount >= 0 && amount <= 100000)) { alert('צריך לכתוב מספר, למשל 250'); b.disabled = false; return; }
-      await updateDoc(ref, { status: 'paid', amountPaid: amount, paidAt: serverTimestamp() });
+      /* Ayelet 15.12.26 ("payment received - WhatsApp with all the details goes out by itself"): the thank-you WhatsApp opens at once,
+         still inside her click (a window opened after the save would be blocked by the browser) */
+      /* the game is made at the same moment (its id is known at once), so the WhatsApp already has the links */
+      const g = !o.gameId && /^20\d\d-\d\d-\d\d$/.test(o.gameDate || '') ? doc(collection(db, 'piniGames')) : null;
+      if (o.phone) window.open(waLink({ ...o, status: 'paid', gameId: o.gameId || (g && g.id) }), '_blank', 'noopener');
+      if (g) await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', ...accessFor(o.gameDate), createdAt: serverTimestamp() });
+      await updateDoc(ref, { status: 'paid', amountPaid: amount, paidAt: serverTimestamp(), ...(g ? { gameId: g.id } : {}) });
+    } else if (act === 'game') {
+      if (!/^20\d\d-\d\d-\d\d$/.test(o.gameDate || '')) { alert('אין להזמנה תאריך תקין. קודם "📅 שינוי תאריך".'); b.disabled = false; return; }
+      const g = doc(collection(db, 'piniGames'));
+      await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', ...accessFor(o.gameDate), createdAt: serverTimestamp() });
+      await updateDoc(ref, { gameId: g.id });
+      alert('✅ המשחק נוצר. עכשיו הכפתור הירוק שולח ללקוח את הקישורים.');
     } else if (act === 'date') {
       const d = prompt('התאריך החדש של האירוע (למשל 2026-12-24):', o.gameDate || today()); if (!d) { b.disabled = false; return; }
       if (!/^20\d\d-\d\d-\d\d$/.test(d.trim())) { alert('התאריך צריך להיות כמו 2026-12-24'); b.disabled = false; return; }
+      if (o.gameId) await updateDoc(doc(db, 'piniGames', o.gameId), { gameDate: d.trim(), ...accessFor(d.trim()) });
       await updateDoc(ref, { gameDate: d.trim() });
     } else if (act === 'note') {
       const t = prompt('הערה שרק את רואה (למשל: "דיברנו, משלמים ביום ראשון"):', o.adminNote || ''); if (t === null) { b.disabled = false; return; }

@@ -400,7 +400,8 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 </section>
 
 <!-- suspense background music (Ayelet 14.12.26). Browsers allow sound only after the visitor touches the page, so it starts on the first tap/click/key -->
-<audio id="bgm" src="pini-music.mp3" loop preload="auto"></audio>
+<!-- 15.12.26 speed: the music (4.6MB) loads only when "music" is pressed, not with the page -->
+<audio id="bgm" src="pini-music.mp3" loop preload="none"></audio>
 <button class="musicbtn" id="musicBtn" type="button" aria-pressed="false" aria-label="הפעלת מוזיקת רקע"><span class="ic" aria-hidden="true">♪</span><span class="tx">מוזיקה</span></button>
 <footer class="wave-bot">פיני הבלש · משחק המשפחה · <a href="/" style="color:inherit">getfamgame.com</a> · <a href="/accessibility.html" style="color:inherit">הצהרת נגישות</a></footer>
 

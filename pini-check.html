@@ -66,12 +66,27 @@ const GROUPS = [
   ['הסרטון של פיני (במקרן)', FILES.video, 'video', 'screen'],
   ['המוזיקה (במקרן)', FILES.music, 'audio', 'screen']
 ];
+/* Ayelet 15.12.26 ('the filter must check that every figure in stage 2 is allowed') - the game itself (getfamgame.com/pini-game/):
+   every figure of the crowd in stage 2 is checked one by one, so a filter that hides some of them is found before the event */
+const G = 'pini-game/';
+const GAME = [
+  ['דפי המשחק', ['screen.html', 'play.html', 'pini-game.js', 'pini-net.js', 'sharp.html', 'index.html', 'דוגמה-חדות/index.html'].map(f => G + f), 'page'],
+  ['הרקעים של שלב 2 (שוק, קניון, פארק)', ['זירה-שוק.jpg', 'זירה-קניון.jpg', 'זירה-פארק.jpg'].map(f => G + 'חומרים/' + f), 'img'],
+  ['התמונות של שלב 3', [G + 'דוגמה-חדות/scene.webp', G + 'תמונות/פיני-מבוגר/פנים.jpg'], 'img'],
+  ['קולות הרקע של שלב 2', ['שוק', 'קניון', 'פארק'].map(f => G + 'קול/רקע/' + f + '.mp3'), 'audio'],
+  ['הסרטונים של פיני במשחק (במקרן)', ['פתיחה', 'שלב-2', 'שלב-3', 'הכרזה'].map(f => G + 'סרטון/' + f + '.mp4'), 'video', 'screen'],
+  /* the selfie check (is there a face in the photo) comes from these two servers */
+  ['בדיקת הסלפי (זיהוי פנים)', ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js',
+    'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'], 'page']
+];
+const CROWD = 'הדמויות של שלב 2 (האנשים בשוק, בקניון ובפארק)';
 /* loads one file the way the game does; a filter that swaps a picture for a tiny "blocked" one also counts as blocked */
 function load(src, kind) {
   return new Promise(resolve => {
     let done = false;
     const end = ok => { if (done) return; done = true; clearTimeout(t); resolve(ok); };
     const t = setTimeout(() => end(false), 25000);
+    if (kind === 'page') { fetch(src, { cache: 'no-store' }).then(r => end(r.ok)).catch(() => end(false)); return; }
     if (kind === 'img') { const im = new Image(); im.onload = () => end(im.naturalWidth >= 60 && im.naturalHeight >= 60); im.onerror = () => end(false); im.src = src; return; }
     const m = document.createElement(kind); m.preload = 'metadata'; m.muted = true; if (kind === 'video') m.playsInline = true;
     m.onloadedmetadata = () => end(m.duration > 0.3 && (kind !== 'video' || m.videoWidth > 0)); m.onerror = () => end(false); m.src = src;
@@ -92,25 +107,34 @@ async function run() {
     }
   }
   const fatal = blocked.length > 0;
-  const total = GROUPS.reduce((a, g) => a + g[1].length, 0); let n = 0;
-  out.innerHTML = 'בודקים את כל התמונות, הסרטון והמוזיקה של המשחק… ⏳<div class="bar"><i id="bar"></i></div>';
-  for (const [label, files, kind, where] of GROUPS) {
+  out.innerHTML = 'מכינים את רשימת הדמויות של המשחק… ⏳';
+  let crowd = null;
+  try { crowd = (await withTimeout(fetch(G + 'חומרים/גופים/bodies.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))), 15000)).filter(b => !b.off).map(b => G + 'חומרים/גופים/' + b.f + '.png'); }
+  catch (e) { console.warn('bodies', e); }
+  if (!crowd) { bad.push(`❌ ${CROWD}: הרשימה שלהן לא נטענה`); badFiles.push(G + 'חומרים/גופים/bodies.json'); screenOnly = false; }
+  const ALL = GROUPS.concat(crowd ? [[CROWD, crowd, 'img']] : [], GAME);
+  const total = ALL.reduce((a, g) => a + g[1].length, 0); let n = 0;
+  out.innerHTML = 'בודקים את כל התמונות, הדמויות, הסרטונים והקולות של המשחק… ⏳<div class="bar"><i id="bar"></i></div>';
+  let crowdBad = !crowd;
+  for (const [label, files, kind, where] of ALL) {
     const res = [];
     for (let i = 0; i < files.length; i += 4) { res.push(...await Promise.all(files.slice(i, i + 4).map(f => load(f, kind)))); n += files.slice(i, i + 4).length; const b = $('bar'); if (b) b.style.width = Math.round(n / total * 100) + '%'; }
     const failed = [];
     for (const f of files.filter((f, i) => !res[i])) if (!(await load(f + '?r=' + Date.now(), kind))) failed.push(f);   // one more try, one by one
-    if (failed.length) { bad.push(`❌ ${label} — ${failed.length} מתוך ${files.length} לא נטענו`); badFiles.push(...failed); if (!where) screenOnly = false; }
+    if (failed.length) { bad.push(`❌ ${label} — ${failed.length} מתוך ${files.length} לא נטענו`); badFiles.push(...failed); if (!where) screenOnly = false; if (label === CROWD) crowdBad = true; }
   }
-  if (badFiles.length) blocked.push(badFiles.map(f => location.hostname + '/' + f).join(', '));
+  /* the request to the filter company: the whole game folder, and each blocked file by its full address */
+  if (badFiles.length) blocked.push(location.hostname + '/' + G + ' (כל התיקייה)', badFiles.map(f => /^https:/.test(f) ? f.replace(/^https:\/\//, '') : location.hostname + '/' + f).join(', '));
   const ask = 'שלום, אבקש לפתוח באינטרנט המסונן שלי את האתר getfamgame.com (משחק פיני הבלש) ואת הכתובות שהוא צריך'
     + (badFiles.length ? ', כולל כל התמונות, הסרטונים והקולות של האתר' : '') + ': ' + [location.hostname, ...blocked].join(', ') + '. תודה!';
   window.filterAsk = ask;
-  out.innerHTML = !bad.length ? '<p style="font-size:21px"><b>✅ הכול תקין — המכשיר הזה מוכן למשחק!</b></p>'
+  out.innerHTML = !bad.length ? '<p style="font-size:21px"><b>✅ הכול תקין — המכשיר הזה מוכן למשחק!</b></p><p>✅ כל ' + (crowd ? crowd.length : '') + ' הדמויות של שלב 2 מופיעות.</p>'
     : bad.join('<br>') + `<p class="warn">⚠️ משהו חסום במכשיר הזה, כנראה סינון אינטרנט. <b>שלחו לחברת הסינון בקשה לפתוח את הכתובות</b> (אלה לא קישורים לפתוח בדפדפן, רק להעביר לחברת הסינון):</p><span class="hosts">${esc([location.hostname, ...blocked].join(', '))}</span>`
       + '<button class="btn" type="button" id="copy">📋 העתקת בקשה מוכנה לחברת הסינון</button>'
       + (fatal ? '<p class="warn"><b>בלי זה אי־אפשר לשחק מהמכשיר הזה.</b> נסו ממכשיר אחר או מרשת אחרת.</p>'
         : screenOnly ? '<p>בטלפון אפשר לשחק כרגיל 👍 רק <b>המחשב של המקרן</b> צריך את הסרטונים והקולות. אם זה המחשב של המקרן, כדאי לבקש לפתוח אותם ואז לבדוק שוב.</p>'
-        : '<p class="warn">אפשר לשחק, אבל חלק מהתמונות לא יופיעו במכשיר הזה. כדאי לבקש מחברת הסינון לפתוח אותם, ואז לבדוק שוב.</p>');
+        : crowdBad ? '' : '<p class="warn">אפשר לשחק, אבל חלק מהתמונות לא יופיעו במכשיר הזה. כדאי לבקש מחברת הסינון לפתוח אותם, ואז לבדוק שוב.</p>')
+      + (crowdBad ? '<p class="warn" style="font-size:19px"><b>🚫 חלק מהדמויות של שלב 2 חסומות במכשיר הזה.</b> בלי הדמויות שלב 2 לא יעבוד כמו שצריך. <b>חובה</b> לבקש מחברת הסינון לפתוח את כל התמונות של התיקייה ' + esc(location.hostname + '/' + G) + ' לפני האירוע, ואז לבדוק שוב.</p>' : '');
   if (!fatal) out.insertAdjacentHTML('beforeend', '<p><button class="btn" type="button" id="voice">🔊 לשמוע את פיני (בדיקת קול)</button></p><div id="vtips" hidden></div>');
   const c = $('copy'); if (c) c.onclick = () => navigator.clipboard.writeText(window.filterAsk).then(() => { c.textContent = '✓ הבקשה הועתקה, הדביקו אותה בהודעה לחברת הסינון'; });
   const v = $('voice'); if (v) v.onclick = () => {
