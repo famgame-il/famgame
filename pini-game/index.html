@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>משחק הבלש — אב-טיפוס שלב המהירות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#4a2a1f;--ink:#2e1a12;--cream:#f7efe6;--gold:#ffc34b;--red:#e2465a;--green:#2fa36b;--paper:#f3e6c8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#3a1f24 radial-gradient(circle at 50% 0,#8f7480,#3a1f24);font-family:Rubik,Arial,sans-serif;color:var(--navy);display:flex;justify-content:center}
+#app{position:relative;width:100%;max-width:480px;height:100%;min-height:100vh;min-height:100dvh;background:var(--cream);overflow:hidden;box-shadow:0 0 40px #0008}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:18px 16px 24px}
+.screen.on{display:flex}
+h1,h2{font-family:'Frank Ruhl Libre',serif;font-weight:900;margin:0;line-height:1.1}
+h1{font-size:40px;text-align:center;color:var(--navy)}
+h1 small{display:block;font-family:Rubik,sans-serif;font-size:15px;font-weight:600;color:#8a6d2a;letter-spacing:.5px;margin-top:4px}
+.card{background:#fff;border-radius:18px;padding:14px;margin-top:14px;box-shadow:0 2px 10px #4a2a1f18}
+.card h3{margin:0 0 8px;font-size:17px}
+.hint{font-size:13px;color:#5d6b80;margin:4px 0 0}
+label.row{display:block;margin:8px 0 4px;font-weight:600;font-size:14px}
+input[type=text],select{width:100%;padding:11px 12px;font:inherit;font-size:17px;border:2px solid #d9c3b0;border-radius:12px;background:#fffaf4;color:var(--ink)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:10px 4px;font:inherit;font-size:15px;border:2px solid #d9c3b0;background:#fffaf4;border-radius:12px;color:var(--navy);cursor:pointer}
+.seg button.sel{background:#7a2e3d;border-color:#7a2e3d;color:#fff;font-weight:600}
+.photos{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.ph{position:relative;width:74px;height:74px;border-radius:50%;border:3px dashed #c4a58c;background:#f4e9df center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:30px;color:#a07c62;cursor:pointer;overflow:visible}
+.ph.has{border:3px solid var(--navy);font-size:0}
+.ph.main{width:110px;height:110px;border-color:var(--gold);border-width:4px}
+.ph .x{position:absolute;top:-4px;left:-4px;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:14px;line-height:24px;text-align:center;display:none}
+.ph.has .x{display:block}
+.btn{display:block;width:100%;margin-top:14px;padding:15px;font:inherit;font-size:20px;font-weight:800;border:0;border-radius:16px;background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #a9782a;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a9782a}
+.btn.ghost{background:transparent;box-shadow:none;border:2px solid #d9c3b0;font-size:16px;font-weight:600;padding:11px;color:var(--navy)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.photo-msg{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fde8eb;color:#a3142a;font-size:14px;font-weight:600}
+.photo-msg.ok{background:#e3f6ea;color:#1d6b3f}
+.ph.checking{opacity:.5}
+.stepper{display:flex;align-items:center;gap:14px;margin-top:6px}
+.stepper button{width:46px;height:46px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:26px;cursor:pointer}
+.stepper output{min-width:40px;text-align:center;font-size:26px;font-weight:800}
+.privacy{font-size:12px;color:#6b778a;text-align:center;margin-top:12px}
+/* detective briefing */
+#brief{background:linear-gradient(#7a3341,#3a1820);color:#fff;align-items:center;justify-content:flex-start}
+.det-wrap{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;margin-top:34px}
+.bubble{position:relative;background:#fff;color:var(--ink);border-radius:20px;padding:14px 16px;font-size:18px;line-height:1.45;min-height:110px;width:100%;box-shadow:0 6px 18px #0006}
+.bubble:after{content:"";position:absolute;bottom:-16px;right:60px;border:10px solid transparent;border-top:16px solid #fff}
+.bubble b{color:#b3412f}
+#detSvg{width:170px;height:190px;margin-top:6px}
+.wanted{margin-top:8px;background:var(--paper);color:#5a3a14;border-radius:6px;padding:8px 14px 10px;text-align:center;transform:rotate(-2deg);box-shadow:0 6px 16px #0007;font-family:'Frank Ruhl Libre',serif}
+.wanted .t{font-size:26px;letter-spacing:2px}
+.wanted img{width:120px;height:120px;border-radius:8px;object-fit:cover;border:3px solid #5a3a14;display:block;margin:4px auto}
+.wanted .n{font-size:20px}
+.voice{position:absolute;top:12px;left:12px;background:#ffffff22;border:0;color:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+/* play */
+#play{padding:0;background:linear-gradient(#3f86d6,#7fb9ee 45%,#bfe0f8 80%,#e6f3fb)}
+.hud{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#5a2331e6;color:#fff}
+.hud .box{flex:1;text-align:center;font-size:12px;opacity:.95}
+.hud .box b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.hud .who{display:flex;align-items:center;gap:6px;font-size:12px}
+.hud .who img{width:46px;height:46px;border-radius:50%;border:3px solid var(--gold);object-fit:cover}
+.timebar{height:6px;background:#ffffff33;position:relative;z-index:5}
+.timebar i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:right;transition:transform .2s linear}
+#field{position:absolute;top:70px;left:0;right:0;bottom:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+/* soft, drifting clouds built from blurred puffs */
+.cloud{position:absolute;width:60px;height:38px;border-radius:50%;background:#fff;opacity:.9;filter:blur(3px);pointer-events:none;
+  box-shadow:34px -14px 0 4px #fff,70px -2px 0 -2px #fff,22px 10px 0 2px #f4f8fc,52px 12px 0 0 #eef3f9;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+.sun{position:absolute;top:-60px;left:-60px;width:220px;height:220px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,253,235,1) 0 14%,rgba(255,244,200,.55) 26%,rgba(255,244,200,0) 70%)}
+/* latex balloon: egg shape, deep shading toward the edges, a sharp specular highlight and a glossy film over the printed photo */
+.bl{position:absolute;top:0;left:0;will-change:transform;cursor:pointer;filter:drop-shadow(0 14px 10px rgba(20,50,90,.18))}
+.bl-body{position:relative;width:100%;aspect-ratio:1/1.2;border-radius:50% 50% 50% 50%/45% 45% 55% 55%;padding:13% 13% 20%;
+  background:radial-gradient(ellipse 75% 65% at 38% 30%,color-mix(in srgb,var(--c) 55%,#fff) 0%,var(--c) 42%,color-mix(in srgb,var(--c) 72%,#000) 82%,color-mix(in srgb,var(--c) 45%,#000) 100%)}
+.bl-body img{position:relative;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;pointer-events:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 80%,#fff),0 0 10px 4px color-mix(in srgb,var(--c) 70%,#000)}
+.bl-gloss{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(ellipse 13% 9% at 31% 17%,rgba(255,255,255,.98),rgba(255,255,255,.6) 45%,rgba(255,255,255,0) 100%),
+             radial-gradient(ellipse 45% 32% at 36% 24%,rgba(255,255,255,.32),rgba(255,255,255,0) 75%),
+             radial-gradient(ellipse 22% 14% at 70% 80%,rgba(255,255,255,.22),rgba(255,255,255,0) 80%),
+             radial-gradient(ellipse 70% 70% at 50% 48%,rgba(0,0,0,0) 62%,rgba(0,0,0,.28) 100%);
+  box-shadow:inset -9px -14px 20px rgba(0,0,0,.25),inset 5px 6px 12px rgba(255,255,255,.18)}
+.bl-knot{position:relative;width:11%;height:6%;margin:-3px auto 0;border-radius:30% 30% 45% 45%;
+  background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--c) 70%,#fff),color-mix(in srgb,var(--c) 60%,#000));clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.bl-str{display:block;width:16%;height:50%;margin:-1px auto 0;pointer-events:none;overflow:visible}
+.bl.bad .bl-body{animation:shake .35s}
+.bl.bad .bl-body img{outline:5px solid var(--red);outline-offset:-2px}
+.shard{position:absolute;pointer-events:none;will-change:transform,opacity;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--c) 60%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 60%,#000))}
+.ring{position:absolute;pointer-events:none;border-radius:50%;border:3px solid #fff;will-change:transform,opacity}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px) rotate(-6deg)}40%{transform:translateX(8px) rotate(5deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.pop{position:absolute;pointer-events:none;width:10px;height:10px;border-radius:2px;will-change:transform,opacity}
+.float{position:absolute;pointer-events:none;font-weight:800;font-size:26px;text-shadow:0 2px 0 #fff,0 0 8px #fff;animation:up .9s ease-out forwards;z-index:4}
+.float.good{color:var(--green)}.float.bad{color:var(--red)}
+@keyframes up{from{transform:translateY(0) scale(.7);opacity:1}to{transform:translateY(-70px) scale(1.15);opacity:0}}
+.flash{position:absolute;inset:0;background:#e2465a55;pointer-events:none;opacity:0;transition:opacity .25s;z-index:3}
+.flash.on{opacity:1;transition:none}
+#count{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:#5a2331cc;color:#fff;font-family:'Frank Ruhl Libre',serif;font-size:120px}
+#count.on{display:flex}
+#count span{animation:zoom .9s ease-out}
+@keyframes zoom{from{transform:scale(2);opacity:0}30%{opacity:1}to{transform:scale(.8);opacity:.9}}
+/* results */
+#result{background:linear-gradient(#7a3341,#3a1820);color:#fff;align-items:center}
+#resScore,#hudScore,.float{direction:ltr;unicode-bidi:isolate}
+.score-big{font-family:'Frank Ruhl Libre',serif;font-size:72px;color:var(--gold);margin:4px 0}
+.stats{display:flex;gap:8px;width:100%;margin-top:10px}
+.stats div{flex:1;background:#ffffff14;border-radius:14px;padding:10px 4px;text-align:center;font-size:13px}
+.stats b{display:block;font-size:28px}
+.badge{margin-top:12px;font-size:22px;font-weight:800;color:#ffe9a8;text-align:center}
+#result .bubble{margin-top:16px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ===== Setup screen ===== -->
+<section class="screen on" id="setup">
+  <h1>משחק הבלש 🔍<small>אב-טיפוס · שלב 1: מבחן מהירות</small></h1>
+
+  <div class="card">
+    <h3>מה האירוע?</h3>
+    <div class="seg" id="occSeg">
+      <button data-v="bday" class="sel">🎂 יום הולדת</button>
+      <button data-v="bride">💐 מסיבת רווקות</button>
+      <button data-v="boss">💼 יום גיבוש</button>
+    </div>
+    <label class="row" for="mainName">השם של הדמות הראשית</label>
+    <input type="text" id="mainName" placeholder="למשל: שירה" maxlength="20">
+    <div id="genderRow">
+      <label class="row">לשון פנייה</label>
+      <div class="seg" id="genSeg">
+        <button data-v="m" class="sel">הוא</button>
+        <button data-v="f">היא</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 id="mainPhotoTitle">⭐ תמונה של הדמות הראשית</h3>
+    <div class="photos"><div class="ph main" id="mainPh" data-slot="main">📷<span class="x">✕</span></div></div>
+    <p class="hint">תמונת פנים ברורה, מקרוב, מסתכלים ישר למצלמה. מעלה מי שמארגן את המשחק.</p>
+    <p class="photo-msg" id="mainMsg" hidden></p>
+  </div>
+
+  <button class="btn" id="goJoin" disabled>המשך: הצטרפות הקבוצות 👥</button>
+  <button class="btn ghost" id="demoBtn">לנסות עכשיו עם פרצופים לדוגמה</button>
+  <p class="privacy">🔒 התמונות נשארות בטלפון הזה בלבד ולא נשלחות לשום מקום.</p>
+  <input type="file" id="fileIn" accept="image/*" hidden>
+</section>
+
+<!-- ===== Group joins: name, number of players, and a photo of every player (Ayelet 12.12.26) ===== -->
+<section class="screen" id="join">
+  <h1>הצטרפות הקבוצה 👥<small>עד 5 משתתפים בקבוצה</small></h1>
+  <div class="card">
+    <label class="row" for="teamName">שם הקבוצה</label>
+    <input type="text" id="teamName" placeholder="למשל: הנמרים" maxlength="20">
+    <label class="row">כמה משתתפים בקבוצה?</label>
+    <div class="stepper">
+      <button id="plMinus" aria-label="פחות משתתפים">−</button>
+      <output id="plNum">3</output>
+      <button id="plPlus" aria-label="עוד משתתף">+</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>📸 מצטלמים (לא חובה כולם, אבל לפחות אחד)</h3>
+    <div class="photos" id="grpPhotos"></div>
+    <p class="hint">לוחצים על עיגול ומצטלמים: פנים מקרוב, ישר למצלמה. הפרצופים שלכם יופיעו במהלך המשחק, אז שיהיה נחמד. מספיק שאחד מהקבוצה יצטלם.</p>
+    <p class="photo-msg" id="grpMsg" hidden></p>
+  </div>
+  <p class="hint" id="joinLeft"></p>
+  <button class="btn" id="goBrief" disabled>מצטרפים למשחק 🕵️</button>
+  <button class="btn ghost" id="backSetup">חזרה</button>
+  <p class="privacy">🔒 התמונות נשארות בטלפון הזה בלבד ולא נשלחות לשום מקום.</p>
+</section>
+
+<!-- ===== Detective briefing ===== -->
+<section class="screen" id="brief">
+  <button class="voice" id="voiceBtn">🔈 קריינות: כבויה</button>
+  <div class="det-wrap">
+    <div class="bubble" id="briefText"></div>
+    <svg id="detSvg" viewBox="0 0 200 220" aria-label="הבלש">
+      <!-- original detective character: round head, brimmed hat, coat, magnifier -->
+      <ellipse cx="100" cy="212" rx="62" ry="7" fill="#0006"/>
+      <path d="M40 210 Q42 150 100 140 Q158 150 160 210Z" fill="#c69a5b"/>
+      <path d="M100 142 L82 210 M100 142 L118 210" stroke="#a87c40" stroke-width="5"/>
+      <path d="M78 146 L100 172 L122 146" fill="#f2e3c4"/>
+      <path d="M93 160 L100 170 L107 160 L100 152Z" fill="#b3412f"/>
+      <circle cx="74" cy="185" r="3.5" fill="#7a5426"/><circle cx="74" cy="200" r="3.5" fill="#7a5426"/>
+      <circle cx="100" cy="96" r="44" fill="#f5c9a0"/>
+      <ellipse cx="57" cy="100" rx="7" ry="10" fill="#efbb8e"/><ellipse cx="143" cy="100" rx="7" ry="10" fill="#efbb8e"/>
+      <ellipse cx="83" cy="98" rx="6" ry="7" fill="#1f2a3a"/><ellipse cx="117" cy="98" rx="6" ry="7" fill="#1f2a3a"/>
+      <circle cx="85" cy="95" r="2" fill="#fff"/><circle cx="119" cy="95" r="2" fill="#fff"/>
+      <path d="M74 84 Q83 78 92 84 M108 84 Q117 78 126 84" stroke="#5a3a14" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M84 118 Q100 130 116 118" stroke="#8a3a28" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="100" cy="108" rx="7" ry="5" fill="#e7a97c"/>
+      <ellipse cx="100" cy="64" rx="66" ry="12" fill="#5b3d22"/>
+      <path d="M58 64 Q56 30 100 26 Q144 30 142 64Z" fill="#6e4b2a"/>
+      <rect x="58" y="52" width="84" height="10" fill="#2a1a0c"/>
+      <g id="mag">
+        <line x1="150" y1="178" x2="176" y2="208" stroke="#4a2f17" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="140" cy="164" r="22" fill="#cfe8ff88" stroke="#d9a63a" stroke-width="7"/>
+        <path d="M128 156 Q134 148 144 148" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+  <div class="wanted"><div class="t">מבוקש/ת</div><img id="wantedImg" alt=""><div class="n" id="wantedName"></div></div>
+  <button class="btn" id="startBtn" style="max-width:420px">מוכנים! 🎈</button>
+</section>
+
+<!-- ===== Play ===== -->
+<section class="screen" id="play">
+  <div class="hud">
+    <div class="who"><img id="hudImg" alt=""><span>רק<br>אותו!</span></div>
+    <div class="box">ניקוד<b id="hudScore">0</b></div>
+    <div class="box">זמן<b id="hudTime">120</b></div>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+  <div id="field"><div class="flash" id="flash"></div></div>
+  <div id="count"></div>
+</section>
+
+<!-- ===== Results ===== -->
+<section class="screen" id="result">
+  <h2 style="font-size:30px;margin-top:10px">סוף מבחן המהירות</h2>
+  <div class="score-big" id="resScore">0</div>
+  <div class="stats">
+    <div>פוצצו נכון<b id="resGood">0</b></div>
+    <div>טעויות<b id="resBad">0</b></div>
+    <div>ברחו<b id="resMiss">0</b></div>
+  </div>
+  <div class="badge" id="resBadge"></div>
+  <div class="bubble" id="resText"></div>
+  <button class="btn" id="nextBtn" style="max-width:420px">לשלב הערנות 👁️</button>
+  <button class="btn ghost" id="againBtn" style="max-width:420px;color:#fff;border-color:#ffffff44">עוד פעם 🔁</button>
+  <button class="btn ghost" id="backBtn" style="max-width:420px;color:#fff;border-color:#ffffff44">חזרה להגדרות</button>
+</section>
+
+</div>
+<script src="stage-embed.js"></script>
+<script src="common.js"></script>
+<script src="facefit.js"></script>
+<script>
+'use strict';
+/* ---------- config ---------- */
+const GAME_SECONDS = PINI_EMBED.quick ? 25 : 120;   // stage length in seconds (short test version with ?quick=1)
+const PTS_BASE = 100;             // points for a correct pop
+const PTS_SPEED_MAX = 100;        // extra points for popping early (high on screen)
+const PTS_WRONG = -150;           // penalty for touching someone else
+const TARGET_RATIO = 0.36;        // share of balloons that show the main character
+const MAX_GROUP = 5;               // most players in one group (Ayelet 12.12.26)
+const BALLOON_COLORS = ['#e2465a','#3b82f6','#f59e0b','#10b981','#8b5cf6','#ec4899','#06b6d4','#f97316'];
+
+/* ---------- state ---------- */
+const S = {occ:'bday', gender:'m', name:'', main:null, group:[], voice:false, team:'', players:3};
+const $ = id => document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id));}
+
+/* ---------- setup: segmented buttons ---------- */
+function seg(el, key, after){
+  el.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    el.querySelectorAll('button').forEach(x=>x.classList.toggle('sel', x===b));
+    S[key] = b.dataset.v; if(after) after();
+  });
+}
+seg($('occSeg'), 'occ', ()=>{
+  // a bride is always addressed in feminine form
+  $('genderRow').style.display = S.occ==='bride' ? 'none' : '';
+  $('mainPhotoTitle').textContent = '⭐ תמונה של ' + ({bday:'בעל/ת יום ההולדת', bride:'הכלה', boss:'המנהל/ת'})[S.occ];
+});
+seg($('genSeg'), 'gender');
+$('mainName').addEventListener('input', e=>{S.name = e.target.value.trim(); refreshReady();});
+
+/* ---------- photos: load, center-crop to a square, keep only on device ---------- */
+let pendingSlot = null;
+function cropToSquare(src){
+  return new Promise((res, rej)=>{
+    const im = new Image();
+    im.onload = ()=>{
+      const s = Math.min(im.width, im.height), c = document.createElement('canvas');
+      c.width = c.height = 256;
+      // bias the crop upward a little, portraits usually have the face in the upper part
+      const sx = (im.width - s)/2, sy = Math.max(0, (im.height - s)*0.3);
+      c.getContext('2d').drawImage(im, sx, sy, s, s, 0, 0, 256, 256);
+      res(c.toDataURL('image/jpeg', 0.85));
+    };
+    im.onerror = rej; im.src = src;
+  });
+}
+/* the face in every photo is checked on the device: a face must be found, looking straight at the camera */
+const PHOTO_PROBLEMS = {
+  noface: 'לא מצאנו פנים בתמונה. צריך תמונה שרואים בה את הפנים מקרוב.',
+  profile: 'הראש מסובב הצידה. צריך תמונה שמסתכלים בה ישר למצלמה.',
+  tilted: 'הראש נוטה הצידה. צריך תמונה שהראש בה ישר.',
+  small: 'הפנים קטנות מדי בתמונה. צריך תמונה מקרוב יותר.'
+};
+ffInit();
+function photoMsg(slot, text, ok){
+  const el = $(slot==='main' ? 'mainMsg' : 'grpMsg');
+  el.hidden = !text;
+  el.textContent = text || '';
+  el.classList.toggle('ok', !!ok);
+}
+$('fileIn').addEventListener('change', async e=>{
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f || pendingSlot===null) return;
+  const slot = pendingSlot;
+  const url = URL.createObjectURL(f);
+  try{
+    const data = await cropToSquare(url);
+    photoMsg(slot, 'בודקים את התמונה...', true);
+    const im = await new Promise(r=>{ const i = new Image(); i.onload = ()=>r(i); i.src = data; });
+    const problem = await ffCheckPhoto(ffCanvas(im, 2));
+    if(problem){
+      photoMsg(slot, '⚠️ ' + PHOTO_PROBLEMS[problem] + ' נסו תמונה אחרת.');
+      return;
+    }
+    photoMsg(slot, '✔ תמונה מצוינת!', true);
+    if(slot==='main') S.main = data; else S.group[slot] = data;
+    renderPhotos();
+  } finally { URL.revokeObjectURL(url); }
+});
+function pick(slot){
+  pendingSlot = slot;
+  // group players take a selfie now; the main photo is usually chosen from the gallery
+  if(slot==='main') $('fileIn').removeAttribute('capture'); else $('fileIn').setAttribute('capture', 'user');
+  $('fileIn').click();
+}
+$('mainPh').addEventListener('click', e=>{
+  if(e.target.classList.contains('x')){S.main=null; renderPhotos(); return;}
+  pick('main');
+});
+function renderPhotos(){
+  const m = $('mainPh');
+  m.classList.toggle('has', !!S.main);
+  m.style.backgroundImage = S.main ? `url(${S.main})` : '';
+  const g = $('grpPhotos'); g.innerHTML = '';
+  // one circle for every player in the group
+  S.group.length = S.players;
+  for(let i=0;i<S.players;i++){
+    const d = document.createElement('div');
+    d.className = 'ph' + (S.group[i] ? ' has' : '');
+    d.innerHTML = (S.group[i] ? '' : '+') + '<span class="x">✕</span>';
+    if(S.group[i]) d.style.backgroundImage = `url(${S.group[i]})`;
+    d.addEventListener('click', e=>{
+      if(e.target.classList.contains('x')){S.group[i] = null; renderPhotos(); return;}
+      pick(i);
+    });
+    g.appendChild(d);
+  }
+  refreshReady();
+}
+function photosTaken(){ return S.group.filter(Boolean).length; }
+function refreshReady(){
+  $('goJoin').disabled = !(S.main && S.name);
+  $('goBrief').disabled = !(S.team && photosTaken() > 0);
+  $('joinLeft').textContent = !S.team ? 'כותבים שם לקבוצה' : photosTaken() ? '' : 'צריך שלפחות אחד מהקבוצה יצטלם';
+}
+/* the group join screen */
+$('goJoin').addEventListener('click', ()=>{ renderPhotos(); show('join'); });
+$('backSetup').addEventListener('click', ()=>show('setup'));
+$('teamName').addEventListener('input', e=>{ S.team = e.target.value.trim(); refreshReady(); });
+function setPlayers(n){
+  S.players = Math.max(1, Math.min(MAX_GROUP, n));
+  $('plNum').textContent = S.players;
+  renderPhotos();
+}
+$('plMinus').addEventListener('click', ()=>setPlayers(S.players - 1));
+$('plPlus').addEventListener('click', ()=>setPlayers(S.players + 1));
+
+/* ---------- demo faces come from common.js ---------- */
+$('demoBtn').addEventListener('click', ()=>{
+  const d = demoFaces();
+  S.main = d.main;
+  S.group = d.group.slice(0, MAX_GROUP);
+  S.players = S.group.length;
+  $('plNum').textContent = S.players;
+  if(!S.team){ S.team = 'הנמרים'; $('teamName').value = S.team; }
+  if(!S.name){S.name = 'שירה'; $('mainName').value = S.name;}
+  if(S.occ!=='bride'){S.gender='f'; $('genSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.dataset.v==='f'));}
+  renderPhotos();
+});
+
+/* ---------- Hebrew wording helpers ---------- */
+function fem(){return S.occ==='bride' || S.gender==='f';}
+function g(m,f){return fem()?f:m;}
+function storyLine(){
+  const n = S.name;
+  if(S.occ==='bride') return `הכלה <b>${n}</b> נעלמה רגע לפני המסיבה!`;
+  if(S.occ==='boss') return `<b>${n}</b>, ${g('המנהל','המנהלת')}, ${g('נעלם','נעלמה')} באמצע יום הגיבוש!`;
+  return `דווקא ביום ההולדת שלו${fem()?'ה':''}, <b>${n}</b> ${g('נעלם','נעלמה')}!`;
+}
+function briefHtml(){
+  return `שלום חוקרים, אני הבלש. ${storyLine()}<br>לפני שיוצאים לחפש, מבחן ראשון: <b>מהירות</b>. ` +
+    `בלונים ייפלו מלמעלה. פוצצו רק את הבלונים עם הפרצוף של ${S.name}. ` +
+    `נגיעה במישהו אחר מורידה נקודות!`;
+}
+
+/* ---------- optional browser voice (placeholder until a real AI voice is chosen) ---------- */
+function say(html){
+  if(!S.voice || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(html.replace(/<[^>]+>/g,''));
+  u.lang = 'he-IL';
+  const v = speechSynthesis.getVoices().find(v=>v.lang && v.lang.startsWith('he'));
+  if(v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+$('voiceBtn').addEventListener('click', ()=>{
+  S.voice = !S.voice;
+  $('voiceBtn').textContent = S.voice ? '🔊 קריינות: פועלת' : '🔈 קריינות: כבויה';
+  if(S.voice) say($('briefText').innerHTML); else if('speechSynthesis' in window) speechSynthesis.cancel();
+});
+
+/* ---------- briefing ---------- */
+$('goBrief').addEventListener('click', ()=>{
+  S.group = S.group.filter(Boolean);
+  $('briefText').innerHTML = briefHtml();
+  $('wantedImg').src = S.main; $('hudImg').src = S.main;
+  $('wantedName').textContent = S.name;
+  document.querySelector('.wanted .t').textContent = g('מבוקש','מבוקשת');
+  document.querySelector('.hud .who span').innerHTML = 'רק<br>' + g('אותו!','אותה!');
+  saveSetup(S);
+  show('brief'); say(briefHtml());
+});
+
+
+/* ---------- game ---------- */
+const field = $('field');
+let G = null;
+const DEMO_OTHERS = demoFaces().group;   // used when nobody in the group took a photo
+function startCountdown(){
+  ac(); // unlock audio on the user's tap
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  show('play'); resetField();
+  const el = $('count'); el.classList.add('on');
+  const steps = ['3','2','1','צאו!'];
+  let i = 0;
+  const step = ()=>{
+    if(i < steps.length){ el.innerHTML = `<span>${steps[i]}</span>`; sndBeep(i===3); i++; setTimeout(step, 750); }
+    else { el.classList.remove('on'); startGame(); }
+  };
+  step();
+}
+function resetField(){
+  field.querySelectorAll('.bl,.shard,.ring,.float,.cloud,.sun').forEach(e=>e.remove());
+  // sun glow and a few soft drifting clouds
+  const sun = document.createElement('div'); sun.className = 'sun'; field.appendChild(sun);
+  for(let i=0;i<5;i++){
+    const c = document.createElement('div'); c.className = 'cloud';
+    const sc = 0.7 + Math.random()*0.9;
+    Object.assign(c.style, {top:(6 + i*18 + Math.random()*6)+'%', left:(Math.random()*65)+'%', scale:String(sc),
+      opacity:String(0.55 + Math.random()*0.35), animationDuration:(14 + Math.random()*10)+'s', animationDirection: i%2 ? 'alternate-reverse' : 'alternate'});
+    field.appendChild(c);
+  }
+  $('hudScore').textContent = '0'; $('hudTime').textContent = GAME_SECONDS; $('timeFill').style.transform = 'scaleX(1)';
+}
+function startGame(){
+  G = {score:0, good:0, bad:0, miss:0, balloons:[], t0:performance.now(), last:performance.now(), nextSpawn:0, sinceTarget:0, running:true};
+  requestAnimationFrame(loop);
+}
+/* difficulty 0..1 over the stage, in three parts that flow into each other:
+   first third slow (up to 0.15), middle third fast (up to 0.55), last third very fast (up to 1) */
+function difficulty(p){
+  if(p < 1/3) return 0.15*(p*3);
+  if(p < 2/3) return 0.15 + 0.40*((p - 1/3)*3);
+  return 0.55 + 0.45*((p - 2/3)*3);
+}
+function spawn(p){
+  const W = field.clientWidth;
+  // keep the main character coming: force one if the last 3 were decoys
+  const isTarget = G.sinceTarget >= 3 || Math.random() < TARGET_RATIO;
+  G.sinceTarget = isTarget ? 0 : G.sinceTarget + 1;
+  const others = S.group.length ? S.group : DEMO_OTHERS;
+  const face = isTarget ? S.main : others[Math.floor(Math.random()*others.length)];
+  const size = Math.max(68, Math.min(118, W*0.23)) * (0.9 + Math.random()*0.2);
+  const el = document.createElement('div');
+  el.className = 'bl';
+  el.style.width = size + 'px';
+  el.style.setProperty('--c', BALLOON_COLORS[Math.floor(Math.random()*BALLOON_COLORS.length)]);
+  el.innerHTML = `<div class="bl-body"><img src="${face}" alt=""><div class="bl-gloss"></div></div><div class="bl-knot"></div>` +
+    `<svg class="bl-str" viewBox="0 0 10 60" preserveAspectRatio="none"><path d="M5 0 C1 8 9 14 5 22 S1 36 5 44 S9 54 6 60" stroke="#c9ced6" stroke-width="1.4" fill="none"/>` +
+    `<path d="M5.4 0 C1.4 8 9.4 14 5.4 22" stroke="#fff" stroke-width=".6" fill="none" opacity=".8"/></svg>`;
+  field.appendChild(el);
+  const H = field.clientHeight;
+  // speed grows with progress p (0..1); measured in screen-heights per second
+  // starts as a slow float, ends as a fast drop (see difficulty() for the curve)
+  const v = H * (0.09 + 0.46*difficulty(p)) * (0.85 + Math.random()*0.3);
+  const b = {el, target:isTarget, size, x: Math.random()*(W - size), y: -size*1.9, v, ph: Math.random()*6, amp: 8 + Math.random()*14, sw: 1 + Math.random()*1.4, dead:false, cool:0};
+  el._b = b;
+  G.balloons.push(b);
+}
+function loop(now){
+  if(!G || !G.running) return;
+  const dt = Math.min(0.05, (now - G.last)/1000); G.last = now;
+  const el = (now - G.t0)/1000, p = Math.min(1, el/GAME_SECONDS);
+  const left = Math.max(0, GAME_SECONDS - el);
+  $('hudTime').textContent = Math.ceil(left);
+  $('timeFill').style.transform = `scaleX(${left/GAME_SECONDS})`;
+  if(left <= 0){ endGame(); return; }
+  // spawn rhythm speeds up from ~0.95s to ~0.45s between balloons
+  G.nextSpawn -= dt;
+  if(G.nextSpawn <= 0){
+    // few, single balloons at the start; later many, sometimes two or three together
+    const d = difficulty(p);
+    spawn(p);
+    if(Math.random() < d*0.55) spawn(p);
+    if(Math.random() < d*0.25) spawn(p);
+    G.nextSpawn = 1.9 - 1.6*d + Math.random()*0.25;
+  }
+  const H = field.clientHeight;
+  for(const b of G.balloons){
+    if(b.dead) continue;
+    b.y += b.v*dt; b.ph += dt*b.sw;
+    const off = Math.sin(b.ph)*b.amp;
+    b.el.style.transform = `translate3d(${b.x+off}px,${b.y}px,0) rotate(${off*0.6}deg)`;
+    if(b.cool > 0) b.cool -= dt;
+    if(b.y > H + 10){ b.dead = true; b.el.remove(); if(b.target) G.miss++; }
+  }
+  G.balloons = G.balloons.filter(b=>!b.dead);
+  requestAnimationFrame(loop);
+}
+field.addEventListener('pointerdown', e=>{
+  if(!G || !G.running) return;
+  const el = e.target.closest('.bl'); if(!el || !el._b || el._b.dead) return;
+  e.preventDefault();
+  const b = el._b, r = field.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  if(b.target){
+    // earlier pop (higher on screen) earns a bigger speed bonus
+    const frac = Math.max(0, Math.min(1, 1 - (b.y + b.size/2)/field.clientHeight));
+    const pts = PTS_BASE + Math.round(PTS_SPEED_MAX*frac);
+    G.score += pts; G.good++;
+    b.dead = true; burst(b, getComputedStyle(el).getPropertyValue('--c')); el.remove();
+    floatText(x, y, '+' + pts, 'good'); sndPop();
+  } else {
+    if(b.cool > 0) return;
+    b.cool = 0.4;
+    G.score += PTS_WRONG; G.bad++;
+    el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
+    floatText(x, y, String(PTS_WRONG), 'bad'); sndBad();
+    const f = $('flash'); f.classList.add('on'); setTimeout(()=>f.classList.remove('on'), 60);
+    if(navigator.vibrate) navigator.vibrate(90);
+  }
+  $('hudScore').textContent = G.score;
+});
+function burst(b, color){
+  const cx = b.x + Math.sin(b.ph)*b.amp + b.size/2, cy = b.y + b.size*0.6;
+  // quick air-burst ring
+  const r = document.createElement('div'); r.className = 'ring';
+  Object.assign(r.style, {left:(cx - b.size/2)+'px', top:(cy - b.size/2)+'px', width:b.size+'px', height:b.size+'px'});
+  field.appendChild(r);
+  r.animate([{transform:'scale(.6)', opacity:.9},{transform:'scale(1.5)', opacity:0}], {duration:260, easing:'ease-out'}).onfinish = ()=>r.remove();
+  // torn latex pieces: irregular shapes that fly out, spin and fall with gravity
+  for(let i=0;i<12;i++){
+    const d = document.createElement('div'); d.className = 'shard';
+    const w = 8 + Math.random()*16, h = 6 + Math.random()*12;
+    const pts = Array.from({length:5}, (_,k)=>{ const a = k/5*Math.PI*2, rr = 35 + Math.random()*15; return `${50+Math.cos(a)*rr}% ${50+Math.sin(a)*rr}%`; });
+    Object.assign(d.style, {left:cx+'px', top:cy+'px', width:w+'px', height:h+'px', clipPath:`polygon(${pts.join(',')})`});
+    d.style.setProperty('--c', color);
+    field.appendChild(d);
+    const a = Math.random()*Math.PI*2, dist = 30 + Math.random()*55;
+    const dx = Math.cos(a)*dist, dy = Math.sin(a)*dist*0.7;
+    d.animate([{transform:'translate(0,0) rotate(0) scale(1.2)', opacity:1},
+               {transform:`translate(${dx}px,${dy}px) rotate(${180 - Math.random()*360}deg) scale(1)`, opacity:1, offset:.35},
+               {transform:`translate(${dx*1.3}px,${dy + 140}px) rotate(${360 - Math.random()*720}deg) scale(.8)`, opacity:0}],
+              {duration:900 + Math.random()*300, easing:'cubic-bezier(.25,.6,.5,1)'}).onfinish = ()=>d.remove();
+  }
+}
+function floatText(x, y, t, cls){
+  const d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = t;
+  d.style.left = (x - 30) + 'px'; d.style.top = (y - 30) + 'px';
+  field.appendChild(d); setTimeout(()=>d.remove(), 950);
+}
+function endGame(){
+  G.running = false;
+  G.balloons.forEach(b=>b.el.remove());
+  sndBeep(true);
+  const total = G.good + G.miss, acc = total ? G.good/total : 0;
+  $('resScore').textContent = G.score;
+  $('resGood').textContent = G.good; $('resBad').textContent = G.bad; $('resMiss').textContent = G.miss;
+  let badge, line;
+  if(G.bad === 0 && acc >= 0.8){ badge = '🏅 עין של נץ'; line = `מרשים! לא נגעתם באף אחד אחר, ותפסתם כמעט כל בלון של ${S.name}. אתם מוכנים לשלב הבא.`; }
+  else if(acc >= 0.6){ badge = '🔍 בלשים מתחילים'; line = `לא רע בכלל. ${G.bad ? 'קצת פחות לחיצות על אחרים, ' : ''}ועוד קצת זריזות, ונמצא את ${S.name} בקלות.`; }
+  else { badge = '🐢 צריך עוד אימון'; line = `${S.name} ${g('מהיר','מהירה')} מכם הפעם... אבל בלש טוב לא מוותר. נסו שוב!`; }
+  $('resBadge').textContent = badge; $('resText').innerHTML = line;
+  show('result');
+  // inside the game: the score goes to the game, which shows its own screen
+  PINI_EMBED.done(G.score, {good: G.good, bad: G.bad, miss: G.miss});
+}
+PINI_EMBED.current = ()=>G ? G.score : 0;
+$('startBtn').addEventListener('click', startCountdown);
+$('againBtn').addEventListener('click', startCountdown);
+$('backBtn').addEventListener('click', ()=>show('setup'));
+$('nextBtn').addEventListener('click', ()=>{ saveSetup(S); location.href = 'sharp.html'; });
+/* restore what was set up earlier in this tab (e.g. when coming back from the runner) */
+const saved = loadSetup();
+if(saved && saved.main){
+  Object.assign(S, saved);
+  $('mainName').value = S.name || '';
+  $('occSeg').querySelector(`[data-v="${S.occ}"]`).click();
+  $('genSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.dataset.v===S.gender));
+}
+renderPhotos();
+/* inside the game (play.html): the setup comes from the game, the stage starts right away */
+if(PINI_EMBED.on && S.main){
+  S.group = (S.group || []).filter(Boolean);
+  $('hudImg').src = S.main;
+  document.querySelector('.hud .who span').innerHTML = 'רק<br>' + g('אותו!','אותה!');
+  startCountdown();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>משחק הבלש — אב-טיפוס שלב הערנות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#4a2a1f;--ink:#2e1a12;--cream:#f7efe6;--gold:#ffc34b;--red:#e2465a;--green:#2fa36b;--paper:#f3e6c8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#3a1f24 radial-gradient(circle at 50% 0,#8f7480,#3a1f24);font-family:Rubik,Arial,sans-serif;color:var(--navy);display:flex;justify-content:center}
+#app{position:relative;width:100%;max-width:480px;height:100%;min-height:100vh;min-height:100dvh;background:#2a1418;overflow:hidden;box-shadow:0 0 40px #0008}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:18px 16px 24px}
+.screen.on{display:flex}
+.dark{background:linear-gradient(#7a3341,#3a1820);color:#fff}
+h1,h2{font-family:'Frank Ruhl Libre',serif;font-weight:900;margin:0;line-height:1.1;text-align:center}
+.det{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 6px 18px #0007;margin-top:12px;background:#fff}
+.bubble{position:relative;background:#fff;color:var(--ink);border-radius:20px;padding:14px 16px;font-size:18px;line-height:1.45;width:100%;box-shadow:0 6px 18px #0006;margin-top:16px}
+.bubble b{color:#b3412f}
+.btn{display:block;width:100%;max-width:420px;margin-top:14px;padding:15px;font:inherit;font-size:20px;font-weight:800;border:0;border-radius:16px;background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #a9782a;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a9782a}
+.btn.ghost{background:transparent;box-shadow:none;border:2px solid #ffffff44;font-size:16px;font-weight:600;padding:11px;color:#fff}
+.btn.small{font-size:16px;padding:10px;margin:8px auto 0;width:auto;padding-inline:22px}
+.places{display:flex;gap:8px;width:100%;margin-top:14px}
+.places div{flex:1;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:1/1.1;background:#000 center/cover;box-shadow:0 3px 10px #0006}
+.places div span{position:absolute;bottom:0;left:0;right:0;background:#000a;color:#fff;font-size:14px;text-align:center;padding:3px 0}
+.places div.done{opacity:.45}
+.places div.cur{outline:4px solid var(--gold)}
+/* play */
+#play{padding:0;justify-content:flex-start;background:#1c0f12}
+.hud{width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#5a2331;color:#fff}
+.hud .box{flex:1;text-align:center;font-size:12px}
+.hud .box b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.hud .who{display:flex;align-items:center;gap:6px;font-size:12px}
+.hud .who img{width:46px;height:46px;border-radius:50%;border:3px solid var(--gold);object-fit:cover}
+.timebar{width:100%;height:6px;background:#ffffff33}
+.timebar i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:right}
+/* the scene keeps the source image ratio so the floor areas (in %) line up with the picture */
+#scene{position:relative;width:100%;aspect-ratio:470/566;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%}
+/* detective magnifier: drag a finger over the picture */
+#lens{display:none!important;position:absolute;width:150px;height:150px;border-radius:50%;border:7px solid #d9a63a;box-shadow:0 6px 18px #000a,inset 0 0 12px #0006;pointer-events:none;display:none;z-index:5;overflow:hidden;background:#000}
+#lens canvas{width:100%;height:100%;display:block}
+#lens:after{content:"";position:absolute;left:50%;bottom:-46px;width:12px;height:44px;background:#4a2f17;border-radius:6px;transform:translateX(-50%)}
+.tip{color:#ffe9a8;font-size:15px;text-align:center;padding:10px 14px 0}
+#count{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:#5a2331cc;color:#fff;font-family:'Frank Ruhl Libre',serif;font-size:110px}
+#count.on{display:flex}
+#count span{animation:zoom .9s ease-out}
+@keyframes zoom{from{transform:scale(2);opacity:0}30%{opacity:1}to{transform:scale(.8);opacity:.9}}
+/* answer */
+.counter{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:18px}
+.counter button{width:70px;height:70px;border-radius:50%;border:0;font:inherit;font-size:40px;font-weight:800;background:#fff;color:var(--navy);box-shadow:0 4px 0 #0005;cursor:pointer}
+.counter output{min-width:90px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:80px;color:var(--gold);direction:ltr}
+.reveal{margin-top:14px;font-size:22px;text-align:center;font-weight:800}
+.reveal .pts{display:block;font-size:40px;color:var(--gold);direction:ltr}
+#solution{width:100%;margin-top:12px;border-radius:10px;overflow:hidden;position:relative;aspect-ratio:470/566}
+#solution canvas{width:100%;height:100%;display:block}
+#closeups{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#closeups figure{margin:0;position:relative;border-radius:10px;overflow:hidden;border:3px solid var(--gold)}
+#closeups canvas{width:100%;display:block}
+#closeups figcaption{position:absolute;top:4px;right:4px;background:var(--gold);color:#3a1020;font-weight:800;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:14px}
+.score-big{font-family:'Frank Ruhl Libre',serif;font-size:72px;color:var(--gold);margin:4px 0;direction:ltr}
+.rows{width:100%;margin-top:10px}
+.rows div{display:flex;justify-content:space-between;background:#ffffff14;border-radius:12px;padding:10px 14px;margin-top:6px;font-size:16px}
+.badge{margin-top:12px;font-size:22px;font-weight:800;color:#ffe9a8;text-align:center}
+.snd{position:absolute;top:12px;left:12px;background:#ffffff22;border:0;color:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ===== Briefing before each place ===== -->
+<section class="screen dark on" id="brief">
+  <button class="snd" id="sndBtn">🔊 קולות רקע: פועלים</button>
+  <h1 style="font-size:34px;margin-top:20px">מבחן הערנות 👁️</h1>
+  <img class="det" src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני הבלש">
+  <div class="bubble" id="briefText"></div>
+  <div class="places" id="places"></div>
+  <button class="btn" id="goBtn">מוכנים! 🔍</button>
+</section>
+
+<!-- ===== Play: one crowded still picture ===== -->
+<section class="screen" id="play">
+  <div class="hud">
+    <div class="who"><img id="hudImg" alt=""><span id="hudWho"></span></div>
+    <div class="box">מקום<b id="hudPlace"></b></div>
+    <div class="box">זמן<b id="hudTime"></b></div>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+  <div id="scene"><canvas id="cv"></canvas><div id="lens"><canvas id="lensCv"></canvas></div></div>
+  <div class="tip" id="tip"></div>
+  <button class="btn small" id="doneBtn">סיימנו לספור ✋</button>
+  <div class="bubble" id="waitBox" hidden>✋ סיימתם לספור! תזכרו את המספר שלכם.<br>מחכים שהזמן ייגמר לכל הקבוצות, ואז כותבים את התשובה.</div>
+  <div id="count"></div>
+</section>
+
+<!-- ===== Answer for the place ===== -->
+<section class="screen dark" id="answer">
+  <h2 style="font-size:28px;margin-top:6px" id="ansTitle"></h2>
+  <div class="bubble" id="ansQ"></div>
+  <div class="counter" id="counter">
+    <button id="plus" aria-label="עוד אחד">+</button>
+    <output id="ansNum">0</output>
+    <button id="minus" aria-label="אחד פחות">−</button>
+  </div>
+  <button class="btn" id="checkBtn">זאת התשובה שלנו ✔️</button>
+  <div class="reveal" id="reveal" hidden></div>
+  <div id="solution" hidden><canvas id="solCv"></canvas></div>
+  <div id="closeups" hidden></div>
+  <button class="btn" id="nextRoundBtn" hidden></button>
+</section>
+
+<!-- ===== Stage results ===== -->
+<section class="screen dark" id="result">
+  <h2 style="font-size:30px;margin-top:10px">סוף מבחן הערנות</h2>
+  <div class="score-big" id="resScore">0</div>
+  <div class="rows" id="resRows"></div>
+  <div class="badge" id="resBadge"></div>
+  <div class="bubble" id="resText"></div>
+  <button class="btn" id="toRunner">לשלב החדות 🔍</button>
+  <button class="btn ghost" id="againBtn">עוד פעם 🔁</button>
+  <button class="btn ghost" id="backBtn">חזרה להגדרות</button>
+</section>
+
+</div>
+<script src="stage-embed.js"></script>
+<script src="common.js"></script>
+<script src="facefit.js"></script>
+<script>
+'use strict';
+/* ---------- config ---------- */
+const PTS_EXACT = 300, PTS_OFF1 = 150, PTS_OFF2 = 50;
+const ZOOM = 2.6;                  // magnifier strength
+/* floor = where people can stand, as fractions of the picture:
+   hy = horizon line (far end of the path), hx = x range at the horizon, people closer to the camera are bigger */
+const PLACES = [
+  {key:'market', name:'השוק',   img:'חומרים/זירה-שוק.jpg',   floor:{hy:.50, hx:[.40,.60]}},
+  {key:'park',   name:'הפארק',  img:'חומרים/זירה-פארק.jpg',  floor:{hy:.41, hx:[.42,.58]}},
+  {key:'mall',   name:'שדרת החנויות', img:'חומרים/זירה-קניון.jpg', floor:{hy:.48, hx:[.40,.60]}}
+];
+/* each place is harder: more people, more copies to find, less time */
+const LEVELS = [
+  // easy -> medium -> hard: more people, smaller (farther) faces, more people walking, more copies to count
+  // head = smallest head width (fraction of picture width), back = how far back the crowd starts
+  {label:'קל',     people:130, target:[4,4], secs:180, walkers:0.20, head:0.029, back:0.13, fill:120, speed:1},
+  {label:'בינוני', people:170, target:[6,6], secs:180, walkers:0.35, head:0.026, back:0.09, fill:120, speed:1.3},
+  {label:'קשה',    people:280, target:[7,7], secs:180, walkers:0.50, head:0.02, back:0.05, fill:120, speed:1.6}
+];
+/* short test version (?quick=1): fewer people and a much shorter clock */
+if(PINI_EMBED.quick) LEVELS.forEach(L=>{ L.people = Math.round(L.people/2); L.secs = 25; L.fill = 10; });
+/* inside the game nobody presses 'continue': how long each screen waits before it moves on by itself (seconds) */
+const AUTO = PINI_EMBED.quick ? {brief: 5, answer: 15, reveal: 6} : {brief: 10, answer: 30, reveal: 10};
+let autoTimer = null, autoTick = null;
+function autoStop(){ clearTimeout(autoTimer); clearInterval(autoTick); autoTimer = autoTick = null; }
+/* after secs seconds run fn; the button shows the seconds left */
+function autoGo(secs, btn, label, fn){
+  autoStop();
+  if(!PINI_EMBED.on) return;
+  let left = secs;
+  const draw = ()=>{ if(btn) btn.textContent = label + ' (' + left + ')'; };
+  draw();
+  autoTick = setInterval(()=>{ left = Math.max(0, left - 1); draw(); }, 1000);
+  autoTimer = setTimeout(()=>{ autoStop(); fn(); }, secs*1000);
+}
+/* real bodies cut from green-screen pictures by כלים/cut-all.ps1, cut at the neck; the face photo becomes the head.
+   bodies.json: f = file name, w,h = image size, neckX = neck center, headW = width of the original head (sets the face size) */
+let BODIES = [];
+/* clothing recolor: hue turn in degrees + whether dark/neutral clothes get a color tint */
+const CLOTH_SHIFTS = [[70, 0.0], [150, 0.25], [210, 0.0], [290, 0.3], [0, 0.35]];
+function rgb2hsl(r, g, b){
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn)/2;
+  if(mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > .5 ? d/(2 - mx - mn) : d/(mx + mn);
+  let h;
+  if(mx === r) h = (g - b)/d + (g < b ? 6 : 0);
+  else if(mx === g) h = (b - r)/d + 2;
+  else h = (r - g)/d + 4;
+  return [h*60, s, l];
+}
+function hsl2rgb(h, s, l){
+  const k = n=>(n + h/30) % 12, a = s*Math.min(l, 1 - l);
+  const f = n=>l - a*Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0)*255, f(8)*255, f(4)*255];
+}
+/* removes the green-screen leftovers along the edges of a cut-out (also inside holes, like between stroller bars):
+   near the transparent area, clearly green pixels become transparent and greenish ones lose their green tint */
+/* draws a kippah on the top of the head (in body pixels); colors vary from man to man */
+const KIPPAH_COLORS = [['#1b1b22', '#3a3a46'], ['#24335e', '#c9cfe0'], ['#e6e2d6', '#3a5a9a'], ['#4a3626', '#7a5c42'], ['#7d8088', '#2f3b5c']];
+function addKippah(c, b){
+  const x = c.getContext('2d'), w = c.width, h = c.height;
+  const d = x.getImageData(0, 0, w, h).data;
+  // top of the hair above the head center
+  let top = 0;
+  const cx = Math.round(b.headCx);
+  while(top < h && d[(top*w + cx)*4 + 3] < 128) top++;
+  // a small dome on the crown, its rim sunk into the hair
+  // (never above the top of the picture, where the dome would be cut flat)
+  const kw = b.headW*0.5, kh = b.headW*0.16, rimY = Math.max(top + kh*0.95, kh*1.05);
+  const [base, band] = pick(KIPPAH_COLORS);
+  const shape = g=>{
+    g.beginPath();
+    g.ellipse(cx, rimY, kw/2, kh, 0, Math.PI, 0);
+    g.ellipse(cx, rimY, kw/2, kh*0.22, 0, 0, Math.PI);
+    g.closePath();
+  };
+  // 1. soft shadow on the hair right under the rim
+  x.save();
+  x.globalCompositeOperation = 'source-atop';
+  x.filter = `blur(${Math.max(0.6, kh*0.3)}px)`;
+  x.fillStyle = 'rgba(0,0,0,0.28)';
+  x.beginPath();
+  x.ellipse(cx, rimY + kh*0.18, kw*0.48, kh*0.3, 0, 0, Math.PI*2);
+  x.fill();
+  x.restore();
+  // 2. the kippah on its own layer: color, round shading, knitted band at the rim
+  const L = document.createElement('canvas');
+  L.width = w;
+  L.height = h;
+  const g = L.getContext('2d');
+  shape(g);
+  g.fillStyle = base;
+  g.fill();
+  g.save();
+  shape(g);
+  g.clip();
+  const light = g.createRadialGradient(cx - kw*0.15, rimY - kh*0.75, kh*0.1, cx, rimY - kh*0.3, kw*0.6);
+  light.addColorStop(0, 'rgba(255,255,255,0.35)');
+  light.addColorStop(0.45, 'rgba(255,255,255,0)');
+  light.addColorStop(1, 'rgba(0,0,0,0.45)');
+  g.fillStyle = light;
+  g.fillRect(cx - kw, rimY - kh*2, kw*2, kh*3);
+  g.strokeStyle = band;
+  g.globalAlpha = 0.85;
+  g.lineWidth = Math.max(0.8, kh*0.2);
+  g.beginPath();
+  g.ellipse(cx, rimY - kh*0.2, kw*0.47, kh*0.24, 0, 0.15, Math.PI - 0.15);
+  g.stroke();
+  g.restore();
+  // 3. onto the body with slightly soft edges, like the rest of the picture
+  x.save();
+  x.filter = `blur(${Math.max(0.35, b.headW*0.005)}px)`;
+  x.drawImage(L, 0, 0);
+  x.restore();
+}function despill(img){
+  const w = img.naturalWidth, h = img.naturalHeight, R = 3;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0);
+  const id = x.getImageData(0, 0, w, h), d = id.data;
+  // pixels within R px of a transparent pixel (separable dilation: rows, then columns)
+  const hole = new Uint8Array(w*h), rows = new Uint8Array(w*h), near = new Uint8Array(w*h);
+  for(let i = 0; i < w*h; i++) hole[i] = d[i*4+3] < 200 ? 1 : 0;
+  for(let y = 0; y < h; y++) for(let xx = 0; xx < w; xx++){
+    let v = 0;
+    // outside the image counts as empty too, so leftovers along the image border are cleaned
+    for(let k = -R; k <= R && !v; k++){ const q = xx + k; if(q < 0 || q >= w || hole[y*w + q]) v = 1; }
+    rows[y*w + xx] = v;
+  }
+  for(let y = 0; y < h; y++) for(let xx = 0; xx < w; xx++){
+    let v = 0;
+    for(let k = -R; k <= R && !v; k++){ const q = y + k; if(q < 0 || q >= h || rows[q*w + xx]) v = 1; }
+    near[y*w + xx] = v;
+  }
+  for(let i = 0; i < w*h; i++){
+    if(!near[i]) continue;
+    const o = i*4, r = d[o], g = d[o+1], b = d[o+2], m = Math.max(r, b);
+    if(g > m + 35) d[o+3] = 0;                 // plain green screen
+    else if(g > m) d[o+1] = m;                 // green tint on the edge
+  }
+  // soft outline: pixels right next to the background get partly transparent, so edges are not jagged when zoomed
+  const al = new Uint8Array(w*h);
+  for(let i = 0; i < w*h; i++) al[i] = d[i*4+3];
+  for(let y = 1; y < h - 1; y++) for(let xx = 1; xx < w - 1; xx++){
+    const i = y*w + xx, o = i*4;
+    if(al[i] < 200) continue;
+    const n = (al[i-1] < 128) + (al[i+1] < 128) + (al[i-w] < 128) + (al[i+w] < 128);
+    if(n) d[o+3] = n >= 2 ? 110 : 175;
+  }
+  x.putImageData(id, 0, 0);
+  return c;
+}
+/* returns a canvas copy of the body with clothes in other colors; skin-like pixels (hands, legs, face edge) are kept */
+function recolor(img, [shift, tint]){
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth || img.width;
+  c.height = img.naturalHeight || img.height;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  const tintHue = (shift + 200) % 360;
+  for(let i = 0; i < p.length; i += 4){
+    if(!p[i+3]) continue;
+    let [h, s, l] = rgb2hsl(p[i], p[i+1], p[i+2]);
+    // skin, wood, leather: warm hues with moderate saturation stay as they are
+    const skin = h >= 5 && h <= 45 && s > 0.15 && s < 0.75 && l > 0.22 && l < 0.85;
+    // vivid things (fruit, safety vests, balloons) keep their real color
+    // vivid colors (fruit, vegetables, safety vests) keep their real color
+    if(skin || s > 0.5) continue;
+    if(s < 0.12){
+      // black / grey / white clothes: some variants get a gentle color, very light and very dark stay
+      if(!tint || l > 0.85 || l < 0.08) continue;
+      h = tintHue;
+      s = tint;
+    } else {
+      h = (h + shift) % 360;
+      s = Math.min(s, 0.55);
+    }
+    const [r, g, b] = hsl2rgb(h, s, l);
+    p[i] = r;
+    p[i+1] = g;
+    p[i+2] = b;
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+const FILL_SECONDS = 12;          // first guess for walk-in times; the real times come from LEVELS[].fill
+
+/* ---------- setup (from the first screen, or demo faces when opened directly) ---------- */
+const $ = id => document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id));}
+let S = loadSetup();
+if(!S || !S.main){ const d = demoFaces(); S = {occ:'bday', gender:'f', name:'שירה', main:d.main, group:d.group}; }
+function fem(){return S.occ==='bride' || S.gender==='f';}
+function g(m,f){return fem()?f:m;}
+const rnd = (a,b)=>a + Math.floor(Math.random()*(b - a + 1));
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+function loadImg(src){ return new Promise(r=>{ const im = new Image(); im.onload = ()=>r(im); im.onerror = ()=>r(null); im.src = src; }); }
+const IMGS = {};
+const ready = Promise.all([
+  ...PLACES.map(p=>loadImg(p.img).then(im=>IMGS[p.key] = im)),
+  loadImg(S.main).then(im=>IMGS.main = im),
+  /* Ayelet 15/12/2026 - filtered internet: no women, no older girls, no girl with a bare elbow or knee.
+     Those are marked off in bodies.json and are never even loaded */
+  fetch('חומרים/גופים/bodies.json').then(r=>r.json()).then(list=>list.filter(b=>!b.off))
+    .then(list=>Promise.all(list.map(b=>loadImg('חומרים/גופים/' + b.f + '.png').then(im=>b.img = im))).then(()=>{
+      // characters cut by the edge of their picture (a straight cut through an arm, bag or stroller) are left out
+      const EDGE_CUT = new Set(['p4-1', 'p4-5', 'p4-6', 'p4-8', 'p5-0']);
+      BODIES = list.filter(b=>b.img && !EDGE_CUT.has(b.f));
+      // every body also comes in a few clothing colors, so the crowd looks like many different people
+      BODIES.forEach(b=>{
+        const clean = despill(b.img);
+        if(KIPPAH_BODIES.has(b.f)) addKippah(clean, b);
+        // original colors only: recoloring changed just part of each garment and left patches
+        b.vars = [clean];
+      });
+    })),
+  ...S.group.map((src,i)=>loadImg(src).then(im=>IMGS['g'+i] = im))
+]);
+
+/* ---------- exact face fitting: find the faces in the bodies and in the photos (on the device) ---------- */
+const BODY_FACES_KEY = 'detective-bodyfaces-v3';    // v2: also keeps the nose; v3: new pictures with real kippot (15/12/2026)
+async function bodyFace(b){
+  // crop the head area and enlarge it, faces in the sprites are small
+  const k = 320/b.headW, hh = Math.min(b.img.naturalHeight, b.neckY*1.6);
+  const c = document.createElement('canvas');
+  c.width = Math.round(b.img.naturalWidth*k);
+  c.height = Math.round(hh*k);
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(b.img, 0, 0, b.img.naturalWidth, hh, 0, 0, c.width, c.height);
+  const f = await ffDetect(c);
+  return f ? ffScalePts(f, 1/k) : null;
+}
+async function photoFace(img){
+  // work on a 2x copy of the square photo for a sharper face
+  const c = ffCanvas(img, 512/(img.naturalWidth || 256));
+  const f = await ffDetect(c);
+  return f ? {cv: c, pts: f, beard: beardAt(c, c.width, c.height, f, 1)} : null;
+}
+/* does this body have a beard or a mustache? compares chin/jaw and upper lip colors to the cheeks */
+function hasBeard(b){
+  return beardAt(b.img, b.w, b.h, b.face, 4);
+}
+/* boys and men among the characters: a face with a beard or mustache only goes onto one of them */
+const MALE_BODIES = new Set(['p3-0', 'p3-3', 'p3-4', 'p3-5', 'p3-8', 'p3-10', 'p3-12', 'p4-2', 'p4-3', 'p4-4', 'p4-9',
+                             'p4-11', 'p4-13', 'p5-2', 'p5-3', 'p5-4', 'p5-7', 'p5-9', 'p5-11', 'p5-13',
+                             'park1-0', 'park1-6', 'park1-9', 'park2-5', 'park3-0', 'park3-1', 'park3-8', 'park3-13', 'park4-0',
+                             'park4-2', 'park4-5', 'park6-1', 'park6-5', 'park7-0', 'park7-1', 'park7-6', 'park7-7', 'park8-2', 'park8-4',
+                             'park1-1', 'park1-2', 'park1-11', 'park2-0', 'park2-1', 'park2-2', 'park2-12', 'park2-13', 'park3-3',
+                             'park3-6', 'park4-1', 'park4-9', 'park4-11', 'park6-0', 'park6-3', 'park6-8', 'park6-10', 'park6-11',
+                             'park7-3', 'park7-13', 'park8-0', 'park8-3', 'park8-9', 'park8-11']);
+/* men without a cap or hat get a drawn kippah. Empty since 15/12/2026: these figures were redrawn with real kippot
+   (sheet חומרים\מקור\דמויות\כיפות\כיפות-2.webp, cut by כלים\cut-white-sheet.js); old pictures in חומרים\גופים-לפני-כיפות-15-12 */
+const KIPPAH_BODIES = new Set([]);
+/* beard/mustache test on any picture: img drawn at size w x h, f = face points in those pixels, k = work scale */
+function beardAt(img, w, h, f, k){
+  const c = document.createElement('canvas');
+  c.width = Math.round(w*k);
+  c.height = Math.round(h*k);
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  // average color of a small square of points around (cx,cy)
+  const avg = list=>{
+    const s = [0, 0, 0];
+    let n = 0;
+    for(const [cx, cy, r] of list){
+      for(let i = -3; i <= 3; i++) for(let j = -3; j <= 3; j++){
+        const X = Math.round((cx + i*r/3)*k), Y = Math.round((cy + j*r/3)*k), o = (Y*c.width + X)*4;
+        if(d[o+3] < 200) continue;
+        s[0] += d[o];
+        s[1] += d[o+1];
+        s[2] += d[o+2];
+        n++;
+      }
+    }
+    return n ? s.map(v=>v/n) : [0, 0, 0];
+  };
+  const ed = Math.hypot(f.re[0] - f.le[0], f.re[1] - f.le[1]);
+  const cheek = avg([[f.le[0], f.le[1] + ed*0.55, ed*0.15], [f.re[0], f.re[1] + ed*0.55, ed*0.15]]);
+  const ch = f.oval[18], j1 = f.oval[13], j2 = f.oval[23];
+  const jaw = avg([[ch[0], ch[1] - ed*0.12, ed*0.18],
+                   [j1[0]*0.7 + f.mo[0]*0.3, j1[1]*0.7 + f.mo[1]*0.3, ed*0.12],
+                   [j2[0]*0.7 + f.mo[0]*0.3, j2[1]*0.7 + f.mo[1]*0.3, ed*0.12]]);
+  const lip = avg([[f.mo[0], f.mo[1] - ed*0.22, ed*0.1]]);
+  const dist = (a, q)=>Math.hypot(a[0] - q[0], a[1] - q[1], a[2] - q[2]);
+  return dist(cheek, jaw) >= 55 || dist(cheek, lip) >= 75;
+}
+const facesReady = ready.then(async ()=>{
+  if(!(await ffInit())) return false;
+  let cache = {};
+  try{ cache = JSON.parse(localStorage.getItem(BODY_FACES_KEY) || '{}'); }catch(e){}
+  for(const b of BODIES){
+    if(!(b.f in cache)) cache[b.f] = await bodyFace(b);
+    b.face = cache[b.f];
+  }
+  try{ localStorage.setItem(BODY_FACES_KEY, JSON.stringify(cache)); }catch(e){}
+  // the wanted person's face only goes onto characters without a beard or mustache
+  BODIES.forEach(b=>{
+    b.beard = !b.face || hasBeard(b);
+    b.straight = ffFrontal(b.face);
+  });
+  IMGS.mainFF = await photoFace(IMGS.main);
+  return true;
+});
+/* the body with the photo's face fitted exactly onto it, cached per body + clothing color + face */
+const COMPOSED = {};
+function fittedSprite(p, faceKey, ff){
+  const key = p.body.f + '|' + p.vi + '|' + faceKey;
+  if(!COMPOSED[key]) COMPOSED[key] = ffCompose(p.look, p.body.face, ff.cv, ff.pts);
+  return COMPOSED[key];
+}
+
+/* ---------- stage state ---------- */
+let R = 0, results = [], G = null, soundOn = true;
+
+function briefHtml(){
+  const p = PLACES[R], n = `<b>${S.name}</b>`;
+  /* Ayelet 12.12.26 - same story as the explanation video (script v3): Pini the detective, security cameras */
+  if(R===0) return `מבחן שני: <b>ערנות</b>! דיברתי עם אנשים, וכולם אומרים שראו ${g('אותו','אותה')}: בשוק, בפארק ובשדרת החנויות. ולא רק פעם אחת! ` +
+    `אספתי תמונות מ<b>מצלמות האבטחה</b>: השוק (קל), הפארק (בינוני) ושדרת החנויות (קשה). <b>תסתכלו טוב ותספרו כמה פעמים ${n} ${g('מופיע','מופיעה')} בכל תמונה</b>. ` +
+    `אפשר להגדיל את התמונה עם שתי אצבעות, כמו תמונה בטלפון, או בהקשה כפולה. וזהירות, לא כל פרצוף מוכר זה ${S.name}!`;
+  if(R===1) return `יפה! עכשיו מצלמת האבטחה של <b>${p.name}</b>, רמה <b>בינונית</b>. יותר אנשים, יותר צפוף, ויותר אנשים זזים. תסתכלו טוב בכל פינה!`;
+  return `מצלמה אחרונה: <b>${p.name}</b>, רמה <b>קשה</b>. פה הכי עמוס, הפרצופים קטנים והרבה אנשים מסתובבים. בלש אמיתי לא מפספס אף פרצוף!`;
+}function renderPlaces(){
+  $('places').innerHTML = PLACES.map((p,i)=>
+    `<div class="${i<R?'done':''} ${i===R?'cur':''}" style="background-image:url('${p.img}')"><span>${i<R?'✔ ':''}${p.name} · ${LEVELS[i].label}</span></div>`).join('');
+}
+function openBrief(){
+  $('briefText').innerHTML = briefHtml();
+  renderPlaces();
+  show('brief');
+  autoGo(AUTO.brief, $('goBtn'), 'מוכנים! 🔍', startRound);
+}
+
+/* ---------- crowd layout (in fractions of the picture width/height) ---------- */
+/* characters the wanted person was already dressed as (earlier places), so the next place looks different */
+const USED_AS_WANTED = new Set();
+/* which character sets each place uses (bodies.json "place"; pictures without one are the market set).
+   A place whose own set is still missing uses all characters. */
+/* 'girls' = the modest girls (chomarim/mekor/dmuyot/yeladot, 15/12/2026): they walk in every place */
+const PLACE_SETS = {market: ['market', 'girls'], park: ['park', 'girls'], mall: ['mall', 'market', 'park', 'girls']};
+function placeBodies(place){
+  const want = PLACE_SETS[place.key] || [];
+  const own = BODIES.filter(b=>want.includes(b.place || 'market'));
+  return own.length >= 12 ? own : BODIES;
+}
+function layoutCrowd(place, level){
+  const f = place.floor, people = [], pool = placeBodies(place);
+  for(let i=0;i<level.people;i++){
+    // more people far away (small) than close up, like a real crowd
+    // nobody stands at the very far end: faces there are too small to recognize
+    const y = f.hy + level.back + (1.08 - f.hy - level.back) * Math.pow(Math.random(), 0.9);
+    const t = (y - f.hy) / (1 - f.hy);                         // 0 at the horizon, 1 at the bottom edge
+    const x0 = f.hx[0] + (-0.06 - f.hx[0]) * Math.min(1, t*1.6);
+    const x1 = f.hx[1] + (1.06 - f.hx[1]) * Math.min(1, t*1.6);
+    const h = level.head + 0.028 * t;                           // head width, fraction of picture width (big enough to see a face on a phone)
+    // most people are characters the wanted face can go onto, so there are enough places to hide it
+    const fitting = pool.filter(b=>!b.beard && (!(IMGS.mainFF && IMGS.mainFF.beard) || MALE_BODIES.has(b.f)));
+    const body = pick(fitting.length && Math.random() < 0.6 ? fitting : pool);
+    const vi = Math.floor(Math.random()*(body.vars ? body.vars.length : 1));
+    people.push({x: x0 + Math.random()*(x1 - x0), y, h, body, vi, look: (body.vars || [body.img])[vi], x0, x1,
+                 flip: Math.random()<.5, light: 0.88 + Math.random()*0.2, target:false, face:null,
+                 arrive: Math.random()*FILL_SECONDS*0.8, walk: 3 + Math.random()*3,
+                 from: (Math.random()<.5 ? -1 : 1) * (0.15 + Math.random()*0.35),
+                 ph: Math.random()*6.28, sw: 0.6 + Math.random()*0.6, stroll: 0});
+  }
+  // a small crowd is there at the start; everybody else keeps coming in, a few at a time,
+  // during the clock's first `fill` seconds (120 of 180: until 60 seconds are left)
+  people.slice().sort(()=>Math.random() - .5).forEach((p, k, all)=>{
+    const first = Math.min(4, all.length*0.05);          // only a handful at the very start
+    p.arrive = k < first ? Math.random()*3 : 3 + (level.fill - 9)*((k - first)/(all.length - first)) + Math.random()*0.8;
+  });
+  // the wanted person: exactly level.target copies, on characters the face fits, not at the side edges
+  // every copy is a different character, and never one the wanted person already was in an earlier place
+  const want = rnd(...level.target), round = new Set();
+  people.filter(p=>p.y < 1.04).sort(()=>Math.random() - .5).slice(0, want).forEach(p=>{
+    p.target = true;
+    let free = pool.filter(b=>fitsMain(b) && !round.has(b.f) && !USED_AS_WANTED.has(b.f));
+    if(!free.length) free = pool.filter(b=>fitsMain(b) && !round.has(b.f));
+    if(!free.length) free = pool.filter(fitsMain);
+    // mixed on purpose: alternate between girls and men/boys, so every kind of figure must be checked (Ayelet 15/12/2026)
+    const wantGirl = round.size % 2 === 1, mix = free.filter(b=>(b.place === 'girls') === wantGirl);
+    if(mix.length) free = mix;
+    if(!free.some(b=>b===p.body) && free.length){
+      p.body = pick(free);
+      p.vi = Math.floor(Math.random()*(p.body.vars ? p.body.vars.length : 1));
+      p.look = (p.body.vars || [p.body.img])[p.vi];
+    }
+    p.x = Math.max(0.1, Math.min(0.9, p.x));
+    round.add(p.body.f);
+  });
+  round.forEach(f=>USED_AS_WANTED.add(f));
+  // the last copy of the wanted person comes in close to the end (8-20 seconds before the last people),
+  // and more people keep coming after it, so the very last arrival is not a give-away
+  // the copies are spread over the whole arrival time: the first one comes in right at the start
+  // (among the first few people), then one every so often, and the last one close to the end
+  const copies = people.filter(p=>p.target).sort(()=>Math.random() - .5);
+  const firstAt = 5 + Math.random()*4;              // a few people are already there when she first shows up
+  const lastAt = level.fill - (8 + Math.random()*12) - 6;
+  copies.forEach((p, i)=>{
+    const step = copies.length > 1 ? (lastAt - firstAt)/(copies.length - 1) : 0;
+    const jitter = (i === 0 || i === copies.length - 1) ? 0 : (Math.random() - .5)*step*0.6;
+    p.arrive = firstAt + i*step + jitter;
+  });
+  people.sort((a,b)=>a.y - b.y);                               // far people first, near people drawn over them
+  return people;
+}
+/* size and place of one person in pixels; t = seconds since the picture appeared (walk-in), clock = live time (sway) */
+function measure(p, W, H, t, clock){
+  const b = p.body, s = p.h*W / b.headW;
+  const bodyH = b.h*s, hw = b.headW*s;
+  let x = p.x*W, y = p.y*H, rot = 0;
+  if(t !== undefined && t < p.arrive + p.walk){
+    // walking in sideways with a small step bounce, easing into the final spot
+    const k = Math.max(0, (t - p.arrive)/p.walk), e = 1 - Math.pow(1 - k, 2);
+    x = (p.x + p.from*(1 - e))*W;
+    y -= Math.abs(Math.sin(k*p.walk*7))*hw*0.25*(1 - k);
+  } else if(clock !== undefined){
+    if(p.stroll){
+      // walkers go back and forth along their row, passing in front of and behind other people
+      // the range [r0,r1] was chosen so the walker never hides a face and is never hidden
+      const span = p.r1 - p.r0;
+      let u = ((p.x - p.r0 + p.stroll*clock) % (2*span) + 2*span) % (2*span);
+      if(u > span) u = 2*span - u;
+      x = (p.r0 + u)*W;
+      y -= Math.abs(Math.sin(clock*5 + p.ph))*hw*0.12;
+      rot = Math.sin(clock*5 + p.ph)*0.025;
+    } else {
+      // everybody else sways a little in place, like people waiting and chatting
+      rot = Math.sin(clock*p.sw + p.ph)*0.03;
+      x += Math.sin(clock*p.sw*0.5 + p.ph)*hw*0.08;
+    }
+  }
+  const top = y - bodyH;
+  // face oval sits on the real head: a bit below the head center, narrower than the hair
+  const fx = x, fy = top + b.neckY*s*0.6, frx = hw*0.33, fry = frx*1.3;
+  return {s, bodyH, hw, x, y, top, rot, fx, fy, frx, fry, halfW: b.w*s/2};
+}
+/* does person q (standing in front) cover the face of m? generous margins, so swaying never hides a face */
+function coversFace(q, m){
+  if(m.fy - m.fry > q.y || m.fy + m.fry < q.top) return false;
+  // the front person is narrow at the head and wider from the shoulders down
+  const half = (m.fy + m.fry < q.top + q.hw*1.3) ? q.hw*0.6 : Math.min(q.halfW*0.75, q.hw*1.25);
+  return Math.abs(m.fx - q.x) < half + m.frx*1.15;
+}
+/* move people sideways until nobody hides anybody's face; people that cannot fit are left out */
+function unhide(people, W, H){
+  const keep = new Array(people.length).fill(true);
+  // front people first: they stay put, people behind them look for a free spot
+  for(let i = people.length - 1; i >= 0; i--){
+    const p = people[i];
+    let free = false;
+    // nobody is cut by the side of the picture: the whole body stays inside (walkers too, they use x0..x1)
+    const mm = measure(p, W, H), side = (mm.halfW*0.85 + mm.hw*0.12)/W;   // + room for swaying
+    p.x0 = Math.max(p.x0, side);
+    p.x1 = Math.min(p.x1, 1 - side);
+    if(p.x1 <= p.x0){ keep[i] = false; continue; }
+    p.x = Math.max(p.x0, Math.min(p.x1, p.x));
+    const lo = p.target ? Math.max(p.x0, 0.1) : p.x0, hi = p.target ? Math.min(p.x1, 0.9) : p.x1;
+    for(let tries = 0; tries < 40 && !free; tries++){
+      if(tries) p.x = lo + Math.random()*(hi - lo);
+      const m = measure(p, W, H);
+      free = m.fy - m.fry > H*0.02;
+      for(let j = i + 1; j < people.length && free; j++){
+        if(keep[j] && coversFace(measure(people[j], W, H), m)) free = false;
+      }
+    }
+    if(!free && p.target){
+      // the wanted person always stays: find a spot where no other copy of them is in front of the face,
+      // then whoever else stands in front of the face steps out
+      const blockedByCopy = ()=>{
+        const m = measure(p, W, H);
+        for(let j = i + 1; j < people.length; j++){
+          if(keep[j] && people[j].target && coversFace(measure(people[j], W, H), m)) return true;
+        }
+        return false;
+      };
+      for(let tries = 0; tries < 80 && blockedByCopy(); tries++) p.x = lo + Math.random()*(hi - lo);
+      const m = measure(p, W, H);
+      for(let j = i + 1; j < people.length; j++){
+        if(keep[j] && !people[j].target && coversFace(measure(people[j], W, H), m)) keep[j] = false;
+      }
+      free = true;
+    }
+    keep[i] = free;
+  }
+  return people.filter((p, i)=>keep[i]);
+}
+/* can p stand at x without hiding a face or being hidden? walkers are checked along their whole path */
+function spotFree(people, i, x, W, H){
+  const p = people[i], x00 = p.x;
+  p.x = x;
+  const m = measure(p, W, H);
+  p.x = x00;
+  for(let j = 0; j < people.length; j++){
+    if(j === i) continue;
+    const q = people[j], xs = q.stroll ? [q.r0, (q.r0 + q.r1)/2, q.r1] : [q.x];
+    for(const qx of xs){
+      const x0q = q.x;
+      q.x = qx;
+      const n = measure(q, W, H);
+      q.x = x0q;
+      if(j > i && coversFace(n, m)) return false;
+      if(j < i && coversFace(m, n)) return false;
+    }
+  }
+  return true;
+}
+/* a face counts as "visible" when nobody drawn in front of it covers it */
+function headVisible(people, i, W, H){
+  const m = measure(people[i], W, H);
+  for(let j=i+1;j<people.length;j++){
+    const q = measure(people[j], W, H);
+    if(m.fx > q.x - q.halfW*0.75 && m.fx < q.x + q.halfW*0.75 && m.fy > q.top + q.hw*0.2 && m.fy < q.y) return false;
+  }
+  return m.fy > H*0.03;
+}
+/* the face photo cut into a soft-edged oval, so it blends onto the character's real head (built once per photo) */
+function faceOval(img){
+  const W = 120, H = 156, c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  // face photos are square with the face in the middle, slightly high: take the inner face area
+  const sw = img.naturalWidth*0.62, sh = sw*1.3, sx = (img.naturalWidth - sw)/2, sy = img.naturalHeight*0.12;
+  x.drawImage(img, sx, sy, sw, Math.min(sh, img.naturalHeight - sy), 0, 0, W, H);
+  // feathered oval mask: solid in the middle, fading out at the edge
+  x.globalCompositeOperation = 'destination-in';
+  x.save();
+  x.translate(W/2, H/2);
+  x.scale(1, H/W);
+  const gr = x.createRadialGradient(0, 0, W*0.3, 0, 0, W/2);
+  gr.addColorStop(0, 'rgba(0,0,0,1)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = gr;
+  x.beginPath();
+  x.arc(0, 0, W/2, 0, Math.PI*2);
+  x.fill();
+  x.restore();
+  return c;
+}
+/* the wanted face goes only onto a character without a beard; a face with a beard or mustache only onto a male character */
+/* pictures of a few people together: the wanted face could land on the wrong one, so never use them for it */
+const GROUP_BODIES = new Set(['park3-4']);
+function fitsMain(b){
+  if(GROUP_BODIES.has(b.f)) return false;
+  if(!IMGS.mainFF) return true;
+  // only characters looking straight ahead: on a turned head the photo face gets cut
+  if(!b.straight) return false;
+  // glasses frames, or a microphone / ice cream at the mouth, would show over the photo face (bodies.json noWanted)
+  if(b.noWanted) return false;
+  return !b.beard && (!IMGS.mainFF.beard || MALE_BODIES.has(b.f));
+}
+function assignFaces(people, level, W, H){
+  // the wanted copies were already chosen in layoutCrowd and kept visible by unhide
+
+  if(!IMGS.mainOval) IMGS.mainOval = faceOval(IMGS.main);
+  S.group.forEach((_,i)=>{ if(!IMGS['go'+i]) IMGS['go'+i] = faceOval(IMGS['g'+i]); });
+  // only the wanted person gets the photo; everybody else keeps the character's own face
+  people.forEach(p=>{
+    p.face = null;
+    p.sprite = null;
+    if(!p.target) return;
+    p.face = IMGS.mainOval;
+    const ff = IMGS.mainFF;
+    if(!ff) return;
+    p.sprite = fittedSprite(p, 'main', ff);
+  });
+  // part of the crowd keeps walking the whole time (more in every place); the wanted person may walk too.
+  // each walker gets a stretch of the street where it never hides anybody and is never hidden
+  const want2 = Math.round(people.length*level.walkers);
+  let made = 0;
+  for(const i of people.map((p, i)=>i).sort(()=>Math.random() - .5)){
+    const p = people[i], step = 0.005;
+    let r0 = p.x, r1 = p.x;
+    while(r0 - step > p.x0 && p.x - r0 < 0.15 && spotFree(people, i, r0 - step, W, H)) r0 -= step;
+    while(r1 + step < p.x1 && r1 - p.x < 0.15 && spotFree(people, i, r1 + step, W, H)) r1 += step;
+    if(r1 - r0 < 0.012) continue;
+    p.r0 = r0;
+    p.r1 = r1;
+    const dir = Math.random()<.5 ? -1 : 1;
+    if(made < want2 && r1 - r0 >= 0.035){
+      // a real walker (faster in harder places)
+      p.stroll = dir*(0.025 + Math.random()*0.03)*level.speed;
+      made++;
+    } else {
+      // shifting around in place: a slow step to the side and back
+      p.stroll = dir*(0.008 + Math.random()*0.01)*level.speed;
+    }
+  }
+  return people.filter(p=>p.target).length;
+}
+/* ---------- drawing ---------- */
+function drawPerson(c, p, W, H, t, clock){
+  if(t !== undefined && t < p.arrive) return;
+  const m = measure(p, W, H, t, clock), b = p.body;
+  c.save();
+  // soft shadow on the floor
+  c.fillStyle = 'rgba(0,0,0,.22)';
+  c.beginPath();
+  c.ellipse(m.x, m.y, m.halfW*0.8, m.halfW*0.16, 0, 0, Math.PI*2);
+  c.fill();
+  // sway around the feet
+  c.translate(m.x, m.y);
+  c.rotate(m.rot);
+  c.translate(-m.x, -m.y);
+  // body with its real head, mirrored for some people so the crowd looks less repeated
+  c.save();
+  if(p.flip){
+    c.translate(m.x, 0);
+    c.scale(-1, 1);
+    c.translate(-m.x, 0);
+  }
+  c.filter = `brightness(${p.light})`;
+  const img = p.sprite || p.look;
+  if(img) c.drawImage(img, m.x - b.headCx*m.s, m.top, b.w*m.s, m.bodyH);
+  c.restore();
+  // no exact fit: the face photo as a soft oval on the head
+  if(!p.sprite && p.face) c.drawImage(p.face, m.fx - m.frx, m.fy - m.fry, m.frx*2, m.fry*2);
+  c.restore();
+}
+function drawScene(cv, place, people, W, H, dpr, mark, t, clock, view){
+  const cw = Math.round(W*dpr), ch = Math.round(H*dpr);
+  if(cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
+  const c = cv.getContext('2d');
+  // view = zoom and pan of the picture (pinch zoom); drawn at full sharpness for the part on screen
+  const z = view ? view.z : 1, ox = view ? view.ox : 0, oy = view ? view.oy : 0;
+  c.setTransform(dpr*z, 0, 0, dpr*z, -ox*dpr*z, -oy*dpr*z);
+  // smooth, sharp downscaling of the people (faces stay readable when small)
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  if(IMGS[place.key]) c.drawImage(IMGS[place.key], 0, 0, W, H);
+  people.forEach(p=>drawPerson(c, p, W, H, t, clock));
+  if(mark){
+    // solution view: circle every copy of the wanted person
+    people.filter(p=>p.target).forEach(p=>{
+      const m = measure(p, W, H);
+      c.strokeStyle = '#ffc34b';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.ellipse(m.fx, m.fy, m.frx + 6, m.fry + 6, 0, 0, Math.PI*2);
+      c.stroke();
+    });
+  }
+}
+/* ---------- magnifier ---------- */
+const scene = $('scene'), lens = $('lens'), lensCv = $('lensCv');
+let lensAt = null;            // last finger position, so the lens keeps up with people who move
+function moveLens(e){
+  if(!G || !G.running) return;
+  const r = scene.getBoundingClientRect();
+  lensAt = {x: e.clientX - r.left, y: e.clientY - r.top};
+  paintLens();
+}
+function paintLens(){
+  if(!lensAt) return;
+  const x = lensAt.x, y = lensAt.y, L = 150, dpr = G.dpr;
+  // the lens floats above the finger so the finger does not hide what is being looked at
+  lens.style.display = 'block';
+  lens.style.left = (x - L/2) + 'px';
+  lens.style.top = Math.max(-40, y - L - 50) + 'px';
+  lensCv.width = lensCv.height = L*dpr;
+  const lc = lensCv.getContext('2d'), src = L/ZOOM*dpr;
+  lc.fillStyle = '#000'; lc.fillRect(0, 0, L*dpr, L*dpr);
+  lc.drawImage($('cv'), x*dpr - src/2, y*dpr - src/2, src, src, 0, 0, L*dpr, L*dpr);
+}
+/* ---------- zoom like a normal photo: pinch with two fingers, drag with one, double tap to zoom in/out ---------- */
+const MAX_ZOOM = 5;
+let VIEW = {z: 1, ox: 0, oy: 0};
+const fingers = new Map();
+let pinch = null, lastTap = 0;
+function clampView(){
+  VIEW.z = Math.max(1, Math.min(MAX_ZOOM, VIEW.z));
+  VIEW.ox = Math.max(0, Math.min(G.W - G.W/VIEW.z, VIEW.ox));
+  VIEW.oy = Math.max(0, Math.min(G.H - G.H/VIEW.z, VIEW.oy));
+}
+/* zoom to z keeping the picture point under (sx,sy) (screen px inside the scene) in place */
+function zoomAt(z, sx, sy){
+  const px = VIEW.ox + sx/VIEW.z, py = VIEW.oy + sy/VIEW.z;
+  VIEW.z = Math.max(1, Math.min(MAX_ZOOM, z));
+  VIEW.ox = px - sx/VIEW.z;
+  VIEW.oy = py - sy/VIEW.z;
+  clampView();
+}
+function localPt(e){
+  const r = scene.getBoundingClientRect();
+  return {x: e.clientX - r.left, y: e.clientY - r.top};
+}
+scene.addEventListener('pointerdown', e=>{
+  if(!G || !G.running) return;
+  scene.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, localPt(e));
+  if(fingers.size === 2){
+    const [a, b] = [...fingers.values()];
+    pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), z: VIEW.z};
+  } else if(fingers.size === 1){
+    // double tap: zoom in where tapped, or back out
+    const now = performance.now(), p = localPt(e);
+    if(now - lastTap < 300) zoomAt(VIEW.z > 1.5 ? 1 : 2.5, p.x, p.y);
+    lastTap = now;
+  }
+});
+scene.addEventListener('pointermove', e=>{
+  if(!fingers.has(e.pointerId)) return;
+  const prev = fingers.get(e.pointerId), p = localPt(e);
+  fingers.set(e.pointerId, p);
+  if(fingers.size >= 2 && pinch){
+    const [a, b] = [...fingers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    zoomAt(pinch.z*d/pinch.d, (a.x + b.x)/2, (a.y + b.y)/2);
+  } else if(fingers.size === 1){
+    // drag to move around the zoomed picture
+    VIEW.ox -= (p.x - prev.x)/VIEW.z;
+    VIEW.oy -= (p.y - prev.y)/VIEW.z;
+    clampView();
+  }
+});
+['pointerup','pointercancel'].forEach(t=>scene.addEventListener(t, e=>{
+  fingers.delete(e.pointerId);
+  if(fingers.size < 2) pinch = null;
+}));
+// mouse wheel zoom on a computer
+scene.addEventListener('wheel', e=>{
+  if(!G || !G.running) return;
+  e.preventDefault();
+  const p = localPt(e);
+  zoomAt(VIEW.z*(e.deltaY < 0 ? 1.2 : 1/1.2), p.x, p.y);
+}, {passive: false});
+
+/* ---------- background sounds, synthesized for now (placeholder until real recordings are chosen) ---------- */
+let amb = null;
+/* background recordings from Pixabay (free license): market = Middle Eastern Bazaar Ambiance (Chrysalyn),
+   mall = Crowd / People - Shopping Mall Ambience (GregorQuendel), park = Kids playing on park playground I (paulseling) */
+const AMB_FILES = {market:'קול/רקע/שוק.mp3', mall:'קול/רקע/קניון.mp3', park:'קול/רקע/פארק.mp3'};
+const AMB_BUF = {};
+function loadAmbience(){
+  return Promise.all(Object.entries(AMB_FILES).map(([k, src])=>{
+    if(AMB_BUF[k]) return null;
+    return fetch(src).then(r=>r.arrayBuffer()).then(d=>ac().decodeAudioData(d)).then(b=>AMB_BUF[k] = b).catch(()=>{});
+  }));
+}
+function noiseBuf(a, secs){
+  const b = a.createBuffer(1, a.sampleRate*secs, a.sampleRate), d = b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
+  return b;
+}
+function startAmbience(kind){
+  stopAmbience();
+  if(!soundOn) return;
+  const a = ac(), out = a.createGain(), stops = [], timers = [];
+  out.gain.setValueAtTime(0, a.currentTime);
+  out.gain.linearRampToValueAtTime(1, a.currentTime + 1.2);
+  out.connect(a.destination);
+  // real recordings (קול/רקע) when they loaded; the synthesized sounds below are only a fallback
+  const buf = AMB_BUF[kind];
+  if(buf){
+    // the market recording is short, so two copies at slightly different speeds hide the repeat
+    const layers = kind==='market' ? [[1, 0, -0.3], [0.94, buf.duration*0.5, 0.3]] : [[1, 0, 0]];
+    layers.forEach(([rate, offset, panV])=>{
+      const s = a.createBufferSource(), pan = a.createStereoPanner(), gn = a.createGain();
+      s.buffer = buf; s.loop = true; s.playbackRate.value = rate;
+      pan.pan.value = panV; gn.gain.value = layers.length > 1 ? 0.7 : 1;
+      s.connect(gn).connect(pan).connect(out); s.start(0, offset); stops.push(s);
+    });
+    amb = {out, stops, timers};
+    return;
+  }
+  const loopNoise = ()=>{ const s = a.createBufferSource(); s.buffer = noiseBuf(a, 3); s.loop = true; s.start(); stops.push(s); return s; };
+  // crowd murmur: noise shaped into speech-like bands whose loudness wobbles like many voices
+  function murmur(vol, bands){
+    const src = loopNoise();
+    bands.forEach(fq=>{
+      const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = 4;
+      const gn = a.createGain(); gn.gain.value = vol;
+      const lfo = a.createOscillator(), lg = a.createGain();
+      lfo.frequency.value = 2 + Math.random()*4; lg.gain.value = vol*0.8;
+      lfo.connect(lg).connect(gn.gain); lfo.start(); stops.push(lfo);
+      src.connect(f).connect(gn).connect(out);
+    });
+  }
+  // a vendor shouting: a voiced tone through vowel filters, a few syllables with falling pitch
+  function shout(){
+    const t0 = a.currentTime, syl = rnd(2,4), base = 150 + Math.random()*120;
+    const pan = a.createStereoPanner(); pan.pan.value = Math.random()*1.6 - .8; pan.connect(out);
+    const vowels = [[730,1090],[530,1840],[570,840],[300,2200]];
+    for(let k=0;k<syl;k++){
+      const st = t0 + k*0.24, dur = k===syl - 1 ? 0.55 : 0.2;
+      const o = a.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(base*(1 + (syl - k)*0.06), st);
+      o.frequency.linearRampToValueAtTime(base*0.85, st + dur);
+      const [f1,f2] = pick(vowels), gn = a.createGain();
+      gn.gain.setValueAtTime(0, st); gn.gain.linearRampToValueAtTime(0.05, st + 0.03); gn.gain.linearRampToValueAtTime(0, st + dur);
+      [f1,f2].forEach(fq=>{ const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = 6; o.connect(f).connect(gn); });
+      gn.connect(pan); o.start(st); o.stop(st + dur + 0.05);
+    }
+  }
+  function chirp(){
+    const t0 = a.currentTime, n = rnd(2,5), f0 = 2400 + Math.random()*1800;
+    const pan = a.createStereoPanner(); pan.pan.value = Math.random()*1.6 - .8; pan.connect(out);
+    for(let k=0;k<n;k++){ const st = t0 + k*0.11, o = a.createOscillator(), gn = a.createGain();
+      o.frequency.setValueAtTime(f0, st); o.frequency.exponentialRampToValueAtTime(f0*1.5, st + 0.06);
+      gn.gain.setValueAtTime(0.04, st); gn.gain.exponentialRampToValueAtTime(0.001, st + 0.08);
+      o.connect(gn).connect(pan); o.start(st); o.stop(st + 0.1); }
+  }
+  function chime(){
+    [784,659,523].forEach((fq,k)=>{ const st = a.currentTime + k*0.45, o = a.createOscillator(), gn = a.createGain();
+      o.frequency.value = fq; gn.gain.setValueAtTime(0.07, st); gn.gain.exponentialRampToValueAtTime(0.001, st + 1.2);
+      o.connect(gn).connect(out); o.start(st); o.stop(st + 1.3); });
+  }
+  const every = (fn, min, max)=>{ const go = ()=>{ fn(); timers.push(setTimeout(go, min + Math.random()*(max - min))); }; timers.push(setTimeout(go, 400 + Math.random()*800)); };
+  if(kind==='market'){ murmur(0.16, [350, 800, 1500, 2500]); every(shout, 900, 2600); }
+  if(kind==='mall'){ murmur(0.09, [300, 700, 1300]); every(chime, 9000, 14000); }
+  if(kind==='park'){
+    const w = loopNoise(), f = a.createBiquadFilter(), gn = a.createGain();
+    f.type = 'lowpass'; f.frequency.value = 350; gn.gain.value = 0.25; w.connect(f).connect(gn).connect(out);
+    murmur(0.04, [500, 1200]); every(chirp, 700, 2200);
+  }
+  amb = {out, stops, timers};
+}
+function stopAmbience(){
+  if(!amb) return;
+  const a = ac(), old = amb; amb = null;
+  old.timers.forEach(clearTimeout);
+  old.out.gain.cancelScheduledValues(a.currentTime);
+  old.out.gain.setValueAtTime(old.out.gain.value, a.currentTime);
+  old.out.gain.linearRampToValueAtTime(0, a.currentTime + 0.6);
+  setTimeout(()=>{ old.stops.forEach(s=>{ try{ s.stop(); }catch(e){} }); old.out.disconnect(); }, 700);
+}
+$('sndBtn').addEventListener('click', ()=>{
+  soundOn = !soundOn;
+  $('sndBtn').textContent = soundOn ? '🔊 קולות רקע: פועלים' : '🔈 קולות רקע: כבויים';
+});
+
+/* ---------- round flow ---------- */
+async function startRound(){
+  // the round can start by the button or by itself, only once
+  if(G && G.round === R) return;
+  autoStop();
+  G = {round: R, running: false};
+  ac();
+  // wait for the recordings, but never more than 3 seconds (then the synthesized fallback plays)
+  await Promise.race([loadAmbience(), new Promise(r=>setTimeout(r, 3000))]);
+  await ready;
+  // face finding runs while the briefing is read; never wait more than 20 seconds for it
+  await Promise.race([facesReady, new Promise(r=>setTimeout(r, 20000))]);
+  const p = PLACES[R], L = LEVELS[R];
+  show('play');
+  $('hudImg').src = S.main;
+  $('hudWho').innerHTML = 'כמה פעמים<br>' + g('הוא','היא') + '?';
+  $('hudPlace').textContent = p.name + ' · ' + L.label;
+  $('hudTime').textContent = L.secs;
+  $('timeFill').style.transform = 'scaleX(1)';
+  $('tip').textContent = `🔍 מגדילים עם שתי אצבעות (או הקשה כפולה), וגוררים כדי לזוז בתמונה. סופרים את ${S.name}!`;
+  const W = scene.clientWidth, H = scene.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+  VIEW = {z: 1, ox: 0, oy: 0};
+  // nobody may hide anybody: people are spread out until every face is visible
+  const people = unhide(layoutCrowd(p, L), W, H);
+  const truth = assignFaces(people, L, W, H);
+  G = {round: R, people, truth, W, H, dpr, running:false};
+  // hide the picture during the countdown so nobody gets a head start
+  const cv = $('cv'); cv.width = cv.height = 1;
+  startAmbience(p.key);
+  const el = $('count'); el.classList.add('on');
+  const steps = ['3','2','1','🔍'];
+  let i = 0;
+  const step = ()=>{
+    if(i < steps.length){ el.innerHTML = `<span>${steps[i]}</span>`; sndBeep(i===3); i++; setTimeout(step, 750); }
+    else {
+      el.classList.remove('on');
+      // the clock starts right away; people keep arriving while it runs
+      G.fill0 = G.t0 = performance.now();
+      G.running = true;
+      $('tip').textContent = `🔍 מגדילים עם שתי אצבעות (או הקשה כפולה). אנשים ממשיכים להגיע, תסתכלו מי נכנס! סופרים את ${S.name}!`;
+      requestAnimationFrame(loop);
+    }
+  };
+  step();
+}
+function fillLoop(now){
+  if(!G.running) return;
+  const t = (now - G.fill0)/1000;
+  drawScene($('cv'), PLACES[R], G.people, G.W, G.H, G.dpr, false, t, t, VIEW);
+  paintLens();
+  if(t < LEVELS[R].fill){ requestAnimationFrame(fillLoop); return; }
+  $('tip').textContent = `🔍 מגדילים עם שתי אצבעות (או הקשה כפולה), וגוררים כדי לזוז בתמונה. סופרים את ${S.name}!`;
+  sndBeep(true);
+  G.t0 = performance.now();
+  requestAnimationFrame(loop);
+}
+function loop(now){
+  if(!G.running) return;
+  const secs = LEVELS[R].secs, t = (now - G.t0)/1000, left = Math.max(0, secs - t);
+  $('hudTime').textContent = Math.ceil(left);
+  $('timeFill').style.transform = `scaleX(${left/secs})`;
+  if(left <= 0){ endRound(); return; }
+  // people keep swaying and strolling while the groups count
+  const since = (now - G.fill0)/1000;
+  drawScene($('cv'), PLACES[R], G.people, G.W, G.H, G.dpr, false, since, since, VIEW);
+  requestAnimationFrame(loop);
+}
+function endRound(){
+  if(!G.running) return;
+  G.running = false;
+  $('scene').style.visibility = '';
+  $('doneBtn').hidden = false;
+  $('waitBox').hidden = true;
+  lens.style.display = 'none';
+  lensAt = null;
+  stopAmbience();
+  sndBeep(true);
+  setTimeout(openAnswer, 300);
+}
+/* "done counting" does not end the round: every group answers only when the time is up, at the same moment.
+   Until then the picture is covered and the group waits. */
+$('doneBtn').addEventListener('click', ()=>{
+  if(!G.running || G.done) return;
+  G.done = true;
+  $('scene').style.visibility = 'hidden';
+  $('doneBtn').hidden = true;
+  $('waitBox').hidden = false;
+  sndBeep(true);
+});
+
+/* ---------- answer screen ---------- */
+let guess = 0;
+function setGuess(v){ guess = Math.max(0, Math.min(30, v)); $('ansNum').textContent = guess; }
+function openAnswer(){
+  setGuess(0);
+  $('ansTitle').textContent = 'מה ראיתם ב' + PLACES[R].name.replace(/^ה/, '') + '?';
+  $('ansQ').innerHTML = `נו, בלשים... <b>כמה פעמים ${S.name} ${g('הופיע','הופיעה')} בצילום של מצלמת האבטחה</b>? תתייעצו בקבוצה ותבחרו מספר.`;
+  $('counter').style.display = ''; $('checkBtn').hidden = false;
+  $('reveal').hidden = true; $('solution').hidden = true; $('closeups').hidden = true; $('nextRoundBtn').hidden = true;
+  show('answer');
+  // when the time is up, the number they chose is sent
+  autoGo(AUTO.answer, $('checkBtn'), 'זאת התשובה שלנו ✔️', ()=>$('checkBtn').click());
+}
+$('plus').addEventListener('click', ()=>setGuess(guess + 1));
+$('minus').addEventListener('click', ()=>setGuess(guess - 1));
+$('checkBtn').addEventListener('click', ()=>{
+  autoStop();
+  if(!G || G.answered === R) return;
+  G.answered = R;
+  const off = Math.abs(guess - G.truth);
+  const pts = off===0 ? PTS_EXACT : off===1 ? PTS_OFF1 : off===2 ? PTS_OFF2 : 0;
+  results.push({place:PLACES[R].name, truth:G.truth, guess, pts});
+  const msg = off===0 ? '🎯 בול! עין של בלש' : off===1 ? '👌 כמעט! פספוס של אחד' : off===2 ? '🙂 קרוב...' : '😅 ' + S.name + ' ' + g('הצליח','הצליחה') + ' לעבוד עליכם';
+  $('reveal').innerHTML = `${msg}<br>אמרתם ${guess} · ${S.name} ${g('הופיע','הופיעה')} <b style="color:var(--gold)">${G.truth}</b> פעמים<span class="pts">+${pts}</span>`;
+  $('reveal').hidden = false;
+  $('counter').style.display = 'none'; $('checkBtn').hidden = true;
+  // show the picture again with every copy circled
+  $('solution').hidden = false;
+  const sol = $('solution'), W = sol.clientWidth, H = sol.clientHeight;
+  drawScene($('solCv'), PLACES[R], G.people, W, H, G.dpr, true);
+  showCloseups();
+  $('nextRoundBtn').textContent = R < PLACES.length - 1 ? 'ל' + PLACES[R + 1].name + ' ➜' : 'לתוצאות 🏆';
+  $('nextRoundBtn').hidden = false;
+  autoGo(AUTO.reveal, $('nextRoundBtn'), $('nextRoundBtn').textContent, ()=>$('nextRoundBtn').click());
+  off===0 ? sndCoin() : off<=2 ? sndBeep(true) : sndBad();
+});
+/* a numbered close-up of every appearance of the wanted person, cut from a sharp, large copy of the picture */
+function showCloseups(){
+  const box = $('closeups'), k = 4, W = G.W*k, H = G.H*k;
+  const big = document.createElement('canvas');
+  drawScene(big, PLACES[R], G.people, W, H, 1, false);
+  box.innerHTML = '';
+  G.people.filter(p=>p.target)
+    .map(p=>measure(p, W, H))
+    .sort((a, b)=>a.fx - b.fx)
+    .forEach((m, i)=>{
+      // head and shoulders, square
+      const side = m.hw*2.6, c = document.createElement('canvas');
+      c.width = c.height = 300;
+      // keep the square inside the picture
+      const sx = Math.max(0, Math.min(W - side, m.fx - side/2)), sy = Math.max(0, Math.min(H - side, m.fy - side*0.42));
+      c.getContext('2d').drawImage(big, sx, sy, side, side, 0, 0, 300, 300);
+      const fig = document.createElement('figure');
+      fig.appendChild(c);
+      const cap = document.createElement('figcaption');
+      cap.textContent = i + 1;
+      fig.appendChild(cap);
+      box.appendChild(fig);
+    });
+  box.hidden = false;
+}
+$('nextRoundBtn').addEventListener('click', ()=>{
+  autoStop();
+  if(R >= PLACES.length) return;
+  R++;
+  if(R < PLACES.length) openBrief(); else openResult();
+});
+
+/* ---------- stage results ---------- */
+function openResult(){
+  const total = results.reduce((a,r)=>a + r.pts, 0), exact = results.filter(r=>r.guess===r.truth).length;
+  $('resScore').textContent = total;
+  $('resRows').innerHTML = results.map(r=>`<div><span>${r.place}</span><span>אמרתם ${r.guess} · היו ${r.truth} · <b>+${r.pts}</b></span></div>`).join('');
+  let badge, line;
+  if(exact===3){ badge = '🏅 עין של נץ'; line = `שלוש מתוך שלוש! ל${S.name} אין איפה להסתתר מכם.`; }
+  else if(total >= 450){ badge = '🔍 בלשים חדים'; line = `יפה מאוד. ${S.name} ${g('מנסה','מנסה')} להתחמק, אבל אתם כבר על העקבות.`; }
+  else { badge = '🙈 צריך משקפיים'; line = `${S.name} ${g('הצליח','הצליחה')} לעבוד עליכם הפעם... בלש טוב לומד מהטעויות.`; }
+  $('resBadge').textContent = badge; $('resText').innerHTML = line;
+  try{ sessionStorage.setItem('detective-sharp', String(total)); }catch(e){}
+  show('result');
+  PINI_EMBED.done(total, {results});
+}
+PINI_EMBED.current = ()=>results.reduce((a,r)=>a + r.pts, 0);
+function restart(){ R = 0; results = []; G = null; openBrief(); }
+$('goBtn').addEventListener('click', startRound);
+$('againBtn').addEventListener('click', restart);
+$('backBtn').addEventListener('click', ()=>location.href = 'index.html');
+$('toRunner').addEventListener('click', ()=>location.href = 'runner.html');
+openBrief();
+</script>
+</body>
+</html>

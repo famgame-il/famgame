@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>פיני הבלש · הקבוצה שלנו</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pini-game.css">
+<style>
+/* phone only */
+/* night street with lamps, without the site's own text */
+body{background:var(--navy) url('תמונות/לילה-צד.webp') right bottom/auto 70% no-repeat}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% -10%,#2a3f80d0 0,#0f1a3aee 60%)}
+#main{position:fixed;inset:0;overflow-y:auto;display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px;padding:16px 16px 40px}
+.top{text-align:center}
+.top img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:top;border:3px solid var(--gold)}
+.top h1{font-size:32px;margin-top:4px}
+.stepper{display:flex;align-items:center;gap:14px;margin-top:6px}
+.stepper button{width:46px;height:46px;border-radius:50%;border:0;background:var(--gold);color:var(--navy);font-size:26px;font-weight:800}
+.stepper output{min-width:40px;text-align:center;font-size:28px;font-weight:800}
+.photos{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.ph{position:relative;width:74px;height:74px;border-radius:50%;border:3px dashed #d9a74099;background:#0b1430 center/cover;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--gold2);cursor:pointer}
+.ph.has{border:3px solid var(--gold2);font-size:0}
+.ph .x{position:absolute;top:-4px;left:-4px;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:14px;line-height:24px;text-align:center;display:none}
+.ph.has .x{display:block}
+.msg{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#5a1a24;font-size:14px;font-weight:600}
+.msg.ok{background:#174a2c}
+.host{border-color:var(--gold2)}
+.poster{display:flex;align-items:center;gap:12px}
+.poster .img{flex:none;width:74px;height:74px;border-radius:10px;border:3px solid var(--gold);background:#0b1430 center/cover;display:flex;align-items:center;justify-content:center;font-size:30px}
+.wait{text-align:center;padding-top:30px}
+.wait .big{font-size:64px}
+.wait h1{font-size:30px;margin-top:6px}
+.wait p{font-size:18px;opacity:.9}
+.me-card{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:16px;font-size:22px;font-weight:800}
+.me-card .ph{cursor:default}
+.dots:after{content:'';animation:dots 1.5s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+#stageBox{position:fixed;inset:0;z-index:20;background:#000}
+#stageBox iframe{width:100%;height:100%;border:0;display:block}
+.ctl{top:8px;bottom:auto;left:8px;padding:5px;gap:5px}
+.ctl button{padding:7px 10px;font-size:14px}
+.ctl .info{display:none}
+.recap,.score,.winners{padding-top:16px}
+.winners .podium{min-height:36vh}
+</style>
+</head>
+<body>
+<div id="main"><div class="wrap wait"><div class="big">🔍</div><h1 class="dots">מתחברים</h1></div></div>
+<div id="stageBox" hidden></div>
+<div class="vid" id="vidBox" hidden><video id="video" playsinline muted preload="auto"></video><button class="mute" id="muteBtn">🔇 הקול במקרן · להפעיל כאן</button></div>
+<div class="pausecover" id="pauseCover">⏸️ המנחה עצר לרגע<small>עוד רגע ממשיכים</small></div>
+<input type="file" id="fileIn" accept="image/*" capture="user" hidden>
+<script src="common.js"></script>
+<script src="facefit.js"></script>
+<script src="pini-net.js"></script>
+<script src="pini-game.js"></script>
+<script>
+'use strict';
+/* a team's phone: joins, then only follows the game. With no projector, the first phone also runs the game.
+   With ?g=<game> it works over the shared server (pini-net.js), so it starts only after the game is loaded */
+PININET.ready.then(()=>{
+const $ = PG.$, video = $('video');
+PG.attachPoster(video);   // the missing person's photo on the poster in the opening video
+let me = null;
+try{ me = JSON.parse(sessionStorage.getItem('pini-me') || 'null'); }catch(e){}
+if(!me) me = {id: 't' + Math.random().toString(36).slice(2, 9), gameId: null};
+const saveMe = ()=>sessionStorage.setItem('pini-me', JSON.stringify(me));
+saveMe();
+const J = {name: '', players: 3, photos: [], wantedName: '', wantedPhoto: '', wantedGender: 'm'};   // the join form
+// a game from the site: the name from the order, and a photo the manager already took
+if(PININET.on){ J.wantedName = PININET.missingName || ''; J.wantedPhoto = PG.wantedPhoto() || ''; }
+let S = null, engine = null, ctlUpdate = null, built = '', canHost = false, iframe = null, sentPause = null;
+const client = new PiniClient(s=>{ S = s; render(); });
+S = client.s;
+
+/* ---------- who runs the game ---------- */
+const amHost = ()=>!!engine;
+function becomeHost(){
+  if(engine) return;
+  localStorage.setItem('pini-phone-host', JSON.stringify({id: me.id, beat: Date.now()}));
+  engine = new PiniEngine({kind: 'phone', hostTeam: me.id, videoTime: ()=>video.currentTime});
+  // an old, finished game left in this browser: start a new one
+  if(engine.s.phase !== 'lobby') engine.newGame();
+  ctlUpdate = PG.mountControls(engine);
+}
+setInterval(()=>{
+  if(engine){
+    localStorage.setItem('pini-phone-host', JSON.stringify({id: me.id, beat: Date.now()}));
+    // a projector showed up before the game started: it takes over
+    if(PG.screenAlive() && engine.s.phase === 'lobby'){
+      engine.stop(); engine = null;
+      document.querySelector('.ctl') && document.querySelector('.ctl').remove();
+      ctlUpdate = null;
+      localStorage.removeItem('pini-phone-host');
+      client.send({t: 'hello'});
+    }
+  }
+}, 1000);
+
+/* ---------- the screens ---------- */
+const joined = ()=>S && me.gameId === S.gameId && S.teams[me.id];
+function render(){
+  const s = S;
+  let key;
+  if(!joined()) key = 'join';
+  else if(s.phase === 'stage') key = s.gameId + ':' + s.step + ':' + stageView(s);
+  // the score table is drawn again when a late score arrives
+  else if(s.phase === 'score') key = s.gameId + ':' + s.step + ':' + JSON.stringify(Object.values(s.teams).map(t=>t.scores));
+  else key = s.gameId + ':' + s.step;
+  if(key !== built){ built = key; build(s, key); }
+  refresh(s);
+}
+/* during a stage: play it, or wait for the others */
+function stageView(s){
+  if(!s.players.includes(me.id)) return 'late';
+  const mine = s.teams[me.id].scores[s.stage];
+  return mine != null || doneScore(s.gameId, s.stage) != null ? 'done' : 'play';
+}
+const doneKey = (g, st)=>'pini-done-' + g + '-' + st;
+const doneScore = (g, st)=>{ const v = sessionStorage.getItem(doneKey(g, st)); return v == null ? null : +v; };
+function build(s, key){
+  const m = $('main');
+  PG.resetWinners();
+  if(key === 'join') return buildJoin();
+  const t = s.teams[me.id];
+  if(s.phase === 'lobby'){
+    m.innerHTML = `<div class="wrap wait"><div class="big">✔️</div><h1>מוכנים!</h1>
+      <div class="me-card"><span class="ph has" style="background-image:url('${PG.face(me.id)}')"></span>${PG.esc(t.name)}</div>
+      <p class="dots" id="lobbyNote"></p></div>`;
+  } else if(s.phase === 'recap') m.innerHTML = PG.recapHTML(s);
+  else if(s.phase === 'stage'){
+    const v = stageView(s), mine = t.scores[s.stage] != null ? t.scores[s.stage] : doneScore(s.gameId, s.stage);
+    m.innerHTML = v === 'late' ? `<div class="wrap wait"><div class="big">⏳</div><h1>המבחן כבר התחיל</h1><p>אתם מצטרפים מהמבחן הבא.</p></div>`
+      : v === 'done' ? `<div class="wrap wait"><div class="big">🎉</div><h1>כל הכבוד!</h1><p>צברתם <b style="color:var(--gold2);font-size:28px">${mine}</b> נקודות ב${PG.STAGES[s.stage].name}.</p>
+        <p class="dots">מחכים לשאר הקבוצות</p></div>` : '';
+  } else if(s.phase === 'score') m.innerHTML = PG.scoreHTML(s, me.id);
+  else if(s.phase === 'winners') m.innerHTML = PG.winnersHTML(s, me.id);
+  else m.innerHTML = '';
+}
+function refresh(s){
+  if(!s) return;
+  if(joined()){
+    if(s.phase === 'lobby' && $('lobbyNote')){
+      const n = Object.keys(s.teams).length;
+      $('lobbyNote').textContent = amHost() ? 'אתם מנהלים את המשחק. כשכולם מוכנים, לוחצים "התחל" למעלה' : `${n} קבוצות מוכנות. מחכים שהמנחה יתחיל`;
+    }
+    // a stage score that did not reach the game yet (the game restarted, a message was lost): send it again
+    [0, 1, 2].forEach(st=>{ const d = doneScore(s.gameId, st); if(d != null && s.teams[me.id].scores[st] == null) client.send({t: 'done', id: me.id, stage: st, score: d}); });
+  }
+  stageFrame(s);
+  // only a team that joined sees the videos
+  PG.syncVideo(video, joined() ? s : {phase: 'none'}, {host: amHost(), sound: amHost(), onEnded: f=>engine && engine.videoEnded(f)});
+  $('muteBtn').hidden = amHost() || !video.muted;
+  $('pauseCover').classList.toggle('on', !!(s.paused && joined() && !iframe && s.phase !== 'lobby'));
+  if(ctlUpdate) ctlUpdate();
+}
+/* ---------- the stage page, inside a frame ---------- */
+function stageFrame(s){
+  const want = joined() && s.phase === 'stage' && stageView(s) === 'play';
+  const k = s.gameId + ':' + s.step;
+  if(want && (!iframe || iframe.dataset.k !== k)){
+    if(iframe) iframe.remove();
+    // the stage reads the wanted person and the faces from this tab's storage (like the prototypes)
+    const mine = PG.photos(me.id);
+    const others = Object.keys(s.teams).filter(id=>id !== me.id).flatMap(id=>PG.photos(id).slice(0, 2));
+    saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
+      group: mine.concat(others).slice(0, 8), team: s.teams[me.id].name, players: s.teams[me.id].players});
+    iframe = document.createElement('iframe');
+    iframe.dataset.k = k;
+    iframe.dataset.stage = s.stage;
+    iframe.dataset.game = s.gameId;
+    iframe.allow = 'autoplay';
+    // once the stage page is loaded, tell it again whether the game is paused
+    iframe.onload = ()=>{ sentPause = null; refresh(S); };
+    iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '');
+    $('stageBox').appendChild(iframe);
+    sentPause = null;
+  }
+  if(iframe && !want && !iframe.dataset.ending){
+    // the game moved on before this team finished: ask the stage for its score so far
+    iframe.dataset.ending = '1';
+    iframe.contentWindow.postMessage({pini: 'end'}, '*');
+    const f = iframe;
+    setTimeout(()=>{ if(f === iframe){ f.remove(); iframe = null; render(); } }, 1500);
+  }
+  if(iframe && sentPause !== !!s.paused){
+    sentPause = !!s.paused;
+    iframe.contentWindow.postMessage({pini: 'pause', on: sentPause}, '*');
+  }
+  $('stageBox').hidden = !iframe || !!iframe.dataset.ending;
+}
+addEventListener('message', e=>{
+  const m = e.data || {};
+  if(m.pini !== 'done' || !iframe || e.source !== iframe.contentWindow) return;
+  const st = +iframe.dataset.stage, g = iframe.dataset.game;
+  sessionStorage.setItem(doneKey(g, st), String(m.score));
+  client.send({t: 'done', id: me.id, stage: st, score: m.score});
+  iframe.remove();
+  iframe = null;
+  render();
+});
+/* the moving parts */
+setInterval(()=>{
+  const s = S;
+  if(!s || !joined()) return;
+  if(s.phase === 'recap') PG.recapUpdate(s);
+  if(s.phase === 'score') PG.scoreUpdate(s);
+  if(s.phase === 'winners') PG.winnersUpdate(s, amHost());
+}, 200);
+$('muteBtn').onclick = ()=>{ video.muted = false; $('muteBtn').hidden = true; };
+
+/* ---------- joining: team name, how many players, a selfie, then "ready" ---------- */
+function buildJoin(){
+  canHost = !PG.screenAlive() && (!PG.phoneHost() || PG.phoneHost() === me.id);
+  $('main').innerHTML = `<div class="wrap"><div class="top"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני הבלש"><h1>פיני הבלש 🔍</h1></div>
+    ${canHost ? `<div class="card host"><h3>📺 אין מקרן? הטלפון הזה ינהל את המשחק</h3>
+      <div class="poster"><div class="img" id="wImg">❓</div><div style="flex:1"><input type="text" id="wName" maxlength="20" placeholder="השם של הנעדר" value="${PG.esc(J.wantedName)}">
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="wPhoto" style="font-size:15px;padding:8px">📷 לצלם את הנעדר</button></div>
+      <div style="display:flex;gap:6px;margin-top:6px" id="wGender"><button class="btn" data-g="m" style="font-size:15px;padding:8px">👦 נעדר</button><button class="btn" data-g="f" style="font-size:15px;padding:8px">👧 נעדרת</button></div></div></div>
+      <p class="hint">📷 איך מצלמים את הנעדר: פנים ישר למצלמה, הטלפון בגובה העיניים, בלי משקפיים, בלי שיער או ידיים על הפנים, פה סגור ורגיל, ובאור טוב. כמה שיותר נקי.</p>
+      <p class="msg" id="wErr" hidden></p>
+      <p class="msg" id="wMiss" hidden>📷 אין עדיין תמונה של הנעדר. צריך לצלם אותו כדי להתחיל את המשחק.</p></div>` : ''}
+    <div class="card"><h3>שם הקבוצה</h3><input type="text" id="tName" maxlength="20" placeholder="למשל: הנמרים" value="${PG.esc(J.name)}">
+      <h3 style="margin-top:14px">כמה משתתפים בקבוצה?</h3>
+      <div class="stepper"><button id="pPlus" aria-label="עוד משתתף">+</button><output id="pNum">${J.players}</output><button id="pMinus" aria-label="פחות משתתפים">−</button></div></div>
+    <div class="card"><h3>📸 מצטלמים (לפחות אחד)</h3><div class="photos" id="photos"></div>
+      <p class="hint">לוחצים על עיגול ומצטלמים: פנים מקרוב, ישר למצלמה. הפרצופים שלכם יופיעו במשחק.</p><p class="msg" id="pMsg" hidden></p></div>
+    <p class="hint" id="why" style="text-align:center"></p>
+    <button class="btn" id="readyBtn" style="margin-top:12px">מוכנים! ✔</button>
+    <button class="btn ghost" id="demoBtn" style="margin-top:10px">🧪 למלא עם פרצופים לדוגמה</button></div>`;
+  $('tName').oninput = e=>{ J.name = e.target.value.trim(); joinCheck(); };
+  $('pPlus').onclick = ()=>setPlayers(J.players + 1);
+  $('pMinus').onclick = ()=>setPlayers(J.players - 1);
+  $('readyBtn').onclick = ready;
+  $('demoBtn').onclick = async ()=>{
+    // each demo team gets other faces
+    const n = (S ? Object.keys(S.teams).length : 0)*2;
+    if(!J.name){ J.name = ['הנמרים', 'הבלשים', 'האריות', 'הנשרים', 'השועלים', 'הזאבים'][(S ? Object.keys(S.teams).length : 0) % 6]; $('tName').value = J.name; }
+    J.photos = Array.from({length: Math.min(J.players, 5)}, (_, i)=>PG.demoFace(n + i));
+    if(canHost){
+      if(!J.wantedPhoto){
+        const d = await PG.demoWantedReal();
+        J.wantedPhoto = d.data;
+        J.wantedGender = d.gender;
+        if(!J.wantedName){ J.wantedName = d.name; $('wName').value = J.wantedName; }
+      }
+      if(!J.wantedName){ J.wantedName = 'יוסי'; $('wName').value = J.wantedName; }
+    }
+    drawPhotos();
+  };
+  if(canHost){
+    $('wName').oninput = e=>{ J.wantedName = e.target.value.trim(); joinCheck(); };
+    $('wGender').onclick = e=>{ const b = e.target.closest('[data-g]'); if(b){ J.wantedGender = b.dataset.g; drawPhotos(); } };
+    $('wPhoto').onclick = ()=>{ pendingSlot = 'wanted'; $('fileIn').removeAttribute('capture'); $('fileIn').click(); };
+  }
+  drawPhotos();
+}
+function setPlayers(n){ J.players = Math.max(1, Math.min(PG.MAX_PLAYERS, n)); $('pNum').textContent = J.players; drawPhotos(); }
+function drawPhotos(){
+  const box = $('photos');
+  if(!box) return;
+  box.innerHTML = '';
+  const n = Math.min(J.players, 5);
+  J.photos.length = Math.min(J.photos.length, n);
+  for(let i = 0; i < n; i++){
+    const d = document.createElement('div');
+    d.className = 'ph' + (J.photos[i] ? ' has' : '');
+    d.innerHTML = (J.photos[i] ? '' : '+') + '<span class="x">✕</span>';
+    if(J.photos[i]) d.style.backgroundImage = `url(${J.photos[i]})`;
+    d.onclick = e=>{
+      if(e.target.classList.contains('x')){ J.photos[i] = null; drawPhotos(); return; }
+      pendingSlot = i;
+      $('fileIn').setAttribute('capture', 'user');
+      $('fileIn').click();
+    };
+    box.appendChild(d);
+  }
+  if(canHost && $('wImg')){ $('wImg').style.backgroundImage = J.wantedPhoto ? `url(${J.wantedPhoto})` : ''; $('wImg').textContent = J.wantedPhoto ? '' : '❓'; $('wMiss').hidden = !!J.wantedPhoto;
+    document.querySelectorAll('#wGender [data-g]').forEach(b=>b.className = 'btn' + (b.dataset.g === J.wantedGender ? '' : ' ghost')); }
+  joinCheck();
+}
+function joinCheck(){
+  const photos = J.photos.filter(Boolean).length;
+  const why = !J.name ? 'כותבים שם לקבוצה' : !photos ? 'צריך שלפחות אחד מהקבוצה יצטלם' :
+    canHost && !(J.wantedName && J.wantedPhoto) ? 'כותבים את השם של הנעדר ומעלים תמונה שלו' : '';
+  $('why').textContent = why;
+  $('readyBtn').disabled = !!why;
+}
+let pendingSlot = null;
+const PROBLEMS = {noface: 'לא מצאנו פנים בתמונה.', profile: 'הראש מסובב הצידה.', tilted: 'הראש נוטה הצידה.', small: 'הפנים קטנות מדי בתמונה.'};
+$('fileIn').onchange = async e=>{
+  const f = e.target.files[0];
+  e.target.value = '';
+  if(!f || pendingSlot === null) return;
+  if(pendingSlot === 'wanted'){
+    // the face is found and cut out; a turned or missing face is not taken
+    const r = await PG.wantedPhotoFromFile(f);
+    $('wErr').hidden = !r.problem;
+    $('wErr').textContent = r.problem ? '⚠️ ' + r.problem + ' נסו תמונה אחרת.' : '';
+    if(!r.problem) J.wantedPhoto = r.data;
+    drawPhotos();
+    return;
+  }
+  const data = await PG.squarePhoto(f);
+  const slot = pendingSlot, msg = $('pMsg');
+  msg.hidden = false; msg.className = 'msg ok'; msg.textContent = 'בודקים את התמונה...';
+  const im = await new Promise(r=>{ const i = new Image(); i.onload = ()=>r(i); i.src = data; });
+  const problem = await ffCheckPhoto(ffCanvas(im, 2));
+  if(problem){ msg.className = 'msg'; msg.textContent = '⚠️ ' + PROBLEMS[problem] + ' נסו שוב.'; return; }
+  msg.textContent = '✔ תמונה מצוינת!';
+  J.photos[slot] = data;
+  drawPhotos();
+};
+function ready(){
+  PG.audio();   // the tap also unlocks sound for later
+  if(canHost && !PG.screenAlive() && (!PG.phoneHost() || PG.phoneHost() === me.id)) becomeHost();
+  try{ localStorage.setItem('pini-photos-' + me.id, JSON.stringify(J.photos.filter(Boolean))); }catch(e){}
+  if(engine) engine.setWanted(J.wantedName, J.wantedPhoto, J.wantedGender);
+  const s = engine ? engine.s : (S || PG.loadState());
+  me.gameId = s ? s.gameId : null;
+  saveMe();
+  client.send({t: 'join', team: {id: me.id, name: J.name, players: J.players}});
+  setTimeout(()=>{ if(!joined()) client.send({t: 'hello'}); }, 800);
+}
+/* wait a moment to hear whether a projector or a host phone is already running */
+setTimeout(()=>{ if(!S || !joined()) render(); }, PININET.on ? 2500 : 1300);
+}).catch(()=>PININET.fail(PG.$('main')));
+</script>
+</body>
+</html>
