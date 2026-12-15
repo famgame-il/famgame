@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>פיני הבלש · דוגמה: מבחן חדות</title>
+<style>
+/* demo of the "sharpness" test: 12 micro details, 20 seconds each, one tap, then the projector shows where it was */
+*{box-sizing:border-box}
+body{margin:0;font-family:Heebo,Arial,sans-serif;background:#0f1a3a;color:#fff6dc;text-align:center}
+header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#14224a;border-bottom:2px solid #d9a740}
+header img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #d9a740}
+header .say{flex:1;text-align:right;font-weight:700;font-size:17px;line-height:1.35}
+.mode{font:inherit;font-size:14px;font-weight:800;border:2px solid #d9a740;border-radius:999px;padding:5px 10px;background:transparent;color:#ffd77a}
+.top{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px}
+#crop{width:120px;height:120px;border-radius:16px;border:3px solid #d9a740;background-repeat:no-repeat;box-shadow:0 0 18px rgba(217,167,64,.45);flex:none}
+.info{text-align:right;font-size:15px;line-height:1.6}
+.info b{color:#ffd77a;font-size:18px}
+#timer{font-size:30px;font-weight:900;color:#ffd77a}
+#timer.low{color:#ff6b6b}
+#bar{height:8px;margin:0 8px 8px;border-radius:99px;background:#24366b;overflow:hidden}#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e0a940,#f6dc97);transform-origin:right}
+.zoom{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
+.zoom button,.next{font:inherit;font-weight:800;border:0;border-radius:999px;padding:7px 16px;background:#24366b;color:#fff6dc}
+.zoom button.on{background:#d9a740;color:#1a2340}
+#box{position:relative;overflow:auto;max-height:62vh;margin:0 8px;border:2px solid #d9a740;border-radius:12px;-webkit-overflow-scrolling:touch}
+#inner{position:relative;width:100%}
+#scene{display:block;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tap{position:absolute;transform:translate(-50%,-50%);font-size:34px;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+#spot{position:absolute;display:none;pointer-events:none;border:4px solid #ffd77a;border-radius:10px;box-shadow:0 0 0 3000px rgba(0,0,0,.6),0 0 24px #ffd77a;animation:pulse 1s ease-in-out infinite alternate}
+/* several right places (the train wheels): all lit, without darkening the picture over the others */
+#spot.many,.spot2{box-shadow:0 0 24px #ffd77a;animation-name:pulse2}@keyframes pulse2{to{box-shadow:0 0 44px #fff2b0}}.spot2{position:absolute;pointer-events:none;border:4px solid #ffd77a;border-radius:10px;animation:pulse2 1s ease-in-out infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 3000px rgba(0,0,0,.6),0 0 44px #fff2b0}}
+#ask{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 8px 0;padding:10px;border:2px solid #d9a740;border-radius:16px;background:#14224a;font-size:19px;font-weight:800}#ask[hidden]{display:none}#ask button{font:inherit;border:0;border-radius:999px;padding:8px 22px;cursor:pointer}#yes{background:#3ddc6a;color:#0f1a3a}#no{background:#ff6b6b;color:#fff}
+.pend{position:absolute;transform:translate(-50%,-50%);width:38px;height:38px;border:4px solid #ffd77a;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(0,0,0,.5),0 0 14px #ffd77a}
+#big{font-size:64px;line-height:1;min-height:70px;margin-top:6px}
+#msg{min-height:28px;font-size:19px;font-weight:800;margin:4px 8px 10px}
+#end{display:none;padding:30px 16px}
+#end h2{color:#ffd77a}
+.next{background:linear-gradient(180deg,#f6dc97,#e0a940);color:#1a2340;font-size:19px;padding:10px 28px}
+.small{font-size:13px;opacity:.8;margin:6px 12px 20px}
+/* projector mode: the big picture fills the screen, the detail sits in a corner, no tapping */
+body.screen .zoom,body.screen #big{display:none}
+body.screen #box{max-height:none;overflow:hidden}
+body.screen #scene{pointer-events:none}
+body.screen .top{position:fixed;z-index:5;top:70px;left:14px;background:rgba(15,26,58,.92);border:2px solid #d9a740;border-radius:18px}
+body.screen #crop{width:200px;height:200px}
+/* inside the game: no projector-mode button and no demo note */
+body.embed .mode,body.embed .small{display:none}
+</style>
+<script src="../stage-embed.js"></script>
+</head>
+<body>
+<header><img src="../תמונות/פיני-מבוגר/פנים.jpg" alt=""><div class="say" id="say">מצאתי רמז בזכוכית המגדלת! איפה זה בתמונה? לוחצים ומאשרים.</div><button class="mode" id="mode" type="button">📺 מצב מקרן</button></header>
+<div id="game">
+  <div class="top">
+    <canvas id="crop" width="300" height="300" role="img" aria-label="החלק שצריך למצוא"></canvas>
+    <div class="info">חלק <b id="num">1</b> מתוך <span id="of"></span><br><span id="timer">20</span> שניות</div>
+  </div>
+  <div class="zoom"><button type="button" data-z="1" class="on">רגיל</button><button type="button" data-z="2">🔍 פי 2</button><button type="button" data-z="3">🔍 פי 3</button></div>
+  <div id="bar"><i id="barIn"></i></div><div id="box"><div id="inner"><img id="scene" src="scene.webp" alt="התמונה הגדולה" draggable="false"><div id="spot"></div></div></div>
+  <div id="ask" hidden role="dialog" aria-label="אישור הבחירה">בטוחים שזה המקום? <button type="button" id="yes">✔ כן</button><button type="button" id="no">✖ לא</button></div><div id="big" aria-hidden="true"></div>
+  <div id="msg" role="status"></div>
+</div>
+<div id="end"><h2>🕵️ סיימנו את מבחן החדות!</h2><p id="sum"></p><button class="next" type="button" onclick="location.reload()">לשחק שוב</button></div>
+<p class="small">דוגמה בלבד. במשחק האמיתי כל הקבוצות מחפשות יחד מהטלפונים, והמקרן מראה את התמונה ואת החלק.</p>
+<script>
+/* Ayelet 15.12.26 - the 10 details are drawn close-ups (חלקים-מצוירים/, same list as parts.json there), not crops of the picture.
+   hits = every right place in the big picture (natural pixels of scene.webp); the train wheel is any of the 6 red wheels */
+const W = 2896, H = 2172, DRAWN = 'חלקים-מצוירים/';
+const PARTS = [
+  { img: '01.webp', name: 'השפיץ של כיפת הזהב בציור', hits: [{ x: 2092, y: 108, s: 72 }] },
+  { img: '02.webp', name: 'הקישוט שבראש השעון', hits: [{ x: 2560, y: 4, s: 72 }] },
+  { img: '03.webp', name: 'המרכז של מחוגי השעון', hits: [{ x: 2576, y: 246, s: 72 }] },
+  { img: '04.webp', name: 'השפיץ של מנורת הזהב', hits: [{ x: 2736, y: 496, s: 72 }] },
+  { img: '06.webp', name: 'הארובה של הרכבת', hits: [{ x: 1560, y: 1680, s: 72 }] },
+  { img: '07.webp', name: 'הציור על העציץ הכחול', hits: [{ x: 66, y: 766, s: 72 }] },
+  { img: '08.webp', name: 'המכסה של המלחייה', hits: [{ x: 1492, y: 952, s: 72 }] },
+  { img: '09.webp', name: 'השיניים של המזלג', hits: [{ x: 1376, y: 1132, s: 72 }] },
+  { img: '10.webp', name: 'הגדילים של אהיל המנורה', hits: [{ x: 2656, y: 906, s: 72 }] },
+  { img: '12.webp', name: 'גלגל של הרכבת', hits: [{ x: 975, y: 1975, s: 80 }, { x: 1055, y: 1965, s: 80 }, { x: 1170, y: 1942, s: 80 }, { x: 1252, y: 1932, s: 80 }, { x: 1415, y: 1905, s: 80 }, { x: 1542, y: 1890, s: 80 }] }
+];
+/* load the drawn close-ups ahead, so each one is ready when its turn comes */
+PARTS.forEach(p => { p.el = new Image(); p.el.src = DRAWN + p.img; });
+/* each detail: a ping, 1.5 seconds to look at it, then 20 seconds to search */
+const PREP = 1.5, SECONDS = 20, SHOW = 4, CLOSE_PX = 22;
+/* short test version (?quick=1): only 3 details */
+if (PINI_EMBED.quick) PARTS.length = 3;
+if (PINI_EMBED.on) document.body.classList.add('embed');
+PINI_EMBED.current = () => score;
+const $ = id => document.getElementById(id);
+/* beeps for the last 5 seconds (5,4,3,2,1) and a higher one at the end */
+let ac = null, lastBeep = -1;
+function beep(hz, ms) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = hz;
+    g.gain.setValueAtTime(0.25, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + ms / 1000);
+    o.connect(g).connect(ac.destination);
+    o.start();
+    o.stop(ac.currentTime + ms / 1000);
+  } catch (e) {}
+}
+document.addEventListener('pointerdown', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} });
+let i = 0, t0 = 0, tick = null, tapped = false, revealed = false, score = 0, results = [];
+$('of').textContent = PARTS.length;
+function pct(v, all) { return (v / all * 100) + '%'; }
+/* show the next detail and start its 20 seconds */
+function showPart() {
+  /* draw the drawn close-up into the magnifier (waits for it if it is still loading) */
+  const p = PARTS[i], cv = $('crop'), cx = cv.getContext('2d');
+  cx.imageSmoothingEnabled = true;
+  cx.imageSmoothingQuality = 'high';
+  const paint = () => { cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(p.el, 0, 0, cv.width, cv.height); };
+  if (p.el.complete && p.el.naturalWidth) paint(); else p.el.onload = paint;
+  document.querySelectorAll('.spot2').forEach(m => m.remove());
+  $('num').textContent = i + 1;
+  $('msg').textContent = '';
+  $('big').textContent = '';
+  $('spot').style.display = 'none';
+  document.querySelectorAll('.tap').forEach(m => m.remove());
+  $('say').textContent = i === 0 ? 'מצאתי רמז בזכוכית המגדלת! איפה זה בתמונה? לוחצים ומאשרים.' : 'עוד רמז! איפה הוא מסתתר?';
+  tapped = false;
+  revealed = false;
+  lastBeep = -1;
+  pending = null;
+  $('ask').hidden = true;
+  beep(1568, 350);
+  t0 = Date.now() + PREP * 1000;
+  clearInterval(tick);
+  tick = setInterval(onTick, 200);
+  onTick();
+}
+/* the clock: after 20 seconds the spot lights up for 4 seconds, then the next detail */
+function onTick() {
+  const el = Math.max(0, (Date.now() - t0) / 1000), left = Math.max(0, Math.ceil(SECONDS - el));
+  if (Date.now() < t0) {
+    $('timer').textContent = SECONDS;
+    $('msg').textContent = 'מסתכלים על החלק… עוד רגע מתחילים!';
+    return;
+  }
+  if ($('msg').textContent.startsWith('מסתכלים')) $('msg').textContent = '';
+  $('timer').textContent = left;
+  $('timer').classList.toggle('low', left <= 5);
+  $('barIn').style.transform = 'scaleX(' + Math.max(0, 1 - el / SECONDS) + ')';
+  if (!revealed && left <= 5 && left >= 1 && left !== lastBeep) { lastBeep = left; beep(880, 160); }
+  if (!revealed && el >= SECONDS) reveal();
+  if (el >= SECONDS + SHOW) next();
+}
+/* light up where the detail really was */
+function reveal() {
+  revealed = true;
+  pending = null;
+  $('ask').hidden = true;
+  document.querySelectorAll('.pend').forEach(m => m.remove());
+  beep(1320, 450);
+  /* light up every right place (the train wheel has 6) */
+  const p = PARTS[i], pad = 10;
+  $('spot').classList.toggle('many', p.hits.length > 1);
+  p.hits.forEach((h, k) => {
+    let sp = $('spot');
+    if (k) { sp = $('spot').cloneNode(false); sp.removeAttribute('id'); sp.classList.add('spot2'); $('spot').parentNode.appendChild(sp); }
+    sp.style.left = pct(h.x - pad, W);
+    sp.style.top = pct(h.y - pad, H);
+    sp.style.width = pct(h.s + pad * 2, W);
+    sp.style.height = pct(h.s + pad * 2, H);
+    sp.style.display = 'block';
+  });
+  if (!tapped) {
+    results.push({ name: p.name, ok: false });
+    $('big').textContent = '⏱️';
+    $('msg').textContent = 'הזמן נגמר';
+  }
+  $('say').textContent = 'הנה הוא היה: ' + p.name + '!';
+}
+function next() {
+  i++;
+  if (i < PARTS.length) return showPart();
+  clearInterval(tick);
+  $('game').style.display = 'none';
+  $('end').style.display = 'block';
+  $('say').textContent = 'איזה עיניים של בלשים!';
+  const good = results.filter(r => r.ok).length;
+  $('sum').innerHTML = results.map(r => (r.ok ? '✅ ' : '❌ ') + r.name).join('<br>') + '<br><br><b>מצאתם ' + good + ' מתוך ' + PARTS.length + ' · ' + score + ' נקודות</b>';
+  PINI_EMBED.done(score, { good, of: PARTS.length });
+}
+/* a tap only marks the spot; the group must confirm "yes" before it counts (a wrong tap can be fixed with "no") */
+let pending = null;
+$('scene').addEventListener('click', e => {
+  if (tapped || revealed || Date.now() < t0 || document.body.classList.contains('screen')) return;
+  const r = $('scene').getBoundingClientRect();
+  pending = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, near: Math.max(CLOSE_PX * W / r.width, 14) };
+  let m = document.querySelector('.pend');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'pend';
+    $('inner').appendChild(m);
+  }
+  m.style.left = pct(pending.x, W);
+  m.style.top = pct(pending.y, H);
+  $('ask').hidden = false;
+});
+/* "no": the mark goes away and they can tap again */
+$('no').addEventListener('click', () => {
+  pending = null;
+  $('ask').hidden = true;
+  document.querySelectorAll('.pend').forEach(m => m.remove());
+});
+/* "yes": check the spot (close enough counts: a finger's width on the screen, or a little around the detail) */
+$('yes').addEventListener('click', () => {
+  if (!pending || tapped || revealed) return;
+  tapped = true;
+  $('ask').hidden = true;
+  document.querySelectorAll('.pend').forEach(m => m.remove());
+  const { x, y, near } = pending, p = PARTS[i];
+  /* right = close enough to any of the right places */
+  const ok = p.hits.some(h => Math.hypot(Math.max(h.x - x, 0, x - (h.x + h.s)), Math.max(h.y - y, 0, y - (h.y + h.s))) <= near);
+  const m = document.createElement('div');
+  m.className = 'tap';
+  m.textContent = ok ? '✅' : '❌';
+  m.style.left = pct(x, W);
+  m.style.top = pct(y, H);
+  $('inner').appendChild(m);
+  $('big').textContent = ok ? '✅' : '❌';
+  const s = (Date.now() - t0) / 1000;
+  if (ok) {
+    const pts = Math.max(30, Math.round(100 - s * 3));
+    score += pts;
+    $('msg').textContent = 'נכון! +' + pts + ' נקודות · מחכים שהזמן ייגמר';
+  } else {
+    $('msg').textContent = 'לא שם... מחכים שהזמן ייגמר';
+  }
+  results.push({ name: p.name, ok });
+});
+/* zoom: the picture grows inside its frame, and you move around it with a finger */
+document.querySelectorAll('.zoom button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.zoom button').forEach(x => x.classList.toggle('on', x === b));
+  $('inner').style.width = (b.dataset.z * 100) + '%';
+}));
+/* projector mode: what the big screen shows */
+$('mode').addEventListener('click', () => {
+  const on = document.body.classList.toggle('screen');
+  $('mode').textContent = on ? '📱 מצב טלפון' : '📺 מצב מקרן';
+  $('inner').style.width = '100%';
+  showPart();
+});
+/* the 20 seconds start only once the big picture is on the screen */
+const firstImg = new Image();
+firstImg.onload = () => showPart();
+firstImg.src = 'scene.webp';
+</script>
+</body>
+</html>
