@@ -10,7 +10,10 @@
  try{sessionStorage.removeItem('famStay')}catch(e){}
  addEventListener('pagehide',function(){try{var p=document.getElementById('playScreen'),a=document.getElementById('adminScreen');
   if((p&&!p.hidden)||(a&&!a.hidden))sessionStorage.setItem('famPlay','1');else sessionStorage.removeItem('famPlay')}catch(e){}});
- try{if(L.hash||L.search||sessionStorage.getItem('famPlay'))ok=true}catch(e){ok=true}
+ /* 15.12.26 fix (Ayelet: "getfamgame.com shows the old Hanukkah page, only after a refresh I get the real one"): the tab's
+    "was in a game / admin" mark kept the old welcome screen also when the address was typed again. Now it counts only for a reload */
+ var rl=false;try{var nv=performance.getEntriesByType('navigation')[0];rl=!!nv&&(nv.type==='reload'||nv.type==='back_forward')}catch(e){}
+ try{if(L.hash||L.search||(rl&&sessionStorage.getItem('famPlay')))ok=true}catch(e){ok=true}
  try{var g=localStorage.getItem('familyGame.groupGameId'),at=+localStorage.getItem('familyGame.groupAt')||0;if(g&&Date.now()-at<12*36e5)ok=true}catch(e){}
  if(ok)return;
  L.replace('/on/');
@@ -677,7 +680,10 @@ const WHO_SAID_QUESTIONS=[
 ];
 function enterSite(){document.getElementById('startScreen').hidden=true;document.getElementById('siteContent').hidden=false;window.scrollTo({top:0,behavior:'instant'});if(!(history.state&&history.state.screen==='site'))history.pushState({screen:'site'},'');}
 // חזרה למסך הפתיחה — גם מכפתור "חזרה" וגם מכפתור החזרה של הטלפון/הדפדפן
-function showStartScreen(){closeModal();closeGameAccess();document.getElementById('siteContent').hidden=true;document.getElementById('startScreen').hidden=false;window.scrollTo({top:0,behavior:'instant'});if(window.showResume)window.showResume();}
+/* 15.12.26 (Ayelet: "delete the old Hanukkah welcome page") - "back" / "end - back to the site" go to the home page (/on/).
+   The old welcome screen stays only for a group phone with a game from the last 12 hours (its "back to the game" box is there) */
+function showStartScreen(){try{var gg=localStorage.getItem('familyGame.groupGameId'),ga=+localStorage.getItem('familyGame.groupAt')||0;if(!(gg&&Date.now()-ga<12*36e5)){location.href='/on/';return}}catch(e){}
+closeModal();closeGameAccess();document.getElementById('siteContent').hidden=true;document.getElementById('startScreen').hidden=false;window.scrollTo({top:0,behavior:'instant'});if(window.showResume)window.showResume();}
 /* Ayelet 11.11.26: the phone's back button in the middle of a game - leave to the start screen, the game stays saved,
    and "🎮 חזרה למשחק" brings the group back to exactly where the game is now */
 /* (08.12.26, Ayelet: "no way to leave without 'are you sure?'") - in a game that is still on, the back button asks first (window.groupBackAsk) */
