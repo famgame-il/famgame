@@ -227,8 +227,8 @@
   /* what a device shows when the link is wrong or the game is not open now */
   N.fail = el=>{
     el.innerHTML = `<div style="max-width:440px;margin:18vh auto 0;padding:24px;text-align:center;font:600 19px Rubik,Arial,sans-serif;color:#fff6dc">
-      <div style="font-size:60px">🔒</div><h1 style="color:#ffd77a;font-size:30px;margin:8px 0">${N.error === 'missing' ? 'הקישור לא נכון' : 'המשחק עוד לא פתוח'}</h1>
-      <p>${N.error === 'missing' ? 'בדקו שהעתקתם את כל הקישור שקיבלתם.' : 'המשחק נפתח יום לפני האירוע. אם האירוע היום, בדקו את החיבור לאינטרנט ונסו שוב.'}</p>
+      <div style="font-size:60px">🔒</div><h1 style="color:#ffd77a;font-size:30px;margin:8px 0">${N.error === 'missing' ? 'הקישור לא נכון' : 'המשחק לא פתוח עכשיו'}</h1>
+      <p>${N.error === 'missing' ? 'בדקו שהעתקתם את כל הקישור שקיבלתם.' : 'המשחק פתוח רק בתאריך שנקבע, מ־6:00 בבוקר עד 1:00 בלילה. אם המשחק היום בשעות האלה, בדקו את החיבור לאינטרנט ונסו שוב.'}</p>
       <button onclick="location.reload()" style="margin-top:12px;padding:12px 26px;border-radius:999px;border:0;background:#e8b45a;color:#0b1a37;font:800 19px Rubik,Arial,sans-serif">לנסות שוב</button></div>`;
   };
 })();
