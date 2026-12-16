@@ -19,9 +19,15 @@ let orders = [], filter = 'pending', unsub = null, coupons = [];
 const GAME_BASE = 'https://getfamgame.com/pini-game/';
 const screenUrl = o => GAME_BASE + 'screen.html?g=' + o.gameId;
 const playUrl = o => GAME_BASE + 'play.html?g=' + o.gameId;
-/* the game is open from the day before the event (to take the missing person's photo) until the morning after */
+/* Ayelet 16.12.26 - like Hanukkah: the game is open only on its date, from 6:00 in the morning until 1:00 at night (Israel time) */
 const dayMs = 86400000;
-const accessFor = d => { const t = Date.parse(d + 'T00:00:00Z'); return { accessFrom: Timestamp.fromMillis(t - dayMs - 3 * 3600000), accessUntil: Timestamp.fromMillis(t + dayMs + 8 * 3600000) }; };
+/* the moment it is <hour>:00 in Israel on the date d (summer or winter time) */
+const israelAt = (d, hour) => {
+  const utc = Date.parse(d + 'T00:00:00Z') + hour * 3600000;
+  const off = t => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).reduce((a, x) => (a[x.type] = x.value, a), {}); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - t; };
+  return utc - off(utc - off(utc));
+};
+const accessFor = d => ({ accessFrom: Timestamp.fromMillis(israelAt(d, 6)), accessUntil: Timestamp.fromMillis(israelAt(d, 25)) });
 const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * dayMs).toISOString().slice(0, 10);
 /* has the manager already taken the missing person's photo? (only for games in the next days) */
 const hasPhoto = {};
