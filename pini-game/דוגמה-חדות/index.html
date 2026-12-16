@@ -7,7 +7,7 @@
 <style>
 /* demo of the "sharpness" test: 12 micro details, 20 seconds each, one tap, then the projector shows where it was */
 *{box-sizing:border-box}
-body{margin:0;font-family:Heebo,Arial,sans-serif;background:#0f1a3a;color:#fff6dc;text-align:center}
+body{margin:0;font-family:Rubik,Arial,sans-serif;background:#0f1a3a;color:#fff6dc;text-align:center}
 header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#14224a;border-bottom:2px solid #d9a740}
 header img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #d9a740}
 header .say{flex:1;text-align:right;font-weight:700;font-size:17px;line-height:1.35}
@@ -23,7 +23,7 @@ header .say{flex:1;text-align:right;font-weight:700;font-size:17px;line-height:1
 .zoom button,.next{font:inherit;font-weight:800;border:0;border-radius:999px;padding:7px 16px;background:#24366b;color:#fff6dc}
 .zoom button.on{background:#d9a740;color:#1a2340}
 #box{position:relative;overflow:auto;max-height:62vh;margin:0 8px;border:2px solid #d9a740;border-radius:12px;-webkit-overflow-scrolling:touch}
-#inner{position:relative;width:100%}
+#inner{position:relative;width:100%;margin:0 auto}
 #scene{display:block;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tap{position:absolute;transform:translate(-50%,-50%);font-size:34px;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
 #spot{position:absolute;display:none;pointer-events:none;border:4px solid #ffd77a;border-radius:10px;box-shadow:0 0 0 3000px rgba(0,0,0,.6),0 0 24px #ffd77a;animation:pulse 1s ease-in-out infinite alternate}
@@ -47,6 +47,7 @@ body.screen #crop{width:200px;height:200px}
 /* inside the game: no projector-mode button and no demo note */
 body.embed .mode,body.embed .small{display:none}
 </style>
+<!-- Ayelet 16.12.26: the same font as the site (Rubik) --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <script src="../stage-embed.js"></script>
 </head>
 <body>
@@ -290,7 +291,7 @@ function nextScene() {
   H = sc.H;
   document.querySelectorAll('.tap,.pend,.spot2').forEach(m => m.remove());
   $('spot').style.display = 'none';
-  $('inner').style.width = '100%';
+  zoomTo(1);
   document.querySelectorAll('.zoom button').forEach(x => x.classList.toggle('on', x.dataset.z === '1'));
   $('scene').src = sc.src;
   $('big').textContent = '🖼️';
@@ -353,10 +354,15 @@ $('yes').addEventListener('click', () => {
   }
   results.push({ name: p.name, ok });
 });
+/* Ayelet 16.12.26: on "normal" the whole picture fits in its frame (nothing cut at the bottom); x2 / x3 grow from there */
+function zoomTo(z) {
+  $('inner').style.width = 'calc(min(100%, ' + ((62 * W / H) - 1).toFixed(2) + 'vh) * ' + z + ')';
+}
+zoomTo(1);
 /* zoom: the picture grows inside its frame, and you move around it with a finger */
 document.querySelectorAll('.zoom button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.zoom button').forEach(x => x.classList.toggle('on', x === b));
-  $('inner').style.width = (b.dataset.z * 100) + '%';
+  zoomTo(+b.dataset.z);
 }));
 /* projector mode: what the big screen shows */
 $('mode').addEventListener('click', () => {
