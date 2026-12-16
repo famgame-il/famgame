@@ -208,7 +208,12 @@ function next() {
   $('say').textContent = 'איזה עיניים של בלשים!';
   const good = results.filter(r => r.ok).length;
   $('sum').innerHTML = results.map(r => (r.ok ? '✅ ' : '❌ ') + r.name).join('<br>') + '<br><br><b>מצאתם ' + good + ' מתוך ' + PARTS.length + ' · ' + score + ' נקודות</b>';
-  PINI_EMBED.done(score, { good, of: PARTS.length });
+  /* "what really happened" at the end of the game (Ayelet 15.12.26, like Elkana): every close-up, where it was, and if we found it */
+  const parts = PARTS.map(p => {
+    const r = results.find(x => x.name === p.name), sc = SCENES[p.scene];
+    return { name: p.name, img: 'דוגמה-חדות/' + sc.dir + p.img, scene: 'דוגמה-חדות/' + sc.src, W: sc.W, H: sc.H, hit: p.hits[0], ok: !!(r && r.ok), seen: !!r };
+  });
+  PINI_EMBED.done(score, { good, of: PARTS.length, parts });
 }
 /* move to the next big picture: a short "new picture!" break, then its first close-up */
 function nextScene() {
@@ -289,8 +294,44 @@ $('mode').addEventListener('click', () => {
   $('inner').style.width = '100%';
   showPart();
 });
-/* start: the first close-up (its 20 seconds start only once the pictures are on the screen) */
-showPart();
+/* Ayelet 15.12.26 ("the stage-3 explanation is not clear enough, and the clock runs before they understand"):
+   first a clear "how to play" card with the first close-up as an example; the clock starts only after "הבנו, מתחילים!" and 3-2-1
+   (after 60 seconds without a tap it starts by itself, so the game never gets stuck) */
+function intro() {
+  const p = PARTS[0], box = document.createElement('div');
+  box.id = 'intro';
+  box.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(10,18,40,.96);color:#fff6dc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;font-family:Rubik,Arial,sans-serif;direction:rtl';
+  box.innerHTML = `<div style="font:900 30px Rubik,Arial;color:#ffd77a;margin-bottom:10px">🔍 איך משחקים?</div>
+    <div style="display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:560px">
+      <img src="${SCENES[0].dir + p.img}" alt="" style="width:120px;height:120px;border-radius:16px;border:4px solid #e8b45a;object-fit:cover">
+      <div style="font-size:18px;font-weight:700;line-height:1.55;text-align:right">
+        <div>1️⃣ למעלה מופיע <b style="color:#ffd77a">חלק קטן מאוד</b> מתוך הציור הגדול (כמו זה).</div>
+        <div>2️⃣ מוצאים איפה הוא בציור, ו<b style="color:#ffd77a">לוחצים בדיוק עליו</b>.</div>
+        <div>3️⃣ שואלים אתכם "בטוחים?" — לוחצים <b>✔ כן</b>.</div>
+        <div>⏱️ יש <b style="color:#ffd77a">${SECONDS} שניות</b> לכל חלק. מהר ונכון = יותר נקודות!</div>
+        <div>🔍 אפשר להגדיל את הציור (פי 2, פי 3).</div></div></div>
+    <button type="button" id="go" style="margin-top:22px;padding:16px 34px;border:0;border-radius:999px;background:linear-gradient(180deg,#f6dc97,#e0a940);color:#1a2340;font:900 24px Rubik,Arial">👍 הבנו, מתחילים!</button>
+    <div id="cd" style="font:900 90px Rubik,Arial;color:#ffd77a;margin-top:10px"></div>`;
+  document.body.appendChild(box);
+  let started = false;
+  const go = () => {
+    if (started) return;
+    started = true;
+    box.querySelector('#go').remove();
+    let n = 3;
+    const step = () => {
+      if (n === 0) { box.remove(); showPart(); return; }
+      box.querySelector('#cd').textContent = n;
+      beep(880, 200);
+      n--;
+      setTimeout(step, 900);
+    };
+    step();
+  };
+  box.querySelector('#go').onclick = go;
+  setTimeout(go, document.body.classList.contains('screen') ? 12000 : 60000);
+}
+intro();
 </script>
 </body>
 </html>
