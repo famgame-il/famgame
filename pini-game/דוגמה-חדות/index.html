@@ -30,7 +30,7 @@ header .say{flex:1;text-align:right;font-weight:700;font-size:17px;line-height:1
 /* several right places (the train wheels): all lit, without darkening the picture over the others */
 #spot.many,.spot2{box-shadow:0 0 24px #ffd77a;animation-name:pulse2}@keyframes pulse2{to{box-shadow:0 0 44px #fff2b0}}.spot2{position:absolute;pointer-events:none;border:4px solid #ffd77a;border-radius:10px;animation:pulse2 1s ease-in-out infinite alternate}
 @keyframes pulse{to{box-shadow:0 0 0 3000px rgba(0,0,0,.6),0 0 44px #fff2b0}}
-#ask{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 8px 0;padding:10px;border:2px solid #d9a740;border-radius:16px;background:#14224a;font-size:19px;font-weight:800}#ask[hidden]{display:none}#ask button{font:inherit;border:0;border-radius:999px;padding:8px 22px;cursor:pointer}#yes{background:#3ddc6a;color:#0f1a3a}#no{background:#ff6b6b;color:#fff}
+/* Ayelet 16.12.26: "are you sure?" floats big over the screen, away from the tapped spot, so nobody misses it */#ask{position:fixed;left:50%;transform:translateX(-50%);z-index:60;width:max-content;max-width:94vw;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:16px 22px;border:4px solid #ffd77a;border-radius:22px;background:#14224a;font-size:clamp(22px,4.5vw,30px);font-weight:900;color:#fff;box-shadow:0 0 0 6px #ffd77a55,0 12px 34px #000c;animation:askIn .35s ease-out,askGlow 1.2s ease-in-out .35s infinite alternate}#ask.top{top:12px}#ask.bottom{bottom:14px}#ask[hidden]{display:none}#ask button{font:inherit;border:0;border-radius:999px;padding:12px 30px;cursor:pointer;box-shadow:0 4px 12px #0008}@keyframes askIn{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}@keyframes askGlow{to{box-shadow:0 0 0 12px #ffd77a22,0 12px 34px #000c}}#yes{background:#3ddc6a;color:#0f1a3a}#no{background:#ff6b6b;color:#fff}
 .pend{position:absolute;transform:translate(-50%,-50%);width:38px;height:38px;border:4px solid #ffd77a;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(0,0,0,.5),0 0 14px #ffd77a}
 #big{font-size:64px;line-height:1;min-height:70px;margin-top:6px}
 #msg{min-height:28px;font-size:19px;font-weight:800;margin:4px 8px 10px}
@@ -81,7 +81,7 @@ const SCENES = [
   ] },
   /* the picnic (Ayelet 15.12): more close-ups are added here as they are made in Dreamina */
   { src: 'scene2.webp', W: 2508, H: 2508, dir: 'חלקים-פיקניק/', parts: [
-    { img: 'p1.webp', name: 'הצהוב בפרח הוורוד', hits: [{ x: 2302, y: 2016, s: 100 }, { x: 2398, y: 2144, s: 100 }, { x: 2257, y: 2273, s: 100 }] },
+    { img: 'p1.webp', name: 'הצהוב בפרח הוורוד', hits: [{ x: 2298, y: 2023, s: 130 }, { x: 2383, y: 2138, s: 130 }, { x: 2223, y: 2303, s: 130 }, { x: 0, y: 1980, s: 120 }, { x: 15, y: 2335, s: 120 }] },
     { img: 'p2.webp', name: 'החורים בכפתור העץ', hits: [{ x: 1453, y: 2240, s: 140 }] },
     { img: 'p3.webp', name: 'הספרה בשעון הכיס', hits: [{ x: 810, y: 1704, s: 72 }, { x: 890, y: 1784, s: 72 }] },
     { img: 'p4.webp', name: 'הניט בסל הפיקניק', hits: [{ x: 234, y: 1274, s: 80 }] },
@@ -102,8 +102,8 @@ SCENES.forEach((sc, k) => sc.parts.forEach(p => PARTS.push(Object.assign(p, { sc
 /* load the close-ups ahead, so each one is ready when its turn comes */
 PARTS.forEach(p => { p.el = new Image(); p.el.src = SCENES[p.scene].dir + p.img; });
 let W = SCENES[0].W, H = SCENES[0].H, sceneNow = 0;
-/* each detail: a ping, 1.5 seconds to look at it, then 20 seconds to search; between the pictures a short break */
-const PREP = 1.5, SECONDS = 20, SHOW = 4, CLOSE_PX = 22, BETWEEN = 3;
+/* each detail: a ping, 2 seconds to look at it, then 20 seconds to search; between the pictures a short break */
+const PREP = 2, SECONDS = 20, SHOW = 4, CLOSE_PX = 22, BETWEEN = 3;
 if (PINI_EMBED.on) document.body.classList.add('embed');
 PINI_EMBED.current = () => score;
 const $ = id => document.getElementById(id);
@@ -119,6 +119,24 @@ function beep(hz, ms) {
     o.connect(g).connect(ac.destination);
     o.start();
     o.stop(ac.currentTime + ms / 1000);
+  } catch (e) {}
+}
+/* a "question" sound for "are you sure?" (Ayelet 16.12.26): two notes that slide up, like a voice asking "hmm?" */
+function askSound() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    [[0, 0.22, 440, 620], [0.26, 0.34, 620, 1050]].forEach(([at, len, f1, f2]) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f1, t);
+      o.frequency.exponentialRampToValueAtTime(f2, t + len);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.35, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(g).connect(ac.destination);
+      o.start(t);
+      o.stop(t + len + 0.02);
+    });
   } catch (e) {}
 }
 document.addEventListener('pointerdown', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} });
@@ -155,6 +173,46 @@ function showPart() {
     t0 = Date.now() + PREP * 1000;
     tick = setInterval(onTick, 200);
     onTick();
+  });
+}
+/* Ayelet 16.12.26: before the close-ups of each big picture, 20 seconds just to look at the whole picture */
+const LOOK = PINI_EMBED.quick ? 3 : 20;
+function lookFirst(fn) {
+  clearInterval(tick);
+  t0 = Infinity;
+  const cv = $('crop');
+  cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+  $('say').textContent = 'זאת התמונה הגדולה! תסתכלו עליה היטב, עוד רגע יופיעו החלקים שצריך לחפש בה.';
+  $('big').textContent = '';
+  $('barIn').style.transform = 'scaleX(1)';
+  /* no empty close-up box while looking (Ayelet 16.12.26): the box and its numbers hide, a text line with the countdown shows in their place */
+  const top = document.querySelector('#game .top');
+  [...top.children].forEach(c => { c.dataset.lookHide = c.style.display; c.style.display = 'none'; });
+  const tag = document.createElement('div');
+  tag.id = 'look';
+  tag.style.cssText = 'font:900 26px Rubik,Arial,sans-serif;color:#ffd77a;text-align:center;padding:10px 6px';
+  top.appendChild(tag);
+  const back = () => { tag.remove(); [...top.children].forEach(c => { c.style.display = c.dataset.lookHide || ''; }); };
+  whenLoaded([$('scene')], () => {
+    let left = LOOK;
+    const draw = () => {
+      tag.innerHTML = '🖼️ זאת התמונה הגדולה. תסתכלו היטב!<div style="font-size:20px;color:#fff6dc;margin-top:4px">עוד רגע יופיעו החלקים שצריך לחפש בה</div><div style="font-size:44px;color:#fff;margin-top:4px">' + left + '</div>';
+      $('timer').textContent = left;
+      $('msg').textContent = '';
+    };
+    draw();
+    /* a clear two-tone chime and a small pop of the box when the caption appears */
+    beep(988, 220);
+    setTimeout(() => beep(1319, 380), 230);
+    tag.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1 }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' });
+    const lt = setInterval(() => {
+      left--;
+      if (left > 0) return draw();
+      clearInterval(lt);
+      back();
+      $('msg').textContent = '';
+      fn();
+    }, 1000);
   });
 }
 /* run fn once all the given pictures have finished loading */
@@ -239,7 +297,7 @@ function nextScene() {
   $('msg').textContent = 'תמונה חדשה! תמונה ' + (sceneNow + 1) + ' מתוך ' + SCENES.length;
   $('say').textContent = 'יש לי עוד תמונה מזירת החקירה! מוכנים?';
   beep(1175, 300);
-  setTimeout(showPart, BETWEEN * 1000);
+  setTimeout(() => lookFirst(showPart), BETWEEN * 1000);
 }
 /* a tap only marks the spot; the group must confirm "yes" before it counts (a wrong tap can be fixed with "no") */
 let pending = null;
@@ -255,6 +313,11 @@ $('scene').addEventListener('click', e => {
   }
   m.style.left = pct(pending.x, W);
   m.style.top = pct(pending.y, H);
+  /* the question opens on the half of the screen away from the finger, with a ping */
+  const low = e.clientY > innerHeight / 2;
+  $('ask').classList.toggle('top', low);
+  $('ask').classList.toggle('bottom', !low);
+  if ($('ask').hidden) askSound();
   $('ask').hidden = false;
 });
 /* "no": the mark goes away and they can tap again */
@@ -309,26 +372,70 @@ function intro() {
   const p = PARTS[0], box = document.createElement('div');
   box.id = 'intro';
   box.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(10,18,40,.96);color:#fff6dc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;font-family:Rubik,Arial,sans-serif;direction:rtl';
-  box.innerHTML = `<div style="font:900 30px Rubik,Arial;color:#ffd77a;margin-bottom:10px">🔍 איך משחקים?</div>
-    <div style="display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:560px">
-      <img src="${SCENES[0].dir + p.img}" alt="" style="width:120px;height:120px;border-radius:16px;border:4px solid #e8b45a;object-fit:cover">
-      <div style="font-size:18px;font-weight:700;line-height:1.55;text-align:right">
-        <div>1️⃣ למעלה מופיע <b style="color:#ffd77a">חלק קטן מאוד</b> מתוך הציור הגדול (כמו זה).</div>
+  /* Ayelet 16.12.26: a demo first - the big dog picture, then the paw close-up, then the paw is circled on the dog's tag */
+  box.innerHTML = `<div style="font:900 28px Rubik,Arial;color:#ffd77a;margin-bottom:8px">🔍 איך משחקים?</div>
+    <div id="demo" style="position:relative;display:flex;gap:16px;align-items:center;justify-content:center;direction:rtl">
+      <div style="text-align:center"><div id="dc1" class="dcap">זאת התמונה הגדולה</div>
+        <div style="position:relative;display:inline-block"><img src="דוגמה-כלב/כלב.webp" alt="כלב בפיקניק" style="height:min(36vh,300px,58vw);border-radius:14px;border:4px solid #e8b45a;display:block">
+        <div id="dring" style="position:absolute;left:63.4%;top:49.4%;width:16%;aspect-ratio:1;transform:translate(-50%,-50%) scale(2.5);border:5px solid #ff3b3b;border-radius:50%;box-shadow:0 0 0 4px #fff8,0 0 18px #ff3b3b;opacity:0;transition:.6s"></div></div></div>
+      <div id="dpart" style="text-align:center;opacity:0;transform:scale(.6);transition:.6s"><div class="dcap">וזה התקריב</div>
+        <img src="דוגמה-כלב/כפה.webp" alt="תקריב של כפה" style="width:min(22vh,180px,32vw);border-radius:14px;border:4px solid #e8b45a;display:block;margin:auto"></div>
+    </div>
+    <div id="dc3" style="font:800 20px Rubik,Arial;color:#ff8b8b;margin-top:6px;max-width:560px;opacity:0;transition:.5s">👆 הנה היא! הכפה מצוירת על התליון הקטן שעל הצוואר של הכלב. ככה מחפשים: מוצאים את המקום בתמונה ולוחצים בדיוק עליו.</div>
+    <div id="drules" style="display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:560px;margin-top:6px;opacity:0;transform:translateY(12px);transition:.7s">
+      <div style="font-size:17px;font-weight:700;line-height:1.5;text-align:right">
+        <div>1️⃣ למעלה מופיע <b style="color:#ffd77a">חלק קטן מאוד</b> מתוך הציור הגדול (כמו הכפה).</div>
         <div>2️⃣ מוצאים איפה הוא בציור, ו<b style="color:#ffd77a">לוחצים בדיוק עליו</b>.</div>
         <div>3️⃣ שואלים אתכם "בטוחים?" — לוחצים <b>✔ כן</b>.</div>
         <div>⏱️ יש <b style="color:#ffd77a">${SECONDS} שניות</b> לכל חלק. מהר ונכון = יותר נקודות!</div>
         <div>🔍 אפשר להגדיל את הציור (פי 2, פי 3).</div></div></div>
-    <button type="button" id="go" style="margin-top:22px;padding:16px 34px;border:0;border-radius:999px;background:linear-gradient(180deg,#f6dc97,#e0a940);color:#1a2340;font:900 24px Rubik,Arial">👍 הבנו, מתחילים!</button>
-    <div id="cd" style="font:900 90px Rubik,Arial;color:#ffd77a;margin-top:10px"></div>`;
+    <div id="btns" style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px">
+      <button type="button" id="go" style="padding:14px 30px;border:0;border-radius:999px;background:linear-gradient(180deg,#f6dc97,#e0a940);color:#1a2340;font:900 22px Rubik,Arial">👍 הבנו, ממשיכים!</button>
+      <button type="button" id="hold" style="padding:12px 22px;border:2px solid #e8b45a;border-radius:999px;background:transparent;color:#ffd77a;font:800 19px Rubik,Arial">⏸️ עצור</button></div>
+    <div id="left" style="font:700 16px Rubik,Arial;color:#cfc6ad;margin-top:8px"></div>
+    <div id="cd" style="font:900 90px Rubik,Arial;color:#ffd77a;margin-top:6px"></div>
+    <style>.dcap{font:900 19px Rubik,Arial;color:#ffd77a;margin-bottom:6px}#intro>*{flex-shrink:0}#intro{justify-content:safe center!important;overflow-y:auto}</style>`;
   document.body.appendChild(box);
-  let started = false;
+  /* the demo: the close-up appears after 2.5s, the circle on the tag after 5s */
+  setTimeout(() => { const e = box.querySelector('#dpart'); if (e) { e.style.opacity = 1; e.style.transform = 'none'; } }, 2500);
+  setTimeout(() => { const r = box.querySelector('#dring'), t = box.querySelector('#dc3'); if (r) { r.style.opacity = 1; r.style.transform = 'translate(-50%,-50%) scale(1)'; } if (t) t.style.opacity = 1; beep(660, 160); setTimeout(drawArrow, 700); }, 5000);
+  /* an arrow from the close-up to the red circle on the dog (Ayelet 16.12.26) */
+  const drawArrow = () => {
+    const d = box.querySelector('#demo'), r = box.querySelector('#dring'), im = box.querySelector('#dpart img');
+    if (!d || !r || !im) return;
+    const old = d.querySelector('#darrow'); if (old) old.remove();
+    const D = d.getBoundingClientRect(), R = r.getBoundingClientRect(), P = im.getBoundingClientRect();
+    const x1 = P.right - D.left - P.width * 0.15, y1 = P.top - D.top + P.height * 0.3;
+    const x2 = R.left - D.left - 4, y2 = R.top - D.top + R.height / 2;
+    const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 40;
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.id = 'darrow';
+    s.setAttribute('style', 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none');
+    s.innerHTML = `<defs><marker id="dah" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ff3b3b"/></marker></defs>
+      <path d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" fill="none" stroke="#ff3b3b" stroke-width="5" stroke-linecap="round" marker-end="url(#dah)" style="filter:drop-shadow(0 0 4px #0009)"/>`;
+    d.appendChild(s);
+    s.style.opacity = 0; s.style.transition = 'opacity .6s'; setTimeout(() => { s.style.opacity = 1; }, 30);
+  };
+  window.addEventListener('resize', () => { if (box.isConnected && box.querySelector('#darrow')) drawArrow(); });
+  /* the numbered rules come only after the demo and its red line (Ayelet 16.12.26) */
+  setTimeout(() => { const e = box.querySelector('#drules'); if (e) { e.style.opacity = 1; e.style.transform = 'none'; } }, 8000);
+  /* Ayelet 16.12.26: 50 seconds to read and understand, a "got it" button any time, and a stop button that holds the countdown */
+  let started = false, left = 50, held = false;
+  /* in the game only the host moves on (and stops, with the game's own stop): the phones show no buttons (Ayelet 16.12.26) */
+  if (PINI_EMBED.on) box.querySelector('#btns').style.display = 'none';
+  const showLeft = () => { const e = box.querySelector('#left'); if (e) e.textContent = PINI_EMBED.on ? `המנהל ימשיך כשכל הקבוצות יבינו · ממשיכים לבד בעוד ${left} שניות` : held ? '⏸️ עצרנו. לוחצים "המשך" או "הבנו, ממשיכים!" כשמוכנים' : `ממשיכים לבד בעוד ${left} שניות`; };
+  showLeft();
+  const timer = setInterval(() => { if (started || held) return; left--; showLeft(); if (left <= 0) go(); }, 1000);
+  box.querySelector('#hold').onclick = () => { held = !held; box.querySelector('#hold').textContent = held ? '▶️ המשך' : '⏸️ עצור'; showLeft(); };
   const go = () => {
     if (started) return;
     started = true;
-    box.querySelector('#go').remove();
+    clearInterval(timer);
+    box.querySelector('#btns').remove();
+    box.querySelector('#left').remove();
     let n = 3;
     const step = () => {
-      if (n === 0) { box.remove(); showPart(); return; }
+      if (n === 0) { box.remove(); lookFirst(showPart); return; }
       box.querySelector('#cd').textContent = n;
       beep(880, 200);
       n--;
@@ -337,7 +444,8 @@ function intro() {
     step();
   };
   box.querySelector('#go').onclick = go;
-  setTimeout(go, document.body.classList.contains('screen') ? 12000 : 60000);
+  PINI_EMBED.introGo = go;
+  if (PINI_EMBED.introPending) go();
 }
 intro();
 </script>
