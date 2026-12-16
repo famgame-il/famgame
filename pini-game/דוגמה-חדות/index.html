@@ -140,6 +140,54 @@ function askSound() {
     });
   } catch (e) {}
 }
+/* Ayelet 16.12.26 ("like the Hanukkah game"): after "yes" an emoji jumps out of the tapped spot, flies up and bursts into dots,
+   with a happy tune going up when right, and the sad "wah-wah-wah-waaah" going down when wrong (Hanukkah's seeFbFly) */
+function tone(f, at, dur, type, vol) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
+    o.type = type;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(vol, s + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(s);
+    o.stop(s + dur + 0.05);
+  } catch (e) {}
+}
+function fbFly(v, x, y) {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  document.querySelectorAll('.fb-fly,.fb-dot').forEach(e => e.remove());
+  const rise = Math.max(90, Math.min(260, y - 90));
+  const el = document.createElement('div');
+  el.className = 'fb-fly';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-label', v ? 'נכון' : 'לא נכון');
+  el.textContent = v ? pick(['😄', '💯', '👍', '⭐', '🌟']) : pick(['😢', '👎', '🙈', '😬', '❌']);
+  el.style.cssText = 'position:fixed;z-index:9500;pointer-events:none;font-size:64px;line-height:1;left:0;top:0;will-change:transform,opacity;filter:drop-shadow(0 4px 6px #0006)';
+  document.body.appendChild(el);
+  /* the happy tune / the sad one */
+  if (v) [[784, 0, .09], [988, .08, .09], [1175, .16, .09], [1568, .24, .16], [1319, .4, .07], [1568, .47, .22]].forEach(([f, t, d]) => tone(f, t, d, 'sine', .13));
+  else [[392, 0, .26], [370, .28, .26], [349, .56, .26], [330, .84, .7]].forEach(([f, t, d]) => tone(f, t, d, 'triangle', .15));
+  const at = (dy, s) => `translate(${x}px,${y - dy}px) translate(-50%,-50%) scale(${s})`;
+  if (!el.animate) { setTimeout(() => el.remove(), 1200); return; }
+  el.animate([{ transform: at(0, .2), opacity: 0 }, { transform: at(30, 1.15), opacity: 1, offset: .15 }, { transform: at(rise, 1), opacity: 1, offset: .7 },
+    { transform: at(rise, 1.9), opacity: 0 }], { duration: 1250, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'forwards' }).onfinish = () => el.remove();
+  /* the burst, at the top of the flight */
+  setTimeout(() => {
+    const cols = v ? ['#ffd54f', '#4caf50', '#ff6fae', '#42a5f5'] : ['#90a4ae', '#b0bec5', '#78909c'];
+    for (let k = 0; k < 12; k++) {
+      const d = document.createElement('div');
+      d.className = 'fb-dot';
+      d.style.cssText = 'position:fixed;z-index:9499;pointer-events:none;width:12px;height:12px;border-radius:50%;left:0;top:0;will-change:transform,opacity;background:' + cols[k % cols.length];
+      document.body.appendChild(d);
+      const ang = (k / 12) * Math.PI * 2 + Math.random() * .4, dist = 55 + Math.random() * 55, cx = x, cy = y - rise;
+      const p = (q, s) => `translate(${cx + Math.cos(ang) * dist * q}px,${cy + Math.sin(ang) * dist * q + (v ? 0 : 30 * q * q)}px) translate(-50%,-50%) scale(${s})`;
+      d.animate([{ transform: p(0, 1), opacity: 1 }, { transform: p(1, .4), opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.4,1)', fill: 'forwards' }).onfinish = () => d.remove();
+    }
+  }, 880);
+}
 document.addEventListener('pointerdown', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} });
 let i = 0, t0 = 0, tick = null, tapped = false, revealed = false, score = 0, results = [];
 $('of').textContent = PARTS.length;
@@ -342,6 +390,9 @@ $('yes').addEventListener('click', () => {
   m.style.left = pct(x, W);
   m.style.top = pct(y, H);
   $('inner').appendChild(m);
+  /* the emoji and the tune jump out of the tapped spot */
+  const mr = m.getBoundingClientRect();
+  fbFly(ok, mr.left + mr.width / 2, mr.top + mr.height / 2);
   /* right: a big V; wrong: a crying face (like the Hanukkah game's stage 2) */
   $('big').textContent = ok ? '✅' : '😭';
   const s = (Date.now() - t0) / 1000;
@@ -368,8 +419,10 @@ document.querySelectorAll('.zoom button').forEach(b => b.addEventListener('click
 $('mode').addEventListener('click', () => {
   const on = document.body.classList.toggle('screen');
   $('mode').textContent = on ? '📱 מצב טלפון' : '📺 מצב מקרן';
-  $('inner').style.width = '100%';
-  showPart();
+  /* the whole picture fits again; the detail starts over only while the search runs (not in the explanation, the look or after the end) */
+  zoomTo(1);
+  document.querySelectorAll('.zoom button').forEach(x => x.classList.toggle('on', x.dataset.z === '1'));
+  if (i < PARTS.length && !$('intro') && !$('look') && t0 !== Infinity) showPart();
 });
 /* Ayelet 15.12.26 ("the stage-3 explanation is not clear enough, and the clock runs before they understand"):
    first a clear "how to play" card with the first close-up as an example; the clock starts only after "הבנו, מתחילים!" and 3-2-1
