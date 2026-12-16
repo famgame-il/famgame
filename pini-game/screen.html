@@ -8,10 +8,12 @@
 <link rel="stylesheet" href="pini-game.css">
 <style>
 /* projector only */
-/* night street: houses with a lamp on each side (the site's banner has its own text, so it is not used here) */
-body{background:url('תמונות/לילה-צד.webp') right bottom/auto 75% no-repeat,var(--navy)}
-body:before{content:"";position:fixed;inset:0;background:url('תמונות/לילה-צד.webp') right bottom/auto 75% no-repeat;transform:scaleX(-1)}
-body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,#2a3f8099 0,#0f1a3acc 65%)}
+/* Ayelet 15.12.26 ("the projector background = the street of Pini's page"): the lamp-and-rain street from the sides of pini.html
+   (pini-side.webp), on both sides, full height - like the page (its banner has text, so only its sides are used) */
+/* (later the same evening Ayelet sent the wide street picture for the projector) */
+body{background:url('תמונות/רחוב-לילה-רוחב.webp') center/cover no-repeat fixed,var(--navy)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:none}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#0f1a3a99 0,#0f1a3acc 55%,#0f1a3a66 100%)}
 #main{z-index:1}.vid{z-index:2}
 #main{position:fixed;inset:0;overflow-y:auto;display:flex;justify-content:center}
 .lobby{width:100%;max-width:1200px;padding:22px 20px 110px;text-align:center}
@@ -152,6 +154,7 @@ function refresh(s){
 /* the moving parts: lines of the recap, countdowns, the winners reveal */
 setInterval(()=>{
   const s = engine.s;
+  ctlUpdate();
   if(s.phase === 'recap') PG.recapUpdate(s);
   if(s.phase === 'score') PG.scoreUpdate(s);
   if(s.phase === 'winners') PG.winnersUpdate(s, true);

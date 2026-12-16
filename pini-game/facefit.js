@@ -183,3 +183,28 @@ function ffCompose(body, bf, face, ff){
   ox.drawImage(L, 0, 0);
   return out;
 }
+
+/* Ayelet 15.12.26 ("the faces inside the balloons exactly on the balloon's edge"): a square crop centered on the face,
+   so the face outline touches the round print edge to edge. Without a detected face the photo is returned as it was */
+async function ffFaceCircle(src, size){
+  size = size || 320;
+  try{
+    const im = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
+    const cv = ffCanvas(im, 1);
+    const f = await ffDetect(cv);
+    if(!f) return src;
+    /* the box around the face outline */
+    const xs = f.oval.map(p=>p[0]), ys = f.oval.map(p=>p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const side = Math.max(x1 - x0, y1 - y0) * 1.04, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const out = document.createElement('canvas');
+    out.width = out.height = size;
+    const c = out.getContext('2d');
+    c.fillStyle = '#d9c3b0';
+    c.fillRect(0, 0, size, size);
+    c.drawImage(cv, cx - side / 2, cy - side / 2, side, side, 0, 0, size, size);
+    return out.toDataURL('image/jpeg', 0.9);
+  }catch(e){
+    return src;
+  }
+}

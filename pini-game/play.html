@@ -11,6 +11,12 @@
 /* night street with lamps, without the site's own text */
 body{background:var(--navy) url('תמונות/לילה-צד.webp') right bottom/auto 70% no-repeat}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% -10%,#2a3f80d0 0,#0f1a3aee 60%)}
+/* the "stuck?" button under "waiting for the other teams" */
+.stuck{margin-top:18px;padding:10px 18px;border:2px solid #ffffff55;border-radius:999px;background:#ffffff14;color:#fff6dc;font:700 16px Rubik,Arial,sans-serif;cursor:pointer}
+.stuck:disabled{opacity:.75;cursor:default}
+/* Ayelet 15.12.26: the explanation screens (waiting, "let's understand") show the night street behind */
+body.explain{background:var(--navy) url('תמונות/רחוב-לילה.webp') center/cover no-repeat}
+body.explain:before{background:linear-gradient(#0f1a3aaa,#0f1a3add)}
 #main{position:fixed;inset:0;overflow-y:auto;display:flex;justify-content:center}
 .wrap{width:100%;max-width:480px;padding:16px 16px 40px}
 .top{text-align:center}
@@ -124,6 +130,7 @@ const doneScore = (g, st)=>{ const v = sessionStorage.getItem(doneKey(g, st)); r
 function build(s, key){
   const m = $('main');
   PG.resetWinners();
+  document.body.classList.toggle('explain', key === 'join' || !!s && (s.phase === 'lobby' || s.phase === 'recap' || s.phase === 'winners'));
   if(key === 'join') return buildJoin();
   const t = s.teams[me.id];
   if(s.phase === 'lobby'){
@@ -135,7 +142,8 @@ function build(s, key){
     const v = stageView(s), mine = t.scores[s.stage] != null ? t.scores[s.stage] : doneScore(s.gameId, s.stage);
     m.innerHTML = v === 'late' ? `<div class="wrap wait"><div class="big">⏳</div><h1>המבחן כבר התחיל</h1><p>אתם מצטרפים מהמבחן הבא.</p></div>`
       : v === 'done' ? `<div class="wrap wait"><div class="big">🎉</div><h1>כל הכבוד!</h1><p>צברתם <b style="color:var(--gold2);font-size:28px">${mine}</b> נקודות ב${PG.STAGES[s.stage].name}.</p>
-        <p class="dots">מחכים לשאר הקבוצות</p></div>` : '';
+        <p class="dots">מחכים לשאר הקבוצות</p>
+        <button class="stuck" type="button" id="stuckBtn" data-step="${s.step}">😕 המשחק תקוע?</button></div>` : '';
   } else if(s.phase === 'score') m.innerHTML = PG.scoreHTML(s, me.id);
   else if(s.phase === 'winners') m.innerHTML = PG.winnersHTML(s, me.id);
   else m.innerHTML = '';
@@ -192,11 +200,22 @@ function stageFrame(s){
   }
   $('stageBox').hidden = !iframe || !!iframe.dataset.ending;
 }
+/* Ayelet 16.12.26 - like Elkana's "המשחק תקוע?": a team that finished and waits can say the game is stuck; when most of the
+   teams say it, the game moves on (the engine counts) */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('#stuckBtn');
+  if(!b || b.disabled) return;
+  client.send({t: 'stuck', id: me.id, step: +b.dataset.step});
+  b.disabled = true;
+  b.textContent = '✔ שלחנו. כשרוב הקבוצות לוחצות — ממשיכים';
+});
 addEventListener('message', e=>{
   const m = e.data || {};
   if(m.pini !== 'done' || !iframe || e.source !== iframe.contentWindow) return;
   const st = +iframe.dataset.stage, g = iframe.dataset.game;
   sessionStorage.setItem(doneKey(g, st), String(m.score));
+  /* what happened in the stage, for "מה באמת היה?" at the end (stays on this phone only) */
+  if(m.info && !m.info.early) try{ sessionStorage.setItem('pini-info-' + g + '-' + st, JSON.stringify(m.info)); }catch(err){}
   client.send({t: 'done', id: me.id, stage: st, score: m.score});
   iframe.remove();
   iframe = null;
@@ -226,8 +245,8 @@ function buildJoin(){
     <div class="card"><h3>שם הקבוצה</h3><input type="text" id="tName" maxlength="20" placeholder="למשל: הנמרים" value="${PG.esc(J.name)}">
       <h3 style="margin-top:14px">כמה משתתפים בקבוצה?</h3>
       <div class="stepper"><button id="pPlus" aria-label="עוד משתתף">+</button><output id="pNum">${J.players}</output><button id="pMinus" aria-label="פחות משתתפים">−</button></div></div>
-    <div class="card"><h3>📸 מצטלמים (לפחות אחד)</h3><div class="photos" id="photos"></div>
-      <p class="hint">לוחצים על עיגול ומצטלמים: פנים מקרוב, ישר למצלמה. הפרצופים שלכם יופיעו במשחק.</p><p class="msg" id="pMsg" hidden></p></div>
+    <div class="card"><h3>📸 מצטלמים: לפחות תמונה אחת</h3><div class="photos" id="photos"></div>
+      <p class="hint">לוחצים על עיגול ומצטלמים. <b>בכל תמונה אדם אחד בלבד</b>, הפנים מקרוב, ברורות וישר למצלמה. גם קבוצה של 4 צריכה לפחות תמונה אחת כזאת. הפרצופים שלכם יופיעו במשחק.</p><p class="hint">🔒 התמונות משמשות רק למשחק הזה, <b>ונמחקות אוטומטית בסיום המשחק</b>.</p><p class="msg" id="pMsg" hidden></p></div>
     <p class="hint" id="why" style="text-align:center"></p>
     <button class="btn" id="readyBtn" style="margin-top:12px">מוכנים! ✔</button>
     <button class="btn ghost" id="demoBtn" style="margin-top:10px">🧪 למלא עם פרצופים לדוגמה</button></div>`;

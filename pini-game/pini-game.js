@@ -13,8 +13,9 @@ PG.STAGES = [
   {name: 'מבחן הערנות', short: 'ערנות', icon: '👁️', url: 'sharp.html', cap: 780, capQuick: 240,
    lines: ['יופיעו תמונות ממצלמות האבטחה: שוק, פארק ושדרת חנויות.', 'ספרו כמה פעמים הנעדר מופיע בכל תמונה.', 'רושמים את המספר ושולחים.']},
   /* stage 3: 2 pictures x up to 10 close-ups, about 25 seconds each, plus the move between the pictures (Ayelet 15/12: cap 600) */
-  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', cap: 600, capQuick: 150,
-   lines: ['יופיעו שתי תמונות גדולות, ולידן כל פעם חלק קטן מאוד.', 'מחפשים איפה החלק מסתתר, לוחצים עליו ומאשרים: בטוחים?', 'יש 20 שניות לכל חלק!']}
+  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', cap: 660, capQuick: 200,
+   /* Ayelet 15.12.26 - "the stage-3 explanation is not clear enough" */
+   lines: ['למעלה מופיע חלק קטן מאוד מתוך ציור גדול.', 'מוצאים איפה הוא בציור, לוחצים בדיוק עליו, ומאשרים "כן".', 'יש 20 שניות לכל חלק. מהר ונכון = יותר נקודות!']}
 ];
 PG.FLOW = [
   {k: 'lobby'},
@@ -27,7 +28,7 @@ PG.FLOW = [
   {k: 'video', file: 'סרטון/הכרזה.mp4'},
   {k: 'winners'}
 ];
-PG.RECAP_SECS = 15;     // "let's understand again" waits this long, unless the projector presses "great, got it" (Ayelet 15/12)
+PG.RECAP_SECS = 20;     // "let's understand again" waits this long, unless the projector presses "great, got it" (Ayelet 15/12: 15 -> 20, "too short")
 PG.SCORE_SECS = 25;     // the stage score waits this long, unless the projector presses "continue" (Ayelet 15/12: 25 seconds)
 PG.WIN_SECS = 16;       // the winners reveal clock
 PG.LINE_GAP = 1.8;      // seconds between the numbered lines of the recap
@@ -63,10 +64,18 @@ PG.facts = {
     .map(t=>`${PG.tname(t)} ${t.scores[s.stage] == null ? 'לא סיימה' : t.scores[s.stage]}`).join(', '),
   totals: s=>PG.ranking(s).map(t=>`${PG.tname(t)} ${PG.total(t)}`).join(', ')
 };
+/* a finale line's order is in its key: "...-fin3-..." = the 3rd line of the ending (the screens say them in this order) */
 PG.talk = (s, key, moment, facts, to)=>{
   if(!(window.PININET && PININET.on && PININET.hostReq)) return;
   PININET.hostReq(s.gameId + '-' + key, moment, s.stage || 0, `הנעדר: ${s.wanted.name || 'בן משפחה'}. ${facts}`, to || 'all');
 };
+PG.finSeq = l=>{ const m = /-fin(\d+)-/.exec(l.id || ''); return m ? +m[1] : 0; };
+/* Elkana's rule (Ayelet 15.12.26): a jab about a stage that arrived after the game moved on is not said at all */
+PG.hostStale = (s, l)=>{
+  const m = /-(first|last)-(\d)$/.exec(l.id || '');
+  return !!m && !(s && s.phase === 'stage' && s.stage === +m[2]);
+};
+PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
 
 /* Pini on the screen: a small older Pini in the corner, a speech bubble and his voice.
    o: {screen: true} on the projector, or {team: ()=>my team id} on a phone; o.state() = the game state now.
@@ -91,19 +100,29 @@ PG.hostUI = o=>{
   const audio = new Audio();
   const q = [];
   let busy = false;
-  const mine = l=>o.screen ? l.to === 'all' : (l.to === (o.team && o.team()) || (l.to === 'all' && !PG.screenAlive()));
+  /* Ayelet 15.12.26: on the projector a line to one team is shown as text only (no voice) */
+  const mine = l=>o.screen ? true : (l.to === (o.team && o.team()) || (l.to === 'all' && !PG.screenAlive()));
+  const silent = l=>!!o.screen && l.to !== 'all';
+  let lastFin = 0;
   function next(){
     if(busy || !q.length) return;
     const st = o.state && o.state();
     /* never over Pini's own videos: wait for the video to end (a line that waited over a minute is not said any more) */
     if(st && st.phase === 'video'){ setTimeout(next, 1000); return; }
+    /* Elkana's rule: nothing over the winners reveal - Pini talks only after the certificate is up */
+    if(st && st.phase === 'winners' && PG.elapsed(st) < PG.winTimes(PG.ranking(st).slice(0, 3).length).cert + 1.5){ setTimeout(next, 500); return; }
+    /* the ending is said in its order (winners, "don't go!", every team, thanks): wait up to 20 s for the missing one */
+    q.sort((a, b)=>(PG.finSeq(a) || 1e9) - (PG.finSeq(b) || 1e9));
+    const h = q[0], hs = PG.finSeq(h);
+    if(hs && hs > lastFin + 1 && Date.now() - h.came < 20000){ setTimeout(next, 500); return; }
     const l = q.shift();
-    if(Date.now() - l.came > 60000) return next();
+    if(hs) lastFin = hs;
+    if(Date.now() - l.came > (hs ? 300000 : 60000) || PG.hostStale(st, l)) return next();
     busy = true;
     box.querySelector('.t').textContent = l.text;
     box.classList.add('on');
     const done = ()=>{ box.classList.remove('talk'); setTimeout(()=>{ box.classList.remove('on'); setTimeout(()=>{ busy = false; next(); }, 450); }, 1600); };
-    if(l.audio){
+    if(l.audio && !silent(l)){
       audio.src = l.audio;
       audio.onended = done;
       audio.onerror = done;
@@ -127,6 +146,19 @@ class PiniEngine {
     this.s = saved && saved.gameId ? saved : PG.fresh();
     this.s.hostKind = o.kind;
     this.s.hostTeam = o.hostTeam || null;
+    /* Ayelet 15.12.26 - Elkana's rules: "the stage never changes while he talks" (hostUntil = when his lines end on the screens),
+       and a results screen waits for his line while it is still being written (pendingUntil) */
+    this.hostUntil = 0;
+    this.pendingUntil = 0;
+    if(window.PININET && PININET.on && PININET.onHost) PININET.onHost(l=>this.heard(l));
+    /* the admin page moved the game (like Elkana's admin): go there at once, out of a pause, Pini or not */
+    if(window.PININET && PININET.on && PININET.onCmd) PININET.onCmd(c=>{
+      if(!(c.step >= 0 && c.step < PG.FLOW.length)) return;
+      this.s.paused = false;
+      this.hostUntil = this.pendingUntil = 0;
+      this.stuck = {};
+      this.go(c.step);
+    });
     this.ch = new BroadcastChannel('pini-game');
     this.ch.onmessage = e=>this.onMsg(e.data || {});
     this.iv = setInterval(()=>this.tick(), 250);
@@ -134,6 +166,19 @@ class PiniEngine {
     this.send();
   }
   stop(){ clearInterval(this.iv); clearInterval(this.beat); this.ch.close(); }
+  /* a line of Pini arrived: the game waits until it was said (its voice length, one line after the other, + the bubble closing) */
+  heard(l){
+    if(!l.text || PG.hostStale(this.s, l)) return;
+    if(l.moment === 'score' || l.moment === 'scoreLast') this.pendingUntil = 0;
+    const add = ms=>{ this.hostUntil = Math.max(this.hostUntil, Date.now()) + ms + 2200; };
+    if(!l.audio) return add(PG.lineMs(l));
+    const a = new Audio();
+    a.preload = 'metadata';
+    a.onloadedmetadata = ()=>add(isFinite(a.duration) ? a.duration * 1000 : PG.lineMs(l));
+    a.onerror = ()=>add(PG.lineMs(l));
+    a.src = l.audio;
+  }
+  talking(){ return Date.now() < Math.max(this.hostUntil + 1500, this.pendingUntil); }
   send(){
     const s = this.s;
     s.v++;
@@ -155,6 +200,18 @@ class PiniEngine {
       return this.send();
     }
     if(m.t === 'leave'){ delete s.teams[m.id]; return this.send(); }
+    /* "המשחק תקוע?" from a phone (like Elkana): most of the teams said it in this step -> move on, even while Pini talks */
+    if(m.t === 'stuck' && m.step === s.step && s.phase === 'stage' && !s.paused){
+      const k = s.gameId + ':' + s.step;
+      if(!this.stuck || this.stuck.k !== k) this.stuck = {k, ids: {}};
+      this.stuck.ids[m.id] = true;
+      const teams = Object.keys(s.teams).filter(id=>s.teams[id].ready).length;
+      if(Object.keys(this.stuck.ids).length > teams/2){
+        this.stuck = null;
+        this.next();
+      }
+      return;
+    }
     /* a team finished a stage (or the stage was ended early and it sent what it had) */
     if(m.t === 'done'){
       const t = s.teams[m.id];
@@ -194,13 +251,20 @@ class PiniEngine {
     /* Pini: the stage results, the winners, and one line to every team's phone at the end */
     if(f.k === 'score'){
       const last = f.stage === PG.STAGES.length - 1;
+      // the score waits for Pini's line (at most 25 seconds), like Elkana's results
+      this.pendingUntil = Date.now() + 25000;
       PG.talk(s, 'score-' + f.stage, last ? 'scoreLast' : 'score', `התוצאות של המבחן: ${PG.facts.stageRows(s)}.${last ? '' : ` הניקוד הכולל עד עכשיו: ${PG.facts.totals(s)}.`}`);
     }
+    /* Ayelet 15.12.26 ("the ending exactly like Elkana's"): after the reveal - the winners, "wait, don't go! I have something to say
+       about every team", a line about every team on the screen (last place first, the winners last), and thank you */
     if(f.k === 'winners'){
       const rank = PG.ranking(s);
-      PG.talk(s, 'winners', 'winners', `המנצחת: ${PG.tname(rank[0])}. כל הדירוג: ${PG.facts.totals(s)}.`);
-      rank.forEach((t, i)=>PG.talk(s, 'end-' + t.id, 'teamEnd', `הקבוצה (אליה אתה מדבר): ${PG.tname(t)}. מקום ${i + 1} מתוך ${rank.length}. ` +
-        PG.STAGES.map((st, j)=>`${st.short}: ${t.scores[j] == null ? 'לא שיחקה' : t.scores[j]}`).join(', ') + `. סך הכול ${PG.total(t)}. המנצחת: ${PG.tname(rank[0])}.`, t.id));
+      let q = 1;
+      PG.talk(s, `fin${q++}-winners`, 'winners', `המנצחת: ${PG.tname(rank[0])}. כל הדירוג: ${PG.facts.totals(s)}.`);
+      PG.talk(s, `fin${q++}-intro`, 'finalIntro', `הקבוצות: ${PG.facts.totals(s)}.`);
+      rank.slice().reverse().forEach(t=>PG.talk(s, `fin${q++}-end-${t.id}`, 'teamEnd', `הקבוצה שעליה אתה מדבר עכשיו: ${PG.tname(t)}. מקום ${rank.indexOf(t) + 1} מתוך ${rank.length}. ` +
+        PG.STAGES.map((st, j)=>`${st.short}: ${t.scores[j] == null ? 'לא שיחקה' : t.scores[j]}`).join(', ') + `. סך הכול ${PG.total(t)}. המנצחת: ${PG.tname(rank[0])}.`));
+      PG.talk(s, `fin${q++}-thanks`, 'thanks', `המנצחת: ${PG.tname(rank[0])}.`);
     }
   }
   next(){ if(this.s.step < PG.FLOW.length - 1) this.go(this.s.step + 1); }
@@ -230,12 +294,14 @@ class PiniEngine {
       PG.talk(s, 'welcome', 'welcome', n ? `כבר הצטרפו ${n} קבוצות. מחכים לשאר הקבוצות.` : 'עוד אין קבוצות. מחכים שהקבוצות יצטרפו מהטלפונים.');
     }
     if(s.paused) return;
-    if(s.timer && PG.left(s) <= 0 && (s.phase === 'recap' || s.phase === 'score' || s.phase === 'stage')) return this.next();
+    /* never move on while Pini talks (the projector's "continue" still can) */
+    const hold = this.talking();
+    if(s.timer && PG.left(s) <= 0 && (s.phase === 'recap' || s.phase === 'score' || s.phase === 'stage')){ if(!hold) this.next(); return; }
     if(s.phase === 'stage'){
       // every team finished: a short breath, then the score
       const all = s.players.length > 0 && s.players.every(id=>!s.teams[id] || s.teams[id].scores[s.stage] != null);
       if(all && !s.doneAt){ s.doneAt = Date.now(); this.send(); }
-      else if(all && Date.now() - s.doneAt > 2500) this.next();
+      else if(all && Date.now() - s.doneAt > 2500 && !hold) this.next();
     }
   }
   setWanted(name, photo, gender){
@@ -310,19 +376,210 @@ PG.scoreUpdate = s=>{
 /* the winners: starts golden-bright (the announcement video ends in golden light), then 3rd, 2nd, drums and 1st */
 PG.winTimes = n=>n >= 3 ? {3: 3, 2: 5.5, drum: 7, 1: 10, cert: 12.5} : n === 2 ? {2: 3, drum: 4.5, 1: 7.5, cert: 10} : {drum: 1.5, 1: 4.5, cert: 7};
 PG.winnersHTML = (s, me)=>{
+  PG._me = me;
+  PG._lastState = s;
   const R = PG.ranking(s).slice(0, 3), rest = PG.ranking(s).slice(3);
   const pod = (t, place)=>t ? `<div class="pod p${place}${t.id === me ? ' me' : ''}" data-place="${place}">
-      <div class="medal">${['', '🥇', '🥈', '🥉'][place]}</div><div class="ph" style="background-image:url('${PG.face(t.id)}')"></div>
+      <div class="lamp" aria-hidden="true"><b></b><i></i></div><div class="cone" aria-hidden="true"></div><div class="medal">${['', '🥇', '🥈', '🥉'][place]}</div><div class="faces">${PG.photos(t.id).slice(0, 4).map(p=>`<span style="background-image:url('${p}')"></span>`).join('')}</div>
       <div class="nm">${PG.esc(t.name)}</div><div class="pts">${PG.total(t)} נקודות</div><div class="block">${place}</div></div>` : '';
   const w = R[0];
   return `<div class="gold-start"></div><div class="winners">
-    <h1>🔍 מי מצא את הנעדר?</h1>
+    <div class="case"><span class="stamp">התיק נסגר ✔</span><h1>מי מצא את <em>${PG.esc(s.wanted.name || 'הנעדר')}</em>?</h1></div>
     <div class="podium">${pod(R[1], 2)}${pod(R[0], 1)}${pod(R[2], 3)}</div>
     <div class="drum" id="drum">🥁 תופים...</div>
     ${rest.length ? `<div class="rest">${rest.map((t, i)=>`<span${t.id === me ? ' class="me"' : ''}>${i + 4}. ${PG.esc(t.name)} · ${PG.total(t)}</span>`).join('')}</div>` : ''}
     ${w ? `<div class="cert" id="cert"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt=""><div><div class="ct">תעודת בלש מצטיין</div>
       <div class="cn">${PG.esc(w.name)}</div><div class="cs">מצאו את ${PG.esc(s.wanted.name || 'הנעדר')}! חתום: פיני הבלש 🔍</div></div></div>` : ''}
+    ${me ? `<div class="selfie" id="selfie"><img src="תמונות/פיני-מבוגר/מעטפה-שקוף.webp" alt=""><div><b>רוצים תמונה עם פיני? 📸</b>
+      <p>כולם נכנסים לתמונה, ופיני מצטרף עם המעטפה! התמונה נשארת רק בטלפון שלכם.</p>
+      <label class="sbtn">📸 מצטלמים עם פיני<input type="file" accept="image/*" capture="user" hidden onchange="PG.selfie(this)"></label></div></div><div id="selfieOut"></div>
+      <div class="endbtns" id="endBtns"><button class="sbtn" type="button" onclick="PG.certImage()">🏅 תעודה לשיתוף בוואטסאפ</button>
+      <button class="sbtn" type="button" onclick="PG.truth()">🔍 מה באמת היה?</button></div><div id="certOut"></div><div id="truthOut"></div>`
+      : `<img class="envelope" id="envelope" src="תמונות/פיני-מבוגר/מעטפה-שקוף.webp" alt="">`}
     <div class="confetti" id="confetti"></div></div>`;
+};
+/* show a made picture with "save" / "send in WhatsApp" (the selfie and the certificate) */
+PG.showPic = async (cv, outId, name, title)=>{
+  const out = PG.$(outId);
+  const blob = await new Promise(r=>cv.toBlob(r, 'image/jpeg', 0.9)), url = URL.createObjectURL(blob);
+  const f2 = new File([blob], name, {type: 'image/jpeg'});
+  out.innerHTML = `<img class="selfie-img" src="${url}" alt="${PG.esc(title)}"><div class="srow"><a class="sbtn" href="${url}" download="${name}">💾 שמירה בטלפון</a>` +
+    (navigator.canShare && navigator.canShare({files: [f2]}) ? '<button class="sbtn" type="button">📤 שליחה בוואטסאפ</button>' : '') + '</div>';
+  const sh = out.querySelector('button');
+  if(sh) sh.onclick = ()=>navigator.share({files: [f2], title}).catch(()=>{});
+  out.scrollIntoView({behavior: 'smooth', block: 'center'});
+};
+PG.loadImg = src=>new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
+/* Ayelet 15.12.26 ("like Elkana's certificate - here with Pini and the envelope"): the team's certificate as a picture to share -
+   the place, the team's faces, the points of every stage, and Pini holding the golden envelope */
+PG.certImage = async ()=>{
+  const out = PG.$('certOut'), s = PG._lastState, t = s && s.teams[PG._me];
+  if(!out || !t) return;
+  out.innerHTML = '<p class="snote">🏅 מכינים את התעודה…</p>';
+  try{
+    const rank = PG.ranking(s), place = rank.indexOf(t), pini = await PG.loadImg('תמונות/פיני-מבוגר/מעטפה-שקוף.webp');
+    const W = 1080, H = 1350, cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const x = cv.getContext('2d'), font = 'Rubik, Arial, sans-serif';
+    /* old paper with a double gold frame */
+    const bg = x.createRadialGradient(W/2, H/2, 100, W/2, H/2, 900);
+    bg.addColorStop(0, '#fff8e6');
+    bg.addColorStop(1, '#f0d896');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#8f6a1f';
+    x.lineWidth = 14;
+    x.strokeRect(30, 30, W - 60, H - 60);
+    x.lineWidth = 4;
+    x.strokeRect(56, 56, W - 112, H - 112);
+    x.direction = 'rtl';
+    x.textAlign = 'center';
+    x.fillStyle = '#8f6a1f';
+    x.font = `800 52px ${font}`;
+    x.fillText('🔍 תעודת בלש מצטיין', W/2, 150);
+    x.fillStyle = '#1d2440';
+    x.font = `900 96px ${font}`;
+    x.fillText(place === 0 ? '🏆 מקום ראשון!' : `מקום ${place + 1}`, W/2, 270);
+    let fs = 84;
+    do{ x.font = `900 ${fs}px ${font}`; fs -= 4; }while(x.measureText(t.name).width > W - 200 && fs > 34);
+    x.fillStyle = '#b4441c';
+    x.fillText(t.name, W/2, 380);
+    /* the team's faces in a row */
+    const faces = PG.photos(t.id).slice(0, 5), D = 150, gap = 24, row = faces.length*D + (faces.length - 1)*gap;
+    for(let i = 0; i < faces.length; i++){
+      try{
+        const im = await PG.loadImg(faces[i]), cx = W/2 + row/2 - D/2 - i*(D + gap), cy = 500, k = Math.max(D/im.width, D/im.height);
+        x.save();
+        x.beginPath();
+        x.arc(cx, cy, D/2, 0, Math.PI*2);
+        x.clip();
+        x.drawImage(im, cx - im.width*k/2, cy - im.height*k/2, im.width*k, im.height*k);
+        x.restore();
+        x.lineWidth = 7;
+        x.strokeStyle = '#e0a940';
+        x.beginPath();
+        x.arc(cx, cy, D/2, 0, Math.PI*2);
+        x.stroke();
+      }catch(e){}
+    }
+    /* what they did */
+    x.fillStyle = '#1d2440';
+    x.font = `700 44px ${font}`;
+    x.fillText(`מצאו את ${s.wanted.name || 'הנעדר'}!`, W/2, 660);
+    x.textAlign = 'right';
+    x.font = `700 40px ${font}`;
+    PG.STAGES.forEach((st, j)=>x.fillText(`${st.icon} ${st.name}: ${t.scores[j] == null ? '—' : t.scores[j]}`, W - 110, 760 + j*62));
+    x.font = `900 54px ${font}`;
+    x.fillStyle = '#b4441c';
+    x.fillText(`סך הכול: ${PG.total(t)} נקודות`, W - 110, 980);
+    x.fillStyle = '#8f6a1f';
+    x.font = `700 36px ${font}`;
+    x.fillText('חתום: פיני הבלש 🔍', W - 110, 1080);
+    x.direction = 'ltr';
+    x.font = `800 34px ${font}`;
+    x.fillText('getfamgame.com', W - 110, 1260);
+    /* Pini with the envelope, bottom left */
+    const pw = 400, ph = pw*pini.height/pini.width;
+    x.drawImage(pini, 50, H - ph - 40, pw, ph);
+    await PG.showPic(cv, 'certOut', 'pini-certificate.jpg', 'התעודה שלנו מפיני הבלש');
+  }catch(e){
+    out.innerHTML = '<p class="snote">לא הצלחנו להכין את התעודה — נסו שוב.</p>';
+  }
+};
+/* Ayelet 15.12.26 ("at the end, a way to see what really happened in every stage, like Elkana") - from what this phone played */
+PG.truth = ()=>{
+  const out = PG.$('truthOut'), s = PG._lastState;
+  if(!out || !s) return;
+  if(out.innerHTML){ out.innerHTML = ''; return; }
+  const info = st=>{ try{ return JSON.parse(sessionStorage.getItem('pini-info-' + s.gameId + '-' + st) || 'null'); }catch(e){ return null; } };
+  const name = PG.esc(s.wanted.name || 'הנעדר'), none = '<p class="tnote">לא שיחקתם את המבחן הזה בטלפון הזה.</p>';
+  const a = info(0), b = info(1), c = info(2);
+  out.innerHTML = `<div class="truth">
+    <h3>🎈 ${PG.STAGES[0].name}</h3>${a ? `<p>פוצצתם <b>${a.good}</b> בלונים של ${name} ✔️<br>פוצצתם <b>${a.bad}</b> בלונים של אחרים ❌<br>פספסתם <b>${a.miss}</b> בלונים של ${name} 🎈</p>` : none}
+    <h3>👁️ ${PG.STAGES[1].name}</h3>${b && b.results ? b.results.map(r=>`<p>${PG.esc(r.place)}: ${name} הופיע/ה <b>${r.truth}</b> פעמים · אמרתם ${r.guess} ${r.guess === r.truth ? '🎯' : ''} (+${r.pts})</p>`).join('') : none}
+    <h3>🔍 ${PG.STAGES[2].name}</h3>${c && c.parts ? `<div class="tparts">${c.parts.map((p, i)=>`<div class="tp"><canvas data-i="${i}" width="150" height="150"></canvas><span>${p.ok ? '✅' : '❌'} ${PG.esc(p.name)}</span></div>`).join('')}</div>` : none}
+  </div>`;
+  /* every close-up: the place in the big picture where it really was */
+  if(c && c.parts) out.querySelectorAll('canvas').forEach(cv=>{
+    const p = c.parts[+cv.dataset.i];
+    PG.loadImg(p.scene).then(im=>{
+      const k = im.naturalWidth/p.W, side = 420*k, cx = (p.hit.x + p.hit.s/2)*k, cy = (p.hit.y + p.hit.s/2)*k, g = cv.getContext('2d');
+      g.drawImage(im, cx - side/2, cy - side/2, side, side, 0, 0, 150, 150);
+      g.strokeStyle = '#ffd77a';
+      g.lineWidth = 4;
+      const r = Math.max(14, p.hit.s*k/side*150/2 + 8);
+      g.beginPath();
+      g.arc(75, 75, r, 0, Math.PI*2);
+      g.stroke();
+    }).catch(()=>{});
+  });
+  out.scrollIntoView({behavior: 'smooth', block: 'start'});
+};
+/* Ayelet 15.12.26 ("like Elkana: a photo with him") - the team's photo with Pini holding the golden envelope; made on the phone only */
+PG.selfie = async inp=>{
+  const file = inp.files && inp.files[0], out = PG.$('selfieOut');
+  if(!file || !out) return;
+  out.innerHTML = '<p class="snote">✨ פיני נכנס לתמונה…</p>';
+  try{
+    const load = src=>new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
+    const photo = await load(URL.createObjectURL(file)), pini = await load('תמונות/פיני-מבוגר/מעטפה-שקוף.webp');
+    const s = PG._lastState, t = s && s.teams[PG._me], rank = s ? PG.ranking(s) : [], place = t ? rank.indexOf(t) : -1;
+    const W = 1080, H = 1350, cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const x = cv.getContext('2d'), font = 'Rubik, Arial, sans-serif';
+    const bg = x.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#1d2c5e');
+    bg.addColorStop(1, '#0f1a3a');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, W, H);
+    /* the photo fills its frame (cut at the edges, not stretched) */
+    const PX = 40, PY = 170, PW = W - 80, PH = 880, k = Math.max(PW / photo.width, PH / photo.height);
+    x.save();
+    x.beginPath();
+    x.roundRect ? x.roundRect(PX, PY, PW, PH, 30) : x.rect(PX, PY, PW, PH);
+    x.clip();
+    x.drawImage(photo, PX + (PW - photo.width * k) / 2, PY + (PH - photo.height * k) / 2, photo.width * k, photo.height * k);
+    x.restore();
+    x.lineWidth = 12;
+    x.strokeStyle = '#e8b45a';
+    x.beginPath();
+    x.roundRect ? x.roundRect(PX, PY, PW, PH, 30) : x.rect(PX, PY, PW, PH);
+    x.stroke();
+    /* the banner on top: the place */
+    x.direction = 'rtl';
+    x.textAlign = 'center';
+    x.fillStyle = '#ffd77a';
+    x.font = `900 84px ${font}`;
+    x.fillText(place === 0 ? '🏆 מקום ראשון!' : place > 0 ? `מקום ${place + 1}` : '🔍 בלשים מצטיינים', W / 2, 125);
+    /* Pini with the envelope comes into the picture, bottom left */
+    const pw = 430, ph = pw * pini.height / pini.width;
+    x.drawImage(pini, 0, H - ph + 20, pw, ph);
+    /* the team name and points on the right */
+    x.textAlign = 'right';
+    x.fillStyle = '#fff6dc';
+    let fs = 74;
+    do{ x.font = `900 ${fs}px ${font}`; fs -= 4; }while(x.measureText(t ? t.name : '').width > 560 && fs > 30);
+    x.fillText(t ? t.name : '', W - 70, 1150);
+    x.fillStyle = '#ffd77a';
+    x.font = `700 46px ${font}`;
+    x.fillText(`${t ? PG.total(t) : 0} נקודות · פיני הבלש`, W - 70, 1220);
+    x.direction = 'ltr';
+    x.font = `900 38px ${font}`;
+    x.fillStyle = '#e8b45a';
+    x.fillText('getfamgame.com', W - 70, 1295);
+    const blob = await new Promise(r=>cv.toBlob(r, 'image/jpeg', 0.9)), url = URL.createObjectURL(blob);
+    const f2 = new File([blob], 'pini-photo.jpg', {type: 'image/jpeg'});
+    out.innerHTML = `<img class="selfie-img" src="${url}" alt="התמונה שלכם עם פיני"><div class="srow"><a class="sbtn" href="${url}" download="pini-photo.jpg">💾 שמירה בטלפון</a>` +
+      (navigator.canShare && navigator.canShare({files: [f2]}) ? '<button class="sbtn" type="button" id="selfieShare">📤 שליחה בוואטסאפ</button>' : '') + '</div>';
+    const sh = PG.$('selfieShare');
+    if(sh) sh.onclick = ()=>navigator.share({files: [f2], title: 'התמונה שלנו עם פיני הבלש'}).catch(()=>{});
+    out.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }catch(e){
+    out.innerHTML = '<p class="snote">לא הצלחנו להכין את התמונה — נסו שוב.</p>';
+  }
+  inp.value = '';
 };
 PG.winnersUpdate = (s, sound)=>{
   const n = PG.ranking(s).slice(0, 3).length, T = PG.winTimes(n), el = PG.elapsed(s);
@@ -333,13 +590,196 @@ PG.winnersUpdate = (s, sound)=>{
   document.querySelector('.winners') && document.querySelector('.winners').classList.toggle('done', first);
   const cert = PG.$('cert');
   if(cert && el >= T.cert && !cert.classList.contains('on')){ cert.classList.add('on'); cert.scrollIntoView({behavior: 'smooth', block: 'end'}); }
-  if(first && !PG._confetti){ PG._confetti = true; PG.confetti(); }
+  /* the photo with Pini / Pini with the envelope - a moment after the certificate */
+  ['selfie', 'envelope', 'endBtns'].forEach(id=>{ const e = PG.$(id); if(e) e.classList.toggle('on', el >= T.cert + 2); });
+  PG._lastState = s;
+  if(first && !PG._confetti){ PG._confetti = true; PG.confetti(); PG.fireworks(sound && !s.paused); }
   if(sound && !s.paused){
     if(el >= T.drum && !PG._drum){ PG._drum = true; PG.sndDrumRoll((T[1] - T.drum)); }
-    if(first && !PG._cymbal){ PG._cymbal = true; PG.sndCymbal(); }
+    if(first && !PG._cymbal){ PG._cymbal = true; PG.sndCymbal(); PG.sndFanfare(); }
+    /* (16.12.26, like Elkana) 3rd and 2nd place - a whoosh up and bells, 2nd a bit higher */
+    [3, 2].forEach(p=>{ if(T[p] != null && el >= T[p] && !PG._placed[p]){ PG._placed[p] = true; PG.sndPlace(p === 2); } });
   }
 };
-PG.resetWinners = ()=>{ PG._confetti = PG._drum = PG._cymbal = false; };
+/* Ayelet 15.12.26 ("like Elkana: 3rd, 2nd, then 1st with drums and fireworks") - Elkana's fireworks (work.html playFireworks):
+   4 bursts over the whole screen (about 3 s), each with a whistle up, a bang and a crackle; a canvas that catches no touches */
+PG.fireworks = sound=>{
+  const BURSTS = [[0.15, 0.3, 0.35], [0.7, 0.72, 0.28], [1.3, 0.5, 0.22], [1.9, 0.25, 0.3]];
+  if(sound) try{
+    const ctx = PG.audio();
+    const out = ctx.createDynamicsCompressor();
+    out.threshold.value = -12;
+    out.ratio.value = 5;
+    const master = ctx.createGain();
+    master.gain.value = 0.4;
+    out.connect(master);
+    master.connect(ctx.destination);
+    const noise = secs=>{ const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*secs), ctx.sampleRate), d = b.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; return b; };
+    const bangBuf = noise(0.6), tick = noise(0.02);
+    BURSTS.forEach(([when], i)=>{
+      const t0 = ctx.currentTime + 0.05 + when - 0.45;
+      /* the whistle going up */
+      const w = ctx.createOscillator(), wg = ctx.createGain();
+      w.frequency.setValueAtTime(700 + i*60, t0);
+      w.frequency.exponentialRampToValueAtTime(1900 + i*80, t0 + 0.42);
+      wg.gain.setValueAtTime(0.0001, t0);
+      wg.gain.exponentialRampToValueAtTime(0.12, t0 + 0.05);
+      wg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.44);
+      w.connect(wg);
+      wg.connect(out);
+      w.start(t0);
+      w.stop(t0 + 0.46);
+      /* the bang: a noise burst + a low thump */
+      const at = t0 + 0.45, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = bangBuf;
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(3000, at);
+      f.frequency.exponentialRampToValueAtTime(300, at + 0.5);
+      g.gain.setValueAtTime(1, at);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.55);
+      s.connect(f);
+      f.connect(g);
+      g.connect(out);
+      s.start(at);
+      s.stop(at + 0.6);
+      const th = ctx.createOscillator(), tg = ctx.createGain();
+      th.frequency.setValueAtTime(140, at);
+      th.frequency.exponentialRampToValueAtTime(55, at + 0.3);
+      tg.gain.setValueAtTime(0.8, at);
+      tg.gain.exponentialRampToValueAtTime(0.001, at + 0.35);
+      th.connect(tg);
+      tg.connect(out);
+      th.start(at);
+      th.stop(at + 0.4);
+      /* the crackle: many tiny sparks */
+      for(let k = 0; k < 22; k++){
+        const ct = at + 0.15 + Math.random()*0.7, cs = ctx.createBufferSource(), cf = ctx.createBiquadFilter(), cg = ctx.createGain();
+        cs.buffer = tick;
+        cf.type = 'highpass';
+        cf.frequency.value = 3000;
+        cg.gain.setValueAtTime(0.25 + Math.random()*0.3, ct);
+        cg.gain.exponentialRampToValueAtTime(0.001, ct + 0.02);
+        cs.connect(cf);
+        cf.connect(cg);
+        cg.connect(out);
+        cs.start(ct);
+        cs.stop(ct + 0.025);
+      }
+    });
+  }catch(e){}
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45';
+  document.body.appendChild(cv);
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, g2 = cv.getContext('2d'), parts = [], start = performance.now();
+  const COLORS = ['#ffd54a', '#ff5252', '#29b6f6', '#66bb6a', '#ab47bc', '#ff9800', '#ec407a'];
+  /* the size grows with the screen (a phone and a projector both see it well) */
+  const R = Math.max(3.5, Math.min(W, H)/110), SP = Math.max(1, Math.min(W, H)/380);
+  BURSTS.forEach(([when, x, y])=>setTimeout(()=>{
+    const col = COLORS[Math.floor(Math.random()*COLORS.length)], col2 = COLORS[Math.floor(Math.random()*COLORS.length)], n = 90;
+    for(let i = 0; i < n; i++){
+      const a = i/n*Math.PI*2, v = (2.5 + Math.random()*4.5)*SP;
+      parts.push({x: x*W, y: y*H, px: x*W, py: y*H, vx: Math.cos(a)*v, vy: Math.sin(a)*v, life: 1, col: i % 3 ? col : col2});
+    }
+  }, when*1000));
+  const step = now=>{
+    g2.clearRect(0, 0, W, H);
+    parts.forEach(p=>{
+      p.px = p.x;
+      p.py = p.y;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06*SP;
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+      p.life -= 0.011;
+      if(p.life <= 0) return;
+      g2.globalAlpha = p.life;
+      /* a short tail + a glowing spark */
+      g2.strokeStyle = p.col;
+      g2.lineWidth = R*0.7;
+      g2.beginPath();
+      g2.moveTo(p.px - p.vx*2, p.py - p.vy*2);
+      g2.lineTo(p.x, p.y);
+      g2.stroke();
+      g2.shadowColor = p.col;
+      g2.shadowBlur = R*2;
+      g2.fillStyle = p.col;
+      g2.beginPath();
+      g2.arc(p.x, p.y, R, 0, Math.PI*2);
+      g2.fill();
+      g2.shadowBlur = 0;
+    });
+    if(now - start < 4200) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
+};
+PG.resetWinners = ()=>{ PG._confetti = PG._drum = PG._cymbal = false; PG._placed = {}; };
+PG._placed = {};
+/* Elkana's sounds (work.html playPlaceReveal / SOUND_FINALE), Ayelet 16.12.26: "first place - a sound, the last places - sounds, like Elkana" */
+PG.sndPlace = second=>{
+  try{
+    const ctx = PG.audio(), t0 = ctx.currentTime + 0.03;
+    const out = ctx.createDynamicsCompressor();
+    out.threshold.value = -12;
+    out.ratio.value = 4;
+    const master = ctx.createGain();
+    master.gain.value = 0.38;
+    out.connect(master);
+    master.connect(ctx.destination);
+    /* the whoosh: noise that sweeps up */
+    const len = 0.45, b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*len), ctx.sampleRate), d = b.getChannelData(0);
+    for(let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+    const ns = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain();
+    ns.buffer = b;
+    nf.type = 'bandpass';
+    nf.Q.value = 1.2;
+    nf.frequency.setValueAtTime(600, t0);
+    nf.frequency.exponentialRampToValueAtTime(4000, t0 + len);
+    ng.gain.setValueAtTime(0.0001, t0);
+    ng.gain.exponentialRampToValueAtTime(0.5, t0 + len*0.8);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+    ns.connect(nf);
+    nf.connect(ng);
+    ng.connect(out);
+    ns.start(t0);
+    ns.stop(t0 + len);
+    /* the bells: a quick rising arpeggio that lands on a ringing chord */
+    const at = t0 + len - 0.05, base = second ? 1.26 : 1, notes = second ? [523, 659, 784, 1047] : [523, 659, 784];
+    const bell = (f, s, dur, v)=>[[1, v], [2.76, v*0.25]].forEach(([mul, vol])=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f*base*mul;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(vol, s + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+      o.connect(g);
+      g.connect(out);
+      o.start(s);
+      o.stop(s + dur + 0.05);
+    });
+    notes.forEach((f, i)=>bell(f, at + i*0.07, 0.5, 0.5));
+    const ring = at + notes.length*0.07;
+    [523, 659, 784].forEach(f=>bell(f*2, ring, second ? 1.6 : 1.2, 0.35));
+  }catch(e){}
+};
+/* the winners' fanfare (Elkana's SOUND_FINALE) */
+PG.sndFanfare = ()=>{
+  try{
+    const ctx = PG.audio(), t0 = ctx.currentTime + 0.05;
+    [[392, 0, .2, 'square'], [392, .2, .12, 'square'], [392, .34, .12, 'square'], [523, .5, .5, 'square'], [659, 1.05, .2], [784, 1.25, .2], [1047, 1.45, .9], [784, 1.45, .9], [659, 1.45, .9]].forEach(([freq, start, len, type])=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'triangle';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0 + start);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + len);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t0 + start);
+      o.stop(t0 + start + len + 0.05);
+    });
+  }catch(e){}
+};
 PG.confetti = ()=>{
   const box = PG.$('confetti');
   if(!box) return;
@@ -501,6 +941,11 @@ PG.syncVideo = (v, s, o)=>{
     v.onerror = ()=>setTimeout(()=>o.onEnded && o.onEnded(file), 1500);
   }
   const target = s.video.t + (s.video.playing ? (Date.now() - s.video.at)/1000 : 0);
+  /* the same video started again ("back to the start") or was stopped/continued: every device, the host too, goes to its point */
+  if(v.dataset.at !== String(s.video.at)){
+    v.dataset.at = String(s.video.at);
+    if(v.readyState > 0 && Math.abs(v.currentTime - target) > 0.5) v.currentTime = target;
+  }
   if(s.video.playing){
     // followers jump to where the host is when they drift too far
     if(!o.host && v.readyState > 0 && Math.abs(v.currentTime - target) > 1.5) v.currentTime = target;
@@ -518,24 +963,54 @@ PG.syncVideo = (v, s, o)=>{
   }
 };
 
+/* "you can press only after Pini finishes" - a short note instead of moving on (like Elkana's elkGate) */
+PG.gate = ()=>{
+  let t = PG.$('piniToast');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'piniToast';
+    t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;z-index:10000;top:18px;left:50%;transform:translateX(-50%);background:#fff8e6;color:#1d2440;border:3px solid #e8b45a;border-radius:18px;padding:10px 18px;font:800 18px Rubik,Arial,sans-serif;text-align:center;box-shadow:0 6px 18px #0008;direction:rtl;transition:opacity .3s';
+    document.body.appendChild(t);
+  }
+  t.innerHTML = '⏳ אפשר ללחוץ רק אחרי שפיני מסיים לדבר<br><small>עוד רגע ממשיכים 🙂</small>';
+  t.style.opacity = 1;
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>{ t.style.opacity = 0; }, 2800);
+};
 /* ---------- the host's buttons: stop / continue, and one button that moves on ---------- */
 PG.mountControls = (engine, o)=>{
   const bar = document.createElement('div');
   bar.className = 'ctl';
-  bar.innerHTML = `<button class="stop" id="cPause">⏸️ עצור</button><button class="go" id="cGo"></button>
+  bar.innerHTML = `<button class="stop" id="cPause">⏸️ עצור</button><button class="go" id="cGo"></button><button id="cBack" hidden>⏮️ חזור להתחלה</button>
     <button id="cNew" hidden>🔄 משחק חדש</button><span class="info" id="cInfo"></span>`;
   (o && o.parent || document.body).appendChild(bar);
   const s = ()=>engine.s;
   PG.$('cPause').onclick = ()=>{ PG.audio(); engine.pause(!s().paused); };
   PG.$('cGo').onclick = ()=>{
     PG.audio();
+    /* Elkana's rule (27.11.26): "start / got it / continue" wait while he talks - a press only says why.
+       Skipping a video and ending a stuck stage still work */
+    if((s().phase === 'lobby' || s().phase === 'recap' || s().phase === 'score') && engine.talking()) return PG.gate();
     if(s().phase === 'lobby') engine.start(); else engine.next();
+  };
+  /* Ayelet 16.12.26: "back to the start" - only on the projector, only in a video or an explanation (never once a stage started):
+     the video of this part plays again from its beginning, then the explanation */
+  PG.$('cBack').onclick = ()=>{
+    const st = s();
+    if(st.hostKind !== 'screen' || !(st.phase === 'video' || st.phase === 'recap')) return;
+    engine.go(st.phase === 'recap' && PG.FLOW[st.step - 1] && PG.FLOW[st.step - 1].k === 'video' ? st.step - 1 : st.step);
   };
   PG.$('cNew').onclick = ()=>{ if(confirm('להתחיל משחק חדש? כל הקבוצות והניקוד יימחקו.')) engine.newGame(); };
   const LABEL = {lobby: '▶️ התחל', video: '⏭️ דלג על הסרטון', recap: '👍 מעולה, הבנו', stage: '⏭️ לסיים את המבחן', score: '➜ המשך', winners: ''};
   return function update(){
     const st = s(), go = PG.$('cGo'), p = PG.$('cPause');
     go.textContent = LABEL[st.phase] || '';
+    PG.$('cBack').hidden = !(st.hostKind === 'screen' && (st.phase === 'video' || st.phase === 'recap'));
+    /* grey with ⏳ while Pini talks (Elkana's rule) */
+    const wait = (st.phase === 'lobby' || st.phase === 'recap' || st.phase === 'score') && engine.talking();
+    go.style.opacity = wait ? .5 : '';
+    if(wait) go.textContent = '⏳ ' + go.textContent;
     go.hidden = st.phase === 'winners';
     const ready = Object.values(st.teams).filter(t=>t.ready).length;
     go.disabled = st.phase === 'lobby' && !(ready > 0 && st.wanted.name && PG.wantedPhoto());

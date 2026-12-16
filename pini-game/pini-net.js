@@ -209,6 +209,20 @@
       }, e=>console.warn('pini-net host', e));
     }).catch(()=>{});
   };
+  /* Ayelet 15.12.26 - like Elkana: the admin page moves the game to a step (cmd/*, written only by the admin).
+     Only commands written after this page opened count */
+  N.onCmd = cb=>{
+    N.ready.then(()=>{
+      const opened = Date.now() - 5000;
+      F.onSnapshot(F.collection(db, 'piniGames', G, 'cmd'), snap=>{
+        snap.docChanges().forEach(c=>{
+          if(c.type !== 'added') return;
+          const d = c.doc.data(), at = d.at && d.at.toMillis ? d.at.toMillis() : Date.now();
+          if(at >= opened) cb(d);
+        });
+      }, e=>console.warn('pini-net cmd', e));
+    }).catch(()=>{});
+  };
 
   /* what a device shows when the link is wrong or the game is not open now */
   N.fail = el=>{

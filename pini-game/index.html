@@ -55,7 +55,8 @@ input[type=text],select{width:100%;padding:11px 12px;font:inherit;font-size:17px
 .wanted .n{font-size:20px}
 .voice{position:absolute;top:12px;left:12px;background:#ffffff22;border:0;color:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 /* play */
-#play{padding:0;background:linear-gradient(#3f86d6,#7fb9ee 45%,#bfe0f8 80%,#e6f3fb)}
+/* Ayelet 16.12.26 (her picture: red balloons over the night street) - the street of Pini's page behind the balloons */
+#play{padding:0;background:linear-gradient(#0f1a3a55,#0f1a3a22 40%,#0f1a3a55),url('תמונות/רחוב-לילה.webp') center bottom/cover no-repeat,#0f1a3a}
 .hud{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#5a2331e6;color:#fff}
 .hud .box{flex:1;text-align:center;font-size:12px;opacity:.95}
 .hud .box b{display:block;font-size:24px;font-weight:800;line-height:1.1}
@@ -72,7 +73,7 @@ input[type=text],select{width:100%;padding:11px 12px;font:inherit;font-size:17px
   background:radial-gradient(circle,rgba(255,253,235,1) 0 14%,rgba(255,244,200,.55) 26%,rgba(255,244,200,0) 70%)}
 /* latex balloon: egg shape, deep shading toward the edges, a sharp specular highlight and a glossy film over the printed photo */
 .bl{position:absolute;top:0;left:0;will-change:transform;cursor:pointer;filter:drop-shadow(0 14px 10px rgba(20,50,90,.18))}
-.bl-body{position:relative;width:100%;aspect-ratio:1/1.2;border-radius:50% 50% 50% 50%/45% 45% 55% 55%;padding:13% 13% 20%;
+.bl-body{position:relative;width:100%;aspect-ratio:1/1.2;border-radius:50% 50% 50% 50%/47% 47% 53% 53%;padding:7.5% 7.5% 11%;aspect-ratio:1/1.1;
   background:radial-gradient(ellipse 75% 65% at 38% 30%,color-mix(in srgb,var(--c) 55%,#fff) 0%,var(--c) 42%,color-mix(in srgb,var(--c) 72%,#000) 82%,color-mix(in srgb,var(--c) 45%,#000) 100%)}
 .bl-body img{position:relative;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;pointer-events:none;
   box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 80%,#fff),0 0 10px 4px color-mix(in srgb,var(--c) 70%,#000)}
@@ -84,7 +85,9 @@ input[type=text],select{width:100%;padding:11px 12px;font:inherit;font-size:17px
   box-shadow:inset -9px -14px 20px rgba(0,0,0,.25),inset 5px 6px 12px rgba(255,255,255,.18)}
 .bl-knot{position:relative;width:11%;height:6%;margin:-3px auto 0;border-radius:30% 30% 45% 45%;
   background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--c) 70%,#fff),color-mix(in srgb,var(--c) 60%,#000));clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
-.bl-str{display:block;width:16%;height:50%;margin:-1px auto 0;pointer-events:none;overflow:visible}
+.bl-str{display:block;width:18%;height:55%;margin:-4px auto 0;pointer-events:none;overflow:visible}
+/* a red satin bow under the knot, like her picture */
+.bl-bow{display:block;width:42%;margin:-6% auto 0;position:relative;z-index:1;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .bl.bad .bl-body{animation:shake .35s}
 .bl.bad .bl-body img{outline:5px solid var(--red);outline-offset:-2px}
 .shard{position:absolute;pointer-events:none;will-change:transform,opacity;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--c) 60%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 60%,#000))}
@@ -249,7 +252,8 @@ const PTS_SPEED_MAX = 100;        // extra points for popping early (high on scr
 const PTS_WRONG = -150;           // penalty for touching someone else
 const TARGET_RATIO = 0.36;        // share of balloons that show the main character
 const MAX_GROUP = 5;               // most players in one group (Ayelet 12.12.26)
-const BALLOON_COLORS = ['#e2465a','#3b82f6','#f59e0b','#10b981','#8b5cf6','#ec4899','#06b6d4','#f97316'];
+/* Ayelet 16.12.26 - red balloons like her picture (a few shades of red, so they are not all the same) */
+const BALLOON_COLORS = ['#e3121b','#d40d1c','#ee1c25','#c80f1f'];
 
 /* ---------- state ---------- */
 const S = {occ:'bday', gender:'m', name:'', main:null, group:[], voice:false, team:'', players:3};
@@ -445,9 +449,8 @@ function startCountdown(){
 }
 function resetField(){
   field.querySelectorAll('.bl,.shard,.ring,.float,.cloud,.sun').forEach(e=>e.remove());
-  // sun glow and a few soft drifting clouds
-  const sun = document.createElement('div'); sun.className = 'sun'; field.appendChild(sun);
-  for(let i=0;i<5;i++){
+  // (16.12.26) the night street is the picture behind - no sun or clouds
+  for(let i=0;i<0;i++){
     const c = document.createElement('div'); c.className = 'cloud';
     const sc = 0.7 + Math.random()*0.9;
     Object.assign(c.style, {top:(6 + i*18 + Math.random()*6)+'%', left:(Math.random()*65)+'%', scale:String(sc),
@@ -480,8 +483,10 @@ function spawn(p){
   el.style.width = size + 'px';
   el.style.setProperty('--c', BALLOON_COLORS[Math.floor(Math.random()*BALLOON_COLORS.length)]);
   el.innerHTML = `<div class="bl-body"><img src="${face}" alt=""><div class="bl-gloss"></div></div><div class="bl-knot"></div>` +
-    `<svg class="bl-str" viewBox="0 0 10 60" preserveAspectRatio="none"><path d="M5 0 C1 8 9 14 5 22 S1 36 5 44 S9 54 6 60" stroke="#c9ced6" stroke-width="1.4" fill="none"/>` +
-    `<path d="M5.4 0 C1.4 8 9.4 14 5.4 22" stroke="#fff" stroke-width=".6" fill="none" opacity=".8"/></svg>`;
+    `<svg class="bl-bow" viewBox="0 0 40 20"><path d="M20 10 L3 2 Q0 10 3 18 Z" fill="#d10f1d"/><path d="M20 10 L37 2 Q40 10 37 18 Z" fill="#d10f1d"/>` +
+    `<path d="M20 10 L5 4 Q4 7 6 9 Z M20 10 L35 4 Q36 7 34 9 Z" fill="#ff5a5f" opacity=".7"/><ellipse cx="20" cy="10" rx="4" ry="4.5" fill="#a80814"/></svg>` +
+    `<svg class="bl-str" viewBox="0 0 10 60" preserveAspectRatio="none"><path d="M5 0 C0 6 10 10 5 17 S0 28 5 35 S10 46 5 52 S2 58 4 60" stroke="#d9a740" stroke-width="1.6" fill="none"/>` +
+    `<path d="M5.4 0 C0.4 6 10.4 10 5.4 17" stroke="#fff3c0" stroke-width=".6" fill="none" opacity=".9"/></svg>`;
   field.appendChild(el);
   const H = field.clientHeight;
   // speed grows with progress p (0..1); measured in screen-heights per second
@@ -608,7 +613,9 @@ if(PINI_EMBED.on && S.main){
   S.group = (S.group || []).filter(Boolean);
   $('hudImg').src = S.main;
   document.querySelector('.hud .who span').innerHTML = 'רק<br>' + g('אותו!','אותה!');
-  startCountdown();
+  /* every face centered exactly on the balloon's round print (at most 6 s, then the photos as they are) */
+  const fit = Promise.all([ffFaceCircle(S.main), ...S.group.map(p=>ffFaceCircle(p))]).then(([m, ...gr])=>{ S.main = m; S.group = gr; });
+  Promise.race([fit, new Promise(r=>setTimeout(r, 6000))]).then(startCountdown);
 }
 </script>
 </body>

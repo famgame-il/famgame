@@ -55,11 +55,38 @@ input[type=text]{width:100%;padding:11px 12px;font:inherit;font-size:18px;border
 @keyframes goldout{0%,25%{opacity:1}100%{opacity:0}}
 .winners{width:100%;max-width:1100px;padding:16px 16px 90px;text-align:center;position:relative}
 .winners h1{font-size:clamp(30px,5vw,60px)}
+/* Ayelet 16.12.26 ("in the site's style, maybe with hats or lamps - something less banal"): a closed case file + every place under a street lamp */
+.case{position:relative;display:inline-block;padding:6px 28px 10px;margin-top:4px}
+.case h1{margin:0;font-weight:800;color:#ffd77a;text-shadow:0 0 18px #e0a94099,0 3px 0 #5a3a14}
+.case h1 em{font-style:normal;color:#fff6dc;border-bottom:4px solid #e0a940}
+.stamp{position:absolute;top:-8px;left:-26px;transform:rotate(-12deg);border:4px solid #e0464f;color:#ff6b72;border-radius:10px;padding:2px 12px;
+  font:800 clamp(14px,1.8vw,22px) Rubik,Arial,sans-serif;letter-spacing:1px;background:#0f1a3acc;opacity:0;animation:stampIn .5s 1.2s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes stampIn{from{opacity:0;transform:rotate(-12deg) scale(2.4)}to{opacity:.95;transform:rotate(-12deg) scale(1)}}
+.pod{position:relative}
+.pod .lamp{position:relative;width:clamp(26px,3.4vw,44px);height:clamp(36px,4.6vw,60px);margin-bottom:2px}
+.pod .lamp b{position:absolute;left:50%;top:0;width:28%;height:22%;transform:translateX(-50%);background:#1a1a1a;border-radius:4px 4px 0 0}
+.pod .lamp i{position:absolute;left:0;right:0;top:20%;bottom:0;background:linear-gradient(#3a3020,#22201a);border:3px solid #111;border-radius:30% 30% 12% 12%;transition:all .5s}
+.pod.on .lamp i{background:radial-gradient(circle at 50% 55%,#fff8d8,#ffd77a 45%,#e0a940);box-shadow:0 0 26px 10px #ffcf6a99,0 0 70px 26px #ffcf6a44;animation:flick .5s steps(2) 1}
+@keyframes flick{0%{opacity:.2}50%{opacity:1}75%{opacity:.4}100%{opacity:1}}
+.pod .cone{position:absolute;top:clamp(36px,4.6vw,60px);left:50%;width:170%;height:calc(100% - 40px);transform:translateX(-50%);pointer-events:none;z-index:-1;
+  background:linear-gradient(#ffd77a66,#ffd77a1a 70%,#ffd77a00);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);opacity:0;transition:opacity .6s .15s}
+.pod.on .cone{opacity:1}
+.pod .block{background:linear-gradient(#3b3a44,#1d1c22)!important;color:#ffd77a!important;border-top:4px solid #e0a940;box-shadow:inset 0 2px 0 #ffffff22}
+.pod.p1 .lamp i{border-color:#e0a940}
+.endbtns{display:none;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px auto 0}
+.endbtns.on{display:flex;animation:selfIn .6s both}
+.truth{max-width:620px;margin:12px auto;padding:12px 16px;border-radius:18px;background:#fff8e6;color:var(--navy);text-align:right}
+.truth h3{margin:12px 0 4px;font-size:20px;color:#8f6a1f}.truth p{margin:3px 0;font-size:16px}.tnote{opacity:.7}
+.tparts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.tp{width:150px;text-align:center;font-size:13px;font-weight:700}
+.tp canvas{width:150px;height:150px;border-radius:12px;border:3px solid #e0a940;display:block}
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:2vw;margin-top:18px;min-height:34vh}
 .pod{flex:1;max-width:280px;display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(40px) scale(.9);transition:all .7s cubic-bezier(.2,1.4,.4,1)}
 .pod.on{opacity:1;transform:none}
 .pod .medal{font-size:clamp(34px,5vw,64px)}
 .pod .ph{width:clamp(70px,11vw,150px);height:clamp(70px,11vw,150px);border-radius:50%;background:#223 center/cover;border:5px solid var(--gold)}
+/* Ayelet 15.12.26 ("there is no team photo"): the faces of the team's people, small, side by side */
+.pod .faces{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;max-width:100%;min-height:8px;margin:4px 0}
+.pod .faces span{width:clamp(34px,5.2vw,72px);height:clamp(34px,5.2vw,72px);border-radius:50%;background:#223 center/cover;border:3px solid var(--gold)}
 .pod .nm{margin-top:8px;font-size:clamp(18px,2.8vw,34px);font-weight:800}
 .pod .pts{font-size:clamp(14px,1.8vw,22px);opacity:.85}
 .pod .block{width:100%;margin-top:8px;border-radius:14px 14px 0 0;background:linear-gradient(#e0a940,#8f6a1f);color:var(--navy);font-size:clamp(30px,5vw,60px);font-weight:800}
@@ -78,6 +105,18 @@ input[type=text]{width:100%;padding:11px 12px;font:inherit;font-size:18px;border
 .cert.on{opacity:1;transform:rotate(-1.5deg)}
 .cert img{width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:top}
 .cert .ct{font-size:18px;font-weight:800;color:#8f6a1f}.cert .cn{font-size:30px;font-weight:800}.cert .cs{font-size:15px}
+/* Ayelet 15.12.26 - a photo with Pini (phones) / Pini with the golden envelope (projector), after the certificate */
+.selfie{display:none;gap:10px;align-items:center;max-width:620px;margin:16px auto 0;padding:10px 12px;border-radius:20px;background:#fff8e6;color:var(--navy);border:3px solid #e8b45a;text-align:right}
+.selfie.on{display:flex;animation:selfIn .6s both}
+.selfie img{width:96px;flex:none}
+.selfie b{font-size:20px}.selfie p{margin:4px 0 8px;font-size:14px}
+.sbtn{display:inline-block;padding:10px 16px;border:0;border-radius:999px;background:linear-gradient(180deg,#f6dc97,#e0a940);color:#1a2340;font:800 17px Rubik,Arial,sans-serif;text-decoration:none;cursor:pointer}
+.selfie-img{display:block;width:min(100%,420px);margin:12px auto 8px;border-radius:16px;box-shadow:0 6px 18px #0008}
+.srow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.snote{text-align:center;font-weight:700}
+.envelope{position:fixed;right:-1vw;bottom:0;height:min(48vh,34vw);z-index:3;opacity:0;transform:translateY(40%);transition:all .9s cubic-bezier(.2,1.3,.4,1);pointer-events:none}
+.envelope.on{opacity:1;transform:none}
+@keyframes selfIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{top:110vh;transform:rotate(720deg) translateX(40px)}}
