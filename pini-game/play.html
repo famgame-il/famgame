@@ -182,7 +182,7 @@ function stageFrame(s){
     iframe.dataset.game = s.gameId;
     iframe.allow = 'autoplay';
     // once the stage page is loaded, tell it again whether the game is paused
-    iframe.onload = ()=>{ sentPause = null; refresh(S); };
+    iframe.onload = ()=>{ sentPause = null; iframe.dataset.intro = ''; refresh(S); };
     iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '');
     $('stageBox').appendChild(iframe);
     sentPause = null;
@@ -197,6 +197,11 @@ function stageFrame(s){
   if(iframe && sentPause !== !!s.paused){
     sentPause = !!s.paused;
     iframe.contentWindow.postMessage({pini: 'pause', on: sentPause}, '*');
+  }
+  /* Ayelet 16.12.26: the host said every team understood the explanation: the stage starts on this phone too */
+  if(iframe && s.introGo === s.step && iframe.dataset.intro !== '1'){
+    iframe.dataset.intro = '1';
+    iframe.contentWindow.postMessage({pini: 'intro-go'}, '*');
   }
   $('stageBox').hidden = !iframe || !!iframe.dataset.ending;
 }

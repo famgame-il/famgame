@@ -4,6 +4,7 @@
    - PINI_EMBED.on / quick (short test version, ?quick=1)
    - PINI_EMBED.done(score, info): the stage is over, the score goes to the game
    - PINI_EMBED.current = () => score: what to report if the game ends the stage early
+   - PINI_EMBED.introGo: called when the host says every team understood the explanation (introPending if it came early)
    - pause: the projector's "stop" freezes the whole page (clock, timers, animations, sounds) and "continue" goes on from the same point */
 (function(){
   const q = new URLSearchParams(location.search);
@@ -97,6 +98,8 @@
   addEventListener('message', e=>{
     const m = e.data || {};
     if(m.pini === 'pause') m.on ? pause() : resume();
+    // Ayelet 16.12.26: the host ended the explanation for everyone (the stage page sets E.introGo; if it is not ready yet, it starts when it is)
+    if(m.pini === 'intro-go'){ if(E.introGo) E.introGo(); else E.introPending = true; }
     // the game ends the stage now: send what was scored so far
     if(m.pini === 'end'){
       let s = 0;

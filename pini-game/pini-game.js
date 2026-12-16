@@ -13,7 +13,7 @@ PG.STAGES = [
   {name: 'מבחן הערנות', short: 'ערנות', icon: '👁️', url: 'sharp.html', cap: 780, capQuick: 240,
    lines: ['יופיעו תמונות ממצלמות האבטחה: שוק, פארק ושדרת חנויות.', 'ספרו כמה פעמים הנעדר מופיע בכל תמונה.', 'רושמים את המספר ושולחים.']},
   /* stage 3: 2 pictures x up to 10 close-ups, about 25 seconds each, plus the move between the pictures (Ayelet 15/12: cap 600) */
-  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', cap: 660, capQuick: 200,
+  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', intro: 50, cap: 780, capQuick: 200,
    /* Ayelet 15.12.26 - "the stage-3 explanation is not clear enough" */
    lines: ['למעלה מופיע חלק קטן מאוד מתוך ציור גדול.', 'מוצאים איפה הוא בציור, לוחצים בדיוק עליו, ומאשרים "כן".', 'יש 20 שניות לכל חלק. מהר ונכון = יותר נקודות!']}
 ];
@@ -237,6 +237,7 @@ class PiniEngine {
     s.timer = null;
     s.video = null;
     s.doneAt = null;
+    s.introGo = null;
     if(f.k === 'video') s.video = {file: f.file, t: 0, at: Date.now(), playing: !s.paused};
     if(f.k === 'recap') s.timer = this.clock(PG.RECAP_SECS);
     if(f.k === 'stage'){
@@ -267,6 +268,8 @@ class PiniEngine {
       PG.talk(s, `fin${q++}-thanks`, 'thanks', `המנצחת: ${PG.tname(rank[0])}.`);
     }
   }
+  /* Ayelet 16.12.26: the stage's explanation ends for all the teams together, when the host says everyone understood */
+  introGo(){ if(this.s.phase === 'stage'){ this.s.introGo = this.s.step; this.send(); } }
   next(){ if(this.s.step < PG.FLOW.length - 1) this.go(this.s.step + 1); }
   start(){ if(this.s.phase === 'lobby') this.go(1); }
   /* "stop" freezes everything: the clock, the video and the stages on the phones; "continue" goes on from the same point */
@@ -978,6 +981,47 @@ PG.gate = ()=>{
   clearTimeout(t._h);
   t._h = setTimeout(()=>{ t.style.opacity = 0; }, 2800);
 };
+/* is the stage still in its explanation (the teams wait for the host's "got it"; after its seconds it goes on by itself) */
+PG.inIntro = st=>{
+  const g = st.phase === 'stage' && PG.STAGES[st.stage];
+  if(!g || !g.intro || st.introGo === st.step || !st.timer) return false;
+  return (st.timer.total - PG.left(st)) / 1000 < g.intro + 3;
+};
+/* a question with buttons in the middle of the screen (Ayelet 16.12.26: the host's buttons ask before they act).
+   btns: [{t: text, c: color, fn: what to do}]; a tap outside or Esc closes it without doing anything */
+PG.ask = (q, btns)=>{
+  const old = PG.$('piniAsk');
+  if(old) old.remove();
+  const w = document.createElement('div');
+  w.id = 'piniAsk';
+  w.setAttribute('role', 'dialog');
+  w.setAttribute('aria-modal', 'true');
+  w.setAttribute('aria-label', q);
+  w.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(5,10,25,.6);display:flex;align-items:center;justify-content:center;direction:rtl';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#fff8e6;color:#1d2440;border:4px solid #e8b45a;border-radius:22px;padding:22px 26px;max-width:min(540px,90vw);text-align:center;font:800 24px Rubik,Arial,sans-serif;box-shadow:0 10px 30px #000a';
+  const txt = document.createElement('div');
+  txt.style.marginBottom = '18px';
+  txt.textContent = q;
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  const close = ()=>{ w.remove(); removeEventListener('keydown', esc); };
+  const esc = e=>{ if(e.key === 'Escape') close(); };
+  btns.forEach(b=>{
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = b.t;
+    x.style.cssText = 'font:800 20px Rubik,Arial,sans-serif;border:0;border-radius:14px;padding:12px 20px;cursor:pointer;color:#fff;background:' + (b.c || '#6b7280');
+    x.onclick = ()=>{ close(); if(b.fn) b.fn(); };
+    row.appendChild(x);
+  });
+  box.append(txt, row);
+  w.appendChild(box);
+  w.addEventListener('click', e=>{ if(e.target === w) close(); });
+  addEventListener('keydown', esc);
+  document.body.appendChild(w);
+  row.firstChild.focus();
+};
 /* ---------- the host's buttons: stop / continue, and one button that moves on ---------- */
 PG.mountControls = (engine, o)=>{
   const bar = document.createElement('div');
@@ -986,26 +1030,48 @@ PG.mountControls = (engine, o)=>{
     <button id="cNew" hidden>🔄 משחק חדש</button><span class="info" id="cInfo"></span>`;
   (o && o.parent || document.body).appendChild(bar);
   const s = ()=>engine.s;
-  PG.$('cPause').onclick = ()=>{ PG.audio(); engine.pause(!s().paused); };
+  /* Ayelet 16.12.26: every host button asks first ("are you sure all the teams understood? continue or stop?") */
+  const NO = {t: '✖ ביטול'};
+  PG.$('cPause').onclick = ()=>{
+    PG.audio();
+    const on = !s().paused;
+    PG.ask(on ? 'לעצור את המשחק לכל הקבוצות?' : 'להמשיך את המשחק?', [
+      {t: on ? '⏸️ כן, עוצרים' : '▶️ כן, ממשיכים', c: on ? '#c0392b' : '#1f8a4c', fn: ()=>{ if(!!s().paused !== on) engine.pause(on); }}, NO]);
+  };
   PG.$('cGo').onclick = ()=>{
     PG.audio();
     /* Elkana's rule (27.11.26): "start / got it / continue" wait while he talks - a press only says why.
        Skipping a video and ending a stuck stage still work */
     if((s().phase === 'lobby' || s().phase === 'recap' || s().phase === 'score') && engine.talking()) return PG.gate();
-    if(s().phase === 'lobby') engine.start(); else engine.next();
+    const st = s(), step = st.step, ph = st.phase;
+    /* in a stage's explanation (stage 3): "got it" starts the stage on all the phones together */
+    if(PG.inIntro(st)) return PG.ask('בטוחים שכל הקבוצות הבינו?', [{t: '▶️ כן, ממשיכים', c: '#1f8a4c', fn: ()=>{ if(s().step === step) engine.introGo(); }},
+      {t: '⏸️ לעצור', c: '#c0392b', fn: ()=>{ if(!s().paused) engine.pause(true); }}, NO]);
+    /* the answer counts only if the game is still where it was when the question opened (no double skip) */
+    const go = ()=>{
+      if(s().step !== step || s().phase !== ph) return;
+      if(ph === 'lobby') engine.start(); else engine.next();
+    };
+    const Q = {lobby: 'להתחיל את המשחק? כל הקבוצות מוכנות?', video: 'לדלג על הסרטון לכל הקבוצות?', recap: 'בטוחים שכל הקבוצות הבינו?',
+      stage: 'לסיים את המבחן עכשיו לכל הקבוצות? מי שעוד לא סיים יקבל את הניקוד שצבר עד עכשיו.', score: 'להמשיך הלאה?'};
+    const btns = [{t: '▶️ כן, ממשיכים', c: '#1f8a4c', fn: go}];
+    if(ph !== 'lobby' && !st.paused) btns.push({t: '⏸️ לעצור', c: '#c0392b', fn: ()=>{ if(!s().paused) engine.pause(true); }});
+    btns.push(NO);
+    PG.ask(Q[ph] || 'להמשיך?', btns);
   };
   /* Ayelet 16.12.26: "back to the start" - only on the projector, only in a video or an explanation (never once a stage started):
      the video of this part plays again from its beginning, then the explanation */
   PG.$('cBack').onclick = ()=>{
     const st = s();
     if(st.hostKind !== 'screen' || !(st.phase === 'video' || st.phase === 'recap')) return;
-    engine.go(st.phase === 'recap' && PG.FLOW[st.step - 1] && PG.FLOW[st.step - 1].k === 'video' ? st.step - 1 : st.step);
+    const step = st.step, to = st.phase === 'recap' && PG.FLOW[st.step - 1] && PG.FLOW[st.step - 1].k === 'video' ? st.step - 1 : st.step;
+    PG.ask('לחזור לתחילת החלק? הסרטון יתחיל מההתחלה.', [{t: '⏮️ כן, חוזרים', c: '#1f8a4c', fn: ()=>{ if(s().step === step) engine.go(to); }}, NO]);
   };
-  PG.$('cNew').onclick = ()=>{ if(confirm('להתחיל משחק חדש? כל הקבוצות והניקוד יימחקו.')) engine.newGame(); };
+  PG.$('cNew').onclick = ()=>PG.ask('להתחיל משחק חדש? כל הקבוצות והניקוד יימחקו.', [{t: '🔄 כן, משחק חדש', c: '#c0392b', fn: ()=>engine.newGame()}, NO]);
   const LABEL = {lobby: '▶️ התחל', video: '⏭️ דלג על הסרטון', recap: '👍 מעולה, הבנו', stage: '⏭️ לסיים את המבחן', score: '➜ המשך', winners: ''};
   return function update(){
     const st = s(), go = PG.$('cGo'), p = PG.$('cPause');
-    go.textContent = LABEL[st.phase] || '';
+    go.textContent = PG.inIntro(st) ? '👍 הבנו, ממשיכים' : LABEL[st.phase] || '';
     PG.$('cBack').hidden = !(st.hostKind === 'screen' && (st.phase === 'video' || st.phase === 'recap'));
     /* grey with ⏳ while Pini talks (Elkana's rule) */
     const wait = (st.phase === 'lobby' || st.phase === 'recap' || st.phase === 'score') && engine.talking();
