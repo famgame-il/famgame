@@ -97,6 +97,20 @@ function draw() {
   if (filter !== 'all') list.sort((a, b) => String(a.gameDate).localeCompare(String(b.gameDate)));
   document.getElementById('piList').innerHTML = list.length ? list.map(row).join('') : '<p class="smallnote">אין כאן הזמנות.</p>';
 }
+/* Ayelet 16.12.26 ("like Elkana, from the admin I can move the game to any stage"): the projector (or the host phone) obeys at once.
+   The numbers are the steps of the game (pini-game.js PG.FLOW) */
+const JUMPS = [[0, 'ההמתנה (לפני ההתחלה)'], [1, 'סרטון הפתיחה'], [2, 'הסבר מבחן 1 (בלונים)'], [3, 'מבחן 1: בלונים'], [5, 'סרטון מבחן 2'], [6, 'הסבר מבחן 2 (מצלמות)'],
+  [7, 'מבחן 2: מצלמות'], [9, 'סרטון מבחן 3'], [10, 'הסבר מבחן 3 (חדות)'], [11, 'מבחן 3: חדות'], [13, 'סרטון ההכרזה'], [14, 'המנצחים']];
+const jumpCtl = gid => `<div class="order-actions" style="margin-top:6px">🎮 להעביר את המשחק עכשיו ל: <select data-jumpsel="${esc(gid)}">${JUMPS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
+  <button type="button" class="game-btn" data-jump="${esc(gid)}">➜ להעביר</button></div>`;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-jump]'); if (!b) return;
+  const gid = b.dataset.jump, sel = document.querySelector(`[data-jumpsel="${gid}"]`), step = Number(sel && sel.value);
+  if (!confirm(`להעביר את המשחק עכשיו ל"${sel.options[sel.selectedIndex].text}"? כל המסכים יעברו לשם.`)) return;
+  b.disabled = true;
+  try { await setDoc(doc(collection(db, 'piniGames', gid, 'cmd')), { step, at: serverTimestamp() }); b.textContent = '✔ הועבר'; setTimeout(() => { b.textContent = '➜ להעביר'; b.disabled = false; }, 2500); }
+  catch (err) { console.warn(err); alert('לא הצלחנו להעביר. בדקי את האינטרנט ונסי שוב.'); b.disabled = false; }
+});
 function row(o) {
   const btn = (act, t) => `<button type="button" class="game-btn" data-pi="${act}" data-id="${esc(o.id)}">${t}</button>`;
   const acts = [];
@@ -131,7 +145,7 @@ function row(o) {
     </div>
     ${o.notes ? `<div class="pi-note">💬 הלקוח כתב: ${esc(o.notes)}</div>` : ''}
     ${o.adminNote ? `<div class="pi-note">📝 ההערה שלי: ${esc(o.adminNote)}</div>` : ''}
-    <div class="order-actions" style="margin-top:6px">${acts.join(' ')}</div></div>`;
+    <div class="order-actions" style="margin-top:6px">${acts.join(' ')}</div>${o.gameId && o.gameDate === today() ? jumpCtl(o.gameId) : ''}</div>`;
 }
 /* Ayelet 15.12.26 ("like Elkana: not paid - what to pay, paid - all the game details") - the WhatsApp text follows the order's status.
    The payment details come from the same settings as the other games (settings/payment, loaded once). */
@@ -230,7 +244,7 @@ async function loadTests() {
     const list = snap.docs.map(d => ({ gameId: d.id, ...d.data() })).filter(o => o.accessUntil && o.accessUntil.toMillis() > Date.now())
       .sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0));
     el.innerHTML = list.length ? list.map(o => `<div class="pi-row paid"><b>🧪 משחק בדיקה · ${dateHe(o.gameDate)} · הנעדר: ${esc(o.missingName || '')}</b> <span class="smallnote">(נוצר ${when(o.createdAt)})</span>
-      <div class="pi-grid"><span>📺 מקרן: <a href="${esc(screenUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(screenUrl(o))}</a></span><span>📱 טלפונים: <a href="${esc(playUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(playUrl(o))}</a></span></div></div>`).join('')
+      <div class="pi-grid"><span>📺 מקרן: <a href="${esc(screenUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(screenUrl(o))}</a></span><span>📱 טלפונים: <a href="${esc(playUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(playUrl(o))}</a></span></div>${jumpCtl(o.gameId)}</div>`).join('')
       : 'אין כרגע משחק בדיקה פתוח.';
   } catch (e) { console.warn('pini tests', e); el.textContent = 'לא הצלחנו לטעון את משחקי הבדיקה.'; }
 }
