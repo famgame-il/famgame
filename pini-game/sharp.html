@@ -129,6 +129,7 @@ h1,h2{font-family:'Frank Ruhl Libre',serif;font-weight:900;margin:0;line-height:
 <script src="stage-embed.js"></script>
 <script src="common.js"></script>
 <script src="facefit.js"></script>
+<script src="walk.js"></script>
 <script>
 'use strict';
 /* ---------- config ---------- */
@@ -136,18 +137,49 @@ const PTS_EXACT = 300, PTS_OFF1 = 150, PTS_OFF2 = 50;
 const ZOOM = 2.6;                  // magnifier strength
 /* floor = where people can stand, as fractions of the picture:
    hy = horizon line (far end of the path), hx = x range at the horizon, people closer to the camera are bigger */
+/* Ayelet 17.12.26 - video: a place may have a background video (muted, looping) drawn under the people instead of
+   the still picture; the still stays as the fallback and for the brief screen. The video must be filmed from a
+   camera that does not move (a security camera on a pole), otherwise the people would slide on the floor.
+   For a local test only: ?bgv=market:<video path>&bgf=<hy>,<vx> */
 const PLACES = [
-  {key:'market', name:'השוק',   img:'חומרים/זירה-שוק.jpg',   floor:{hy:.50, hx:[.40,.60]}},
-  {key:'park',   name:'הפארק',  img:'חומרים/זירה-פארק.jpg',  floor:{hy:.41, hx:[.42,.58]}},
-  {key:'mall',   name:'שדרת החנויות', img:'חומרים/זירה-קניון.jpg', floor:{hy:.48, hx:[.40,.60]}}
+  // Ayelet 17.12.26: each place has a looping video from a fixed camera (Dreamina, cut to 768x926 = the scene's shape).
+  // floor: hy/vx = where the street meets the horizon, hx = the walkable street there, bx = the walkable street
+  // at the bottom edge (between the stalls / lawns / cafe tables). The still picture stays as a fallback.
+  // aspect = the shape of the whole video picture (17.12.26: shown whole, nothing cut at the top or bottom)
+  {key:'market', name:'השוק',   img:'חומרים/זירה-שוק.jpg',   video:'חומרים/זירה-שוק.mp4', aspect:768/1272,
+   floor:{hy:.35, vx:.505, hx:[.46,.56], bx:[.28,.68]}},
+  {key:'park',   name:'הפארק',  img:'חומרים/זירה-פארק.jpg',  video:'חומרים/זירה-פארק.mp4', aspect:768/1010,
+   floor:{hy:.47, vx:.49, hx:[.41,.59], bx:[.17,.85]}},
+  // Ayelet's mall picture brought to life (Seedance 1.0 Fast, first frame only, 17.12.26)
+  {key:'mall',   name:'שדרת החנויות', img:'חומרים/זירה-קניון.jpg', video:'חומרים/זירה-קניון.mp4', aspect:832/1030,
+   floor:{hy:.47, vx:.50, hx:[.44,.56], bx:[.10,.90]}}
 ];
+{
+  const Qs = new URLSearchParams(location.search), bgv = Qs.get('bgv');
+  if(bgv && bgv.includes(':')){
+    const [k, src] = [bgv.slice(0, bgv.indexOf(':')), bgv.slice(bgv.indexOf(':') + 1)], pl = PLACES.find(p=>p.key === k);
+    if(pl){
+      pl.video = src;
+      const bf = (Qs.get('bgf') || '').split(',').map(Number);
+      if(bf.length === 2 && bf.every(v=>v > 0 && v < 1)){ pl.floor.hy = bf[0]; pl.floor.vx = bf[1]; }
+      // floor edges: &bgx=<left at horizon>,<right at horizon>,<left at bottom>,<right at bottom>
+      const bx = (Qs.get('bgx') || '').split(',').map(Number);
+      if(bx.length === 4 && bx.every(v=>v >= 0 && v <= 1)){ pl.floor.hx = [bx[0], bx[1]]; pl.floor.bx = [bx[2], bx[3]]; }
+    }
+  }
+}
+/* walking (walk.js): if that file did not load (a filter blocked it), everybody moves the old way */
+const HAS_WALK = typeof WALK !== 'undefined';
 /* each place is harder: more people, more copies to find, less time */
 const LEVELS = [
   // easy -> medium -> hard: more people, smaller (farther) faces, more people walking, more copies to count
   // head = smallest head width (fraction of picture width), back = how far back the crowd starts
-  {label:'קל',     people:130, target:[4,4], secs:180, walkers:0.20, head:0.029, back:0.13, fill:120, speed:1},
-  {label:'בינוני', people:170, target:[6,6], secs:180, walkers:0.35, head:0.026, back:0.09, fill:120, speed:1.3},
-  {label:'קשה',    people:280, target:[7,7], secs:180, walkers:0.50, head:0.02, back:0.05, fill:120, speed:1.6}
+  // Ayelet 17.12.26: more walkers everywhere (the walking looks good), the market fills faster and is more crowded
+  // (the market is still the easy one: fewer people than the park and the mall, Ayelet 17.12.26)
+  // Ayelet 17.12.26: 150 seconds a place, and people keep coming in until 10 seconds are left
+  {label:'קל',     people:170, target:[4,4], secs:150, walkers:0.60, head:0.029, back:0.13, fill:140, speed:1},
+  {label:'בינוני', people:230, target:[6,6], secs:150, walkers:0.65, head:0.026, back:0.09, fill:140, speed:1.3},
+  {label:'קשה',    people:280, target:[7,7], secs:150, walkers:0.70, head:0.02, back:0.05, fill:140, speed:1.6}
 ];
 /* short test version (?quick=1): fewer people and a much shorter clock */
 if(PINI_EMBED.quick) LEVELS.forEach(L=>{ L.people = Math.round(L.people/2); L.secs = 25; L.fill = 10; });
@@ -319,7 +351,18 @@ function recolor(img, [shift, tint]){
   x.putImageData(d, 0, 0);
   return c;
 }
-const FILL_SECONDS = 12;          // first guess for walk-in times; the real times come from LEVELS[].fill
+/* Ayelet 17.12.26 - each character's lighting is put into its picture once (a little darker or brighter, at random),
+   instead of a brightness filter on every draw, which is too slow for the moving pieces of walk.js */
+function bakeLight(b){
+  const light = 0.88 + Math.random()*0.2, src = b.vars[0], c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const x = c.getContext('2d');
+  x.filter = `brightness(${light})`;
+  x.drawImage(src, 0, 0);
+  b.vars[0] = c;
+}
+const FILL_SECONDS = 12;         // first guess for walk-in times; the real times come from LEVELS[].fill
 
 /* ---------- setup (from the first screen, or demo faces when opened directly) ---------- */
 const $ = id => document.getElementById(id);
@@ -334,10 +377,24 @@ function loadImg(src){ return new Promise(r=>{ const im = new Image(); im.onload
 const IMGS = {};
 const ready = Promise.all([
   ...PLACES.map(p=>loadImg(p.img).then(im=>IMGS[p.key] = im)),
+  // background videos: muted and looping (phones allow that without a tap); never wait more than 6 seconds for one
+  ...PLACES.filter(p=>p.video).map(p=>Promise.race([new Promise(r=>{
+    const v = document.createElement('video');
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.preload = 'auto';
+    v.oncanplay = ()=>{ IMGS[p.key + 'Vid'] = v; r(); };
+    v.onerror = ()=>r();
+    v.src = p.video;
+    v.load();
+  }), new Promise(r=>setTimeout(r, 6000))])),
   loadImg(S.main).then(im=>IMGS.main = im),
   /* Ayelet 15/12/2026 - filtered internet: no women, no older girls, no girl with a bare elbow or knee.
      Those are marked off in bodies.json and are never even loaded */
-  fetch('חומרים/גופים/bodies.json').then(r=>r.json()).then(list=>list.filter(b=>!b.off))
+  /* Ayelet 16.12.26 - a secular game (?aud=secular) also brings back the women and girls that were taken off for modesty (never the blurry low-res ones) */
+  fetch('חומרים/גופים/bodies.json').then(r=>r.json()).then(list=>list.filter(b=>!b.off || (new URLSearchParams(location.search).get('aud') === 'secular' && !b.lowres)))
     .then(list=>Promise.all(list.map(b=>loadImg('חומרים/גופים/' + b.f + '.png').then(im=>b.img = im))).then(()=>{
       // characters cut by the edge of their picture (a straight cut through an arm, bag or stroller) are left out
       const EDGE_CUT = new Set(['p4-1', 'p4-5', 'p4-6', 'p4-8', 'p5-0']);
@@ -348,6 +405,9 @@ const ready = Promise.all([
         if(KIPPAH_BODIES.has(b.f)) addKippah(clean, b);
         // original colors only: recoloring changed just part of each garment and left patches
         b.vars = [clean];
+        // Ayelet 17.12.26 - legs, hip and free hands found once per picture, for real walking (walk.js)
+        b.rig = HAS_WALK ? WALK.rig(clean, b) : null;
+        if(HAS_WALK) bakeLight(b);
       });
     })),
   ...S.group.map((src,i)=>loadImg(src).then(im=>IMGS['g'+i] = im))
@@ -476,27 +536,44 @@ const USED_AS_WANTED = new Set();
 /* which character sets each place uses (bodies.json "place"; pictures without one are the market set).
    A place whose own set is still missing uses all characters. */
 /* 'girls' = the modest girls (chomarim/mekor/dmuyot/yeladot, 15/12/2026): they walk in every place */
-const PLACE_SETS = {market: ['market', 'girls'], park: ['park', 'girls'], mall: ['mall', 'market', 'park', 'girls']};
+const PLACE_SETS = {market: ['market', 'girls'], park: ['park', 'girls'], mall: ['mall', 'park', 'girls']};   // no market vendors (crates, vests) in the shopping street, Ayelet 17.12.26
 function placeBodies(place){
   const want = PLACE_SETS[place.key] || [];
-  const own = BODIES.filter(b=>want.includes(b.place || 'market'));
-  return own.length >= 12 ? own : BODIES;
+  // a place with a real floor (video) takes only characters that really walk on two legs (Ayelet 17.12.26)
+  const walks = b=>!place.floor.bx || !HAS_WALK || (b.rig && b.rig.walk);
+  const own = BODIES.filter(b=>want.includes(b.place || 'market') && walks(b));
+  return own.length >= 12 ? own : BODIES.filter(walks);
 }
 function layoutCrowd(place, level){
-  const f = place.floor, people = [], pool = placeBodies(place);
+  const f = place.floor, people = [], pool = placeBodies(place), USE_COUNT = new Map();
   for(let i=0;i<level.people;i++){
     // more people far away (small) than close up, like a real crowd
     // nobody stands at the very far end: faces there are too small to recognize
-    const y = f.hy + level.back + (1.08 - f.hy - level.back) * Math.pow(Math.random(), 0.9);
+    // with a real floor (video places, f.bx) size follows true perspective, so nobody further back is bigger than
+    // someone in front; people stay out of the far part where a face would be too small to recognize
+    const back = f.bx ? Math.max(level.back, PERSP_MIN_T*(1 - f.hy)) : level.back;
+    const y = f.hy + back + (1.08 - f.hy - back) * Math.pow(Math.random(), f.bx ? 1.15 : 0.9);
     const t = (y - f.hy) / (1 - f.hy);                         // 0 at the horizon, 1 at the bottom edge
-    const x0 = f.hx[0] + (-0.06 - f.hx[0]) * Math.min(1, t*1.6);
-    const x1 = f.hx[1] + (1.06 - f.hx[1]) * Math.min(1, t*1.6);
-    const h = level.head + 0.028 * t;                           // head width, fraction of picture width (big enough to see a face on a phone)
+    // bx = the floor's x range at the bottom edge (a narrow alley between stalls); without it the floor fills the width
+    const x0 = f.bx ? f.hx[0] + (f.bx[0] - f.hx[0]) * t : f.hx[0] + (-0.06 - f.hx[0]) * Math.min(1, t*1.6);
+    const x1 = f.bx ? f.hx[1] + (f.bx[1] - f.hx[1]) * t : f.hx[1] + (1.06 - f.hx[1]) * Math.min(1, t*1.6);
+    // head width, fraction of picture width (big enough to see a face on a phone); true perspective on a real floor
+    // (a little gentler than strict perspective, so the far rows are not tiny; still smaller the further back)
+    const h = f.bx ? (level.head + 0.028) * PERSP_SCALE * (0.22 + 0.78*t) : level.head + 0.028 * t;
     // most people are characters the wanted face can go onto, so there are enough places to hide it
     const fitting = pool.filter(b=>!b.beard && (!(IMGS.mainFF && IMGS.mainFF.beard) || MALE_BODIES.has(b.f)));
-    const body = pick(fitting.length && Math.random() < 0.6 ? fitting : pool);
+    // every character is used as evenly as possible (the least used first), and never next to another copy of
+    // itself (Ayelet 17.12.26: the same grandpa three times side by side)
+    const x = x0 + Math.random()*(x1 - x0);
+    const from = fitting.length && Math.random() < 0.6 ? fitting : pool;
+    const near = b=>people.some(q=>q.body === b && Math.abs(q.y - y) < 0.15 && Math.abs(q.x - x) < 0.35);
+    let cands = from.filter(b=>!near(b));
+    if(!cands.length) cands = from;
+    const fewest = Math.min(...cands.map(b=>USE_COUNT.get(b) || 0));
+    const body = pick(cands.filter(b=>(USE_COUNT.get(b) || 0) === fewest));
+    USE_COUNT.set(body, (USE_COUNT.get(body) || 0) + 1);
     const vi = Math.floor(Math.random()*(body.vars ? body.vars.length : 1));
-    people.push({x: x0 + Math.random()*(x1 - x0), y, h, body, vi, look: (body.vars || [body.img])[vi], x0, x1,
+    people.push({x, y, h, depth: 0.22 + 0.78*t, body, vi, look: (body.vars || [body.img])[vi], x0, x1,
                  flip: Math.random()<.5, light: 0.88 + Math.random()*0.2, target:false, face:null,
                  arrive: Math.random()*FILL_SECONDS*0.8, walk: 3 + Math.random()*3,
                  from: (Math.random()<.5 ? -1 : 1) * (0.15 + Math.random()*0.35),
@@ -504,14 +581,19 @@ function layoutCrowd(place, level){
   }
   // a small crowd is there at the start; everybody else keeps coming in, a few at a time,
   // during the clock's first `fill` seconds (120 of 180: until 60 seconds are left)
-  people.slice().sort(()=>Math.random() - .5).forEach((p, k, all)=>{
+  // on a real floor people walk in from the far end, so the near spots fill first (mostly): a newcomer then stops
+  // before the people already standing in front, and never walks through anybody
+  const order = f.bx ? people.slice().sort((a, b)=>(b.y - a.y) + (Math.random() - .5)*0.06)
+                     : people.slice().sort(()=>Math.random() - .5);
+  order.forEach((p, k, all)=>{
     const first = Math.min(4, all.length*0.05);          // only a handful at the very start
     p.arrive = k < first ? Math.random()*3 : 3 + (level.fill - 9)*((k - first)/(all.length - first)) + Math.random()*0.8;
   });
   // the wanted person: exactly level.target copies, on characters the face fits, not at the side edges
   // every copy is a different character, and never one the wanted person already was in an earlier place
   const want = rnd(...level.target), round = new Set();
-  people.filter(p=>p.y < 1.04).sort(()=>Math.random() - .5).slice(0, want).forEach(p=>{
+  // (on a real floor only where a face is big enough to recognize)
+  people.filter(p=>p.y < 1.04 && (!f.bx || (p.y - f.hy)/(1 - f.hy) >= PERSP_TARGET_T)).sort(()=>Math.random() - .5).slice(0, want).forEach(p=>{
     p.target = true;
     let free = pool.filter(b=>fitsMain(b) && !round.has(b.f) && !USED_AS_WANTED.has(b.f));
     if(!free.length) free = pool.filter(b=>fitsMain(b) && !round.has(b.f));
@@ -528,6 +610,12 @@ function layoutCrowd(place, level){
     round.add(p.body.f);
   });
   round.forEach(f=>USED_AS_WANTED.add(f));
+  // on a real floor the size comes from the person's real height and depth, not from the head width (a child's head
+  // is almost as wide as a grown-up's, and a hat makes it wider), so a grown-up is never shorter than a child next to him
+  if(f.bx) people.forEach(p=>{
+    const b = p.body, heightPx = PERSP_BODY*PERSP_SCALE*p.depth*realHeight(b);
+    p.h = heightPx*b.headW/b.h;
+  });
   // the last copy of the wanted person comes in close to the end (8-20 seconds before the last people),
   // and more people keep coming after it, so the very last arrival is not a give-away
   // the copies are spread over the whole arrival time: the first one comes in right at the start
@@ -572,15 +660,20 @@ function measure(p, W, H, t, clock){
   const top = y - bodyH;
   // face oval sits on the real head: a bit below the head center, narrower than the hair
   const fx = x, fy = top + b.neckY*s*0.6, frx = hw*0.33, fry = frx*1.3;
-  return {s, bodyH, hw, x, y, top, rot, fx, fy, frx, fry, halfW: b.w*s/2};
+  return {s, bodyH, hw, x, y, top, rot, fx, fy, frx, fry, halfW: b.w*s/2, strict: !!p.target};
 }
 /* does person q (standing in front) cover the face of m? generous margins, so swaying never hides a face */
 function coversFace(q, m){
   if(m.fy - m.fry > q.y || m.fy + m.fry < q.top) return false;
+  // the wanted person's faces in a packed crowd: the whole picture of the person in front counts (hands, a ball,
+  // a bag held out to the side), with room to spare, so at the end every copy is clearly seen
+  if(CROWD_PACKED && m.strict) return Math.abs(m.fx - q.x) < q.halfW + m.frx*1.6 && m.fy - m.fry*1.4 < q.y;
   // the front person is narrow at the head and wider from the shoulders down
   const half = (m.fy + m.fry < q.top + q.hw*1.3) ? q.hw*0.6 : Math.min(q.halfW*0.75, q.hw*1.25);
   return Math.abs(m.fx - q.x) < half + m.frx*1.15;
 }
+/* a place with a real floor (video) is a packed crowd: only the wanted person's faces are kept free (Ayelet 17.12.26) */
+let CROWD_PACKED = false;
 /* move people sideways until nobody hides anybody's face; people that cannot fit are left out */
 function unhide(people, W, H){
   const keep = new Array(people.length).fill(true);
@@ -595,6 +688,36 @@ function unhide(people, W, H){
     if(p.x1 <= p.x0){ keep[i] = false; continue; }
     p.x = Math.max(p.x0, Math.min(p.x1, p.x));
     const lo = p.target ? Math.max(p.x0, 0.1) : p.x0, hi = p.target ? Math.min(p.x1, 0.9) : p.x1;
+    // in a crowded place (CROWD_PACKED) only the wanted person's faces must stay visible; everybody else may stand
+    // close together like in a real market, partly behind each other
+    // (but two people at the same depth never stand inside each other)
+    if(CROWD_PACKED && !p.target){
+      // ...and everybody shows at least about half the body and the whole face (Ayelet 17.12.26: a girl was seen
+      // only by her legs behind a boy). Points on the body are checked against the people in front.
+      const inside = ()=>{
+        const m = measure(p, W, H), front = [];
+        for(let j = i + 1; j < people.length; j++){
+          if(!keep[j]) continue;
+          const n = measure(people[j], W, H);
+          if(Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*0.7 && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*0.45) return true;
+          if(n.y > m.y && coversFace(n, m)) return true;
+          if(people[j].body === p.body && Math.abs(m.y - n.y) < H*0.15 && Math.abs(m.x - n.x) < W*0.35) return true;
+          if(n.y > m.y) front.push(n);
+        }
+        let seen = 0, all = 0;
+        for(let a = 0; a < 5; a++) for(let c = 0; c < 8; c++){
+          const px = m.x + (a/4 - 0.5)*m.halfW*1.1, py = m.top + (c + 0.5)/8*m.bodyH;
+          all++;
+          if(!front.some(n=>Math.abs(px - n.x) < n.halfW*0.55 && py > n.top)) seen++;
+        }
+        return seen < all*0.4;
+      };
+      // a free spot in the same row, if there is one
+      let tries = 0;
+      while(inside() && tries++ < 40) p.x = p.x0 + Math.random()*(p.x1 - p.x0);
+      keep[i] = tries <= 40 && measure(p, W, H).fy > H*0.02;
+      continue;
+    }
     for(let tries = 0; tries < 40 && !free; tries++){
       if(tries) p.x = lo + Math.random()*(hi - lo);
       const m = measure(p, W, H);
@@ -638,8 +761,11 @@ function spotFree(people, i, x, W, H){
       q.x = qx;
       const n = measure(q, W, H);
       q.x = x0q;
-      if(j > i && coversFace(n, m)) return false;
-      if(j < i && coversFace(m, n)) return false;
+      if(j > i && (!CROWD_PACKED || p.target) && coversFace(n, m)) return false;
+      if(j < i && (!CROWD_PACKED || q.target) && coversFace(m, n)) return false;
+      // two people standing at about the same depth cannot pass through each other's bodies
+      const band = CROWD_PACKED ? 0.7 : 1.6, wide = CROWD_PACKED ? 0.45 : 0.6;
+      if(Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*band && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*wide) return false;
     }
   }
   return true;
@@ -717,7 +843,7 @@ function assignFaces(people, level, W, H){
     p.r0 = r0;
     p.r1 = r1;
     const dir = Math.random()<.5 ? -1 : 1;
-    if(made < want2 && r1 - r0 >= 0.035){
+    if(made < want2 && r1 - r0 >= (CROWD_PACKED ? 0.025 : 0.035)){
       // a real walker (faster in harder places)
       p.stroll = dir*(0.025 + Math.random()*0.03)*level.speed;
       made++;
@@ -728,10 +854,222 @@ function assignFaces(people, level, W, H){
   }
   return people.filter(p=>p.target).length;
 }
+/* ---------- walking (Ayelet 17.12.26, walk.js) ----------
+   People walk in from further back in the street toward their spot (front view, toward the camera), with a real step:
+   legs take turns, a planted shoe stays on its floor point, the body bobs a little. They grow as they come closer
+   (perspective) and move along the lines of the street. At the spot a last short step brings the feet together.
+   Walkers that stroll take side steps (still facing the camera, as people do in a crowd), and everybody else
+   shifts weight from foot to foot. Pictures with no legs to move (a bike, a scooter, a long dress) glide as before. */
+const PERSP_MIN_T = 0.22;         // on a real floor nobody stands further back than this (0 = horizon, 1 = bottom edge)
+const PERSP_BODY = 0.48;           // a grown-up's height at the bottom edge, in picture widths (before PERSP_SCALE)
+/* real height of a character (grown-up = 1), from how many head-widths tall the picture is: small children are
+   about 5-6 heads, boys about 7.5, men 8.4 and more (measured on all the walking characters, 17.12.26) */
+function realHeight(b){
+  const r = b.h/b.headW, pts = [[5.0, 0.58], [6.0, 0.66], [7.0, 0.78], [8.0, 0.93], [8.4, 1]];
+  if(r <= pts[0][0]) return pts[0][1];
+  for(let i = 1; i < pts.length; i++){
+    if(r <= pts[i][0]) return pts[i-1][1] + (pts[i][1] - pts[i-1][1])*(r - pts[i-1][0])/(pts[i][0] - pts[i-1][0]);
+  }
+  return 1;
+}
+const PERSP_SCALE = 1.3;          // ...and everybody a bit bigger, so the far rows can be seen without zooming in
+const PERSP_TARGET_T = 0.4;       // ...and the wanted person's copies stand at least this close (face big enough)
+const FOCAL = 1.1;                // camera focal length in picture widths: how fast people grow as they come closer
+const STRIDE = 0.78;               // stride (two steps) in body heights
+const CADENCE = 0.95;              // strides per second
+function floorOf(place, W, H){
+  const f = place.floor;
+  // on a real floor sizes go as (0.22 + 0.78t) (see layoutCrowd): that is a straight line in y that reaches zero
+  // 0.282 floor-heights above the horizon, so walkers use that point and shrink exactly like the people standing
+  const hy = f.bx ? f.hy - 0.282*(1 - f.hy) : f.hy;
+  return {hy: hy*H, vx: (f.vx !== undefined ? f.vx : (f.hx[0] + f.hx[1])/2)*W, f: FOCAL*W};
+}
+/* the walk-in of one person, worked out once for this screen size */
+function walkPlan(p, W, H, place){
+  if(p.wk && p.wk.W === W && p.wk.H === H) return p.wk;
+  const m0 = measure(p, W, H), F = floorOf(place, W, H), P = WALK.person(F, m0.x, m0.y, m0.bodyH);
+  const cad = CADENCE*(0.92 + ((p.ph*7.3) % 1)*0.16);
+  // the last quarter of the walk slows down (velocity 1 falling to 0.4): average 92.5%
+  const Tc = 0.45, Tw = Math.max(1, p.walk - Tc), k = 0.25, total = 1 - 0.3*k;
+  const strides = Math.max(1, Math.round(cad*Tw*total - 0.5)) + 0.5;
+  p.wk = {W, H, F, P, m0, Tc, Tw, k, total, strides, L: STRIDE, D: STRIDE*strides};
+  return p.wk;
+}
+/* Ayelet 17.12.26 - how each person comes in on a real floor (video places): down the street from the far end,
+   or out from between the stalls at the side of their own row (side steps). Nobody walks through somebody who is
+   already standing: the street path is checked against everyone who arrived earlier, and if it is blocked the
+   person comes from the side that is free. Some come from the side anyway, so it does not all happen in one line. */
+function planEntries(people, W, H, place){
+  const F = floorOf(place, W, H), M = people.map(q=>measure(q, W, H));
+  // the x range a standing person may take up (strollers: their whole stretch)
+  const span = (q, m)=>q.stroll ? [q.r0*W - m.halfW, q.r1*W + m.halfW] : [m.x - m.halfW, m.x + m.halfW];
+  const order = people.map((q, i)=>i).sort((a, b)=>people[a].arrive - people[b].arrive);
+  order.forEach((i, k)=>{
+    const p = people[i], m = M[i];
+    p.side = 0;
+    const earlier = order.slice(0, k).filter(j=>!people[j].skip && people[j].arrive + people[j].walk < p.arrive + p.walk);
+    // 1. down the street: at the depth of every person in between, the walker is on the line to the vanishing point
+    const streetBlocked = earlier.some(j=>{
+      const q = people[j], n = M[j];
+      if(n.y >= m.y - m.hw*0.5) return false;                 // nearer than the spot: never reached
+      const k2 = (n.y - F.hy)/(m.y - F.hy), x = F.vx + (m.x - F.vx)*k2, hw = m.halfW*k2;
+      const [a, b] = span(q, n);
+      return x + hw*0.6 > a + (b - a)*0.2 && x - hw*0.6 < b - (b - a)*0.2;
+    });
+    // 2. from a side: everybody in about the same row, between the edge of the street and the spot, is in the way
+    const edgeL = (p.x0 - 0.04)*W, edgeR = (p.x1 + 0.04)*W;
+    const sideBlocked = dir=>earlier.some(j=>{
+      const q = people[j], n = M[j];
+      // a wide band: stepping sideways along a row that has anybody near it looks like walking over them
+      if(Math.abs(n.y - m.y) > Math.max(n.hw, m.hw)*2.2) return false;
+      const [a, b] = span(q, n), lo = dir < 0 ? edgeL : m.x, hi = dir < 0 ? m.x : edgeR;
+      return b > lo - m.halfW*0.6 && a < hi + m.halfW*0.6;
+    });
+    const sides = [-1, 1].filter(d=>!sideBlocked(d));
+    if(sides.length && (streetBlocked || Math.random() < 0.35)){
+      p.side = sides.length === 2 ? (m.x < F.vx ? -1 : 1) : sides[0];   // the nearer edge when both are free
+      const from = (p.side < 0 ? edgeL : edgeR), stepPx = m.bodyH*0.2;
+      p.sideFrom = from/W;
+      p.sideN = Math.max(2, Math.round(Math.abs(m.x - from)/stepPx));
+      p.sidePer = 0.42;
+      p.walk = p.sideN*p.sidePer + 0.1;
+    } else if(streetBlocked && !p.target) p.skip = true;   // no free way in: this person does not come at all
+  });
+  return people.filter(p=>!p.skip);
+}
+/* side steps of a strolling person: a list of moves (to the end of the stretch and back) and pauses, made as time goes on */
+function sidePlan(p, W, m0, t){
+  if(!p.sp || p.sp.W !== W) p.sp = {W, segs: [], end: 0, x: p.x, dir: p.stroll > 0 ? 1 : -1};
+  const sp = p.sp, fast = Math.abs(p.stroll) >= 0.02;
+  while(sp.end <= t){
+    let to;
+    if(fast) to = sp.dir > 0 ? p.r1 : p.r0;
+    else to = Math.max(p.r0, Math.min(p.r1, sp.x + sp.dir*(0.4 + Math.random()*0.6)*(p.r1 - p.r0)));
+    const stepPx = m0.bodyH*(fast ? 0.13 : 0.08), n = Math.max(1, Math.round(Math.abs(to - sp.x)*W/stepPx));
+    const per = (fast ? 0.46 : 0.62)/Math.sqrt(Math.max(0.5, Math.abs(p.stroll)/0.03));
+    sp.segs.push({t0: sp.end, x0: sp.x, x1: to, n, per: Math.min(0.75, Math.max(0.36, per))});
+    sp.end += n*sp.segs[sp.segs.length - 1].per;
+    sp.x = to;
+    sp.dir = -sp.dir;
+    // a pause before turning back
+    const rest = fast ? 0.6 + Math.random()*1.4 : 1.5 + Math.random()*3;
+    sp.segs.push({t0: sp.end, x0: to, x1: to, n: 0, per: rest});
+    sp.end += rest;
+  }
+  // the segment holding t (search from the last one used: time normally only moves forward)
+  let i = Math.min(sp.i || 0, sp.segs.length - 1);
+  while(i > 0 && t < sp.segs[i].t0) i--;
+  while(i < sp.segs.length - 1 && t >= sp.segs[i + 1].t0) i++;
+  sp.i = i;
+  return sp.segs[i];
+}
+/* where a person is and how the body is posed right now. Returns a measure()-like object plus pose and alpha */
+function motionOf(p, W, H, t, clock, place){
+  const R = p.body.rig;
+  if(!HAS_WALK || !R || t === undefined){
+    const m = measure(p, W, H, t, clock);
+    m.alpha = 1;
+    return m;
+  }
+  const fl = p.flip ? -1 : 1;
+  const from = (b, s, x, y, pose, alpha)=>{
+    const bodyH = b.h*s, hw = b.headW*s, top = y - bodyH;
+    return {s, bodyH, hw, x, y, top, rot: 0, fx: x + (pose.bx || 0)*s*fl, fy: top + (b.neckY*0.6 + (pose.by || 0))*s,
+            frx: hw*0.33, fry: hw*0.33*1.3, halfW: b.w*s/2, pose, alpha};
+  };
+  const b = p.body, tA = t - p.arrive;
+  /* 1. walking in */
+  if(tA < p.walk && p.side){
+    // coming out from between the stalls at the side of the row: side steps to the spot, fading in on the first step
+    const m0 = measure(p, W, H), s = m0.s, alpha = Math.min(1, tA/0.4);
+    const k = Math.min(p.sideN - 1, Math.floor(tA/p.sidePer)), w = Math.min(1, (tA - k*p.sidePer)/p.sidePer);
+    const step = (m0.x - p.sideFrom*W)/p.sideN, x = p.sideFrom*W + k*step;
+    if(!R.walk) return from(b, s, x + step*WALK.smooth(w), m0.y, {by: -Math.abs(Math.sin(tA*6))*R.h*0.006}, alpha);
+    const lead = (step > 0) === !p.flip ? 1 : 0, st = WALK.sideStep(w, lead, step/s*fl);
+    return from(b, s, x, m0.y, {bx: st.body, by: -Math.sin(Math.PI*((w*2) % 1))*R.h*0.004, roll: 0,
+                legs: st.feet.map(f=>({dx: f.dx, dy: 0, lift: f.lift*R.h*0.03})), arms: [0, 0]}, alpha);
+  }
+  if(tA < p.walk){
+    const wk = walkPlan(p, W, H, place), alpha = Math.min(1, tA/0.35);
+    if(!R.walk){
+      // no legs to move: glide in along the street with a small bob, slowing down at the end
+      const e = 1 - Math.pow(1 - Math.max(0, tA/p.walk), 2), z = wk.P.z + wk.D*(1 - e);
+      const a = WALK.at(wk.F, wk.P, z), s = a.Hs/R.h;
+      return from(b, s, a.x, a.y, {by: -Math.abs(Math.sin(tA*6))*R.h*0.008*(1 - e)}, alpha);
+    }
+    const zw = wk.P.z + 0.25*wk.L;
+    if(tA < wk.Tw){
+      // body distance and stride phase advance together, so a planted shoe never slides, whatever the speed
+      const e = tA/wk.Tw, e2 = Math.max(0, e - (1 - wk.k));
+      const prog = (Math.min(e, 1 - wk.k) + e2 - 0.3*e2*e2/wk.k)/wk.total;
+      const phi = 0.05 + wk.strides*prog;
+      const fr = WALK.walkFrame(wk.F, wk.P, R, zw + wk.D - (phi - 0.05)*wk.L, phi, wk.L, 1, p.flip);
+      return from(b, fr.s, fr.x, fr.y, fr.pose, alpha);
+    }
+    // closing step: the front shoe stays, the back one comes up next to it, the body moves over both
+    const w = WALK.smooth((tA - wk.Tw)/wk.Tc), g = WALK.gait(0.55);
+    const zf1 = zw - g.feet[1].off*wk.L, zf0s = zw - g.feet[0].off*wk.L;
+    const zb = zw + (zf1 - zw)*w, zf0 = zf0s + (zf1 - zf0s)*w;
+    const B = WALK.at(wk.F, wk.P, zb), s = B.Hs/R.h;
+    const foot = (z, lift, i)=>{
+      const q = WALK.at(wk.F, wk.P, z);
+      return {dx: (q.x - B.x)/s*fl + WALK.legSpread(R, i, q.Hs/B.Hs), dy: (q.y - B.y)/s, lift};
+    };
+    return from(b, s, B.x, B.y, {bx: 0, by: -Math.sin(Math.PI*w)*R.h*0.006, roll: 0,
+                legs: [foot(zf0, Math.sin(Math.PI*w)*R.h*0.03, 0), foot(zf1, 0, 1)], arms: g.arms.map(a=>a*(1 - w))}, alpha);
+  }
+  /* 2. at the spot */
+  const m0 = measure(p, W, H), s = m0.s, ts = clock - p.arrive - p.walk;
+  if(p.stroll && R.walk){
+    const g = sidePlan(p, W, m0, ts);
+    // pause between moves: lean in place, upright again by the time the next step starts
+    if(!g.n){
+      const ip = idlePose(p, R, ts - g.t0);
+      ip.roll *= Math.min(1, Math.max(0, g.t0 + g.per - ts));
+      return from(b, s, g.x1*W, m0.y, ip, 1);
+    }
+    const u = ts - g.t0, k = Math.min(g.n - 1, Math.floor(u/g.per)), w = Math.min(1, (u - k*g.per)/g.per);
+    const step = (g.x1 - g.x0)*W/g.n, x = g.x0*W + k*step;
+    // the leg on the side it moves to goes first (mirrored pictures have their legs the other way round)
+    const lead = (step > 0) === !p.flip ? 1 : 0, st = WALK.sideStep(w, lead, step/s*fl);
+    return from(b, s, x, m0.y, {bx: st.body, by: -Math.sin(Math.PI*((w*2) % 1))*R.h*0.004, roll: 0,
+                legs: st.feet.map(f=>({dx: f.dx, dy: 0, lift: f.lift*R.h*0.03})), arms: [0, 0]}, 1);
+  }
+  if(p.stroll){
+    // no legs to move (bike, scooter, long dress): glides along its stretch as before
+    const span = p.r1 - p.r0;
+    let u = ((p.x - p.r0 + p.stroll*ts) % (2*span) + 2*span) % (2*span);
+    if(u > span) u = 2*span - u;
+    return from(b, s, (p.r0 + u)*W, m0.y, {by: -Math.abs(Math.sin(clock*5 + p.ph))*R.h*0.006}, 1);
+  }
+  return from(b, s, m0.x, m0.y, idlePose(p, R, ts), 1);
+}
+/* standing: a slow, slight lean from foot to foot around the shoes (they stay where they are), drawn as one piece
+   (cheap: most of the crowd stands) */
+function idlePose(p, R, ts){
+  const sh = Math.sin(ts*p.sw + p.ph);
+  // the lean starts from upright right after arriving or stopping, so there is no jump
+  return {whole: true, bx: 0, by: 0, roll: sh*0.012*Math.min(1, Math.max(0, ts)), legs: [{}, {}], arms: [0, 0]};
+}
 /* ---------- drawing ---------- */
-function drawPerson(c, p, W, H, t, clock){
+function drawPerson(c, p, W, H, t, clock, mo){
   if(t !== undefined && t < p.arrive) return;
-  const m = measure(p, W, H, t, clock), b = p.body;
+  const b = p.body;
+  if(mo && mo.pose){
+    // walk.js: shadow under the feet, legs, then the body with its head (and fitted face) on top
+    const R = b.rig, img = p.sprite || p.look;
+    c.save();
+    c.globalAlpha = mo.alpha;
+    WALK.shadow(c, R, mo.x, mo.y, mo.s, p.flip, mo.pose);
+    // no brightness filter here: a filter on every piece is very slow (the light of each character is already
+    // in its picture, see BODY_LIGHT)
+    if(img) WALK.draw(c, img, R, mo.x, mo.y, mo.s, p.flip, mo.pose);
+    // no exact fit: the face photo as a soft oval on the head (follows the body as it moves)
+    if(!p.sprite && p.face) c.drawImage(p.face, mo.fx - mo.frx, mo.fy - mo.fry, mo.frx*2, mo.fry*2);
+    c.restore();
+    return;
+  }
+  const m = mo || measure(p, W, H, t, clock);
   c.save();
   // soft shadow on the floor
   c.fillStyle = 'rgba(0,0,0,.22)';
@@ -767,8 +1105,21 @@ function drawScene(cv, place, people, W, H, dpr, mark, t, clock, view){
   // smooth, sharp downscaling of the people (faces stay readable when small)
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';
-  if(IMGS[place.key]) c.drawImage(IMGS[place.key], 0, 0, W, H);
-  people.forEach(p=>drawPerson(c, p, W, H, t, clock));
+  const vid = IMGS[place.key + 'Vid'];
+  // once the video has shown a frame it is always drawn (when it loops it is briefly "not ready", but still holds
+  // its last frame); falling back to the still picture then flashed the old picture under the video
+  if(vid && vid.readyState >= 2) vid._shown = true;
+  if(vid && vid._shown){
+    // background video, cut to the picture's shape around its middle (like 'cover')
+    const vw = vid.videoWidth, vh = vid.videoHeight, k = Math.max(W/vw, H/vh), sw = W/k, sh = H/k;
+    c.drawImage(vid, (vw - sw)/2, (vh - sh)/2, sw, sh, 0, 0, W, H);
+  } else if(IMGS[place.key]) c.drawImage(IMGS[place.key], 0, 0, W, H);
+  if(HAS_WALK && t !== undefined){
+    // while people move, whoever is closer to the camera right now is drawn over the others
+    people.filter(p=>t >= p.arrive).map(p=>({p, mo: motionOf(p, W, H, t, clock, place)}))
+      .sort((a, b)=>a.mo.y - b.mo.y)
+      .forEach(o=>drawPerson(c, o.p, W, H, t, clock, o.mo));
+  } else people.forEach(p=>drawPerson(c, p, W, H, t, clock));
   if(mark){
     // solution view: circle every copy of the wanted person
     people.filter(p=>p.target).forEach(p=>{
@@ -970,6 +1321,14 @@ $('sndBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- round flow ---------- */
+function setSceneShape(p){
+  const a = p.aspect || 470/566;
+  [scene, $('solution')].forEach(el=>{
+    el.style.aspectRatio = a;
+    el.style.width = `min(100%, calc((100dvh - 200px) * ${a}))`;
+    el.style.marginInline = 'auto';
+  });
+}
 async function startRound(){
   // the round can start by the button or by itself, only once
   if(G && G.round === R) return;
@@ -989,15 +1348,22 @@ async function startRound(){
   $('hudTime').textContent = L.secs;
   $('timeFill').style.transform = 'scaleX(1)';
   $('tip').textContent = `🔍 מגדילים עם שתי אצבעות (או הקשה כפולה), וגוררים כדי לזוז בתמונה. סופרים את ${S.name}!`;
+  // the scene takes the shape of the place's picture, so a tall video is shown whole (Ayelet 17.12.26: "show the
+  // market like in the video"); on a short screen it gets narrower so it still fits under the header
+  setSceneShape(p);
   const W = scene.clientWidth, H = scene.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
   VIEW = {z: 1, ox: 0, oy: 0};
   // nobody may hide anybody: people are spread out until every face is visible
-  const people = unhide(layoutCrowd(p, L), W, H);
+  CROWD_PACKED = !!p.floor.bx;
+  let people = unhide(layoutCrowd(p, L), W, H);
   const truth = assignFaces(people, L, W, H);
+  if(p.floor.bx) people = planEntries(people, W, H, p);
   G = {round: R, people, truth, W, H, dpr, running:false};
   // hide the picture during the countdown so nobody gets a head start
   const cv = $('cv'); cv.width = cv.height = 1;
   startAmbience(p.key);
+  const vid = IMGS[p.key + 'Vid'];
+  if(vid){ vid.currentTime = 0; vid.play().catch(()=>{}); }
   const el = $('count'); el.classList.add('on');
   const steps = ['3','2','1','🔍'];
   let i = 0;
@@ -1045,6 +1411,8 @@ function endRound(){
   lens.style.display = 'none';
   lensAt = null;
   stopAmbience();
+  const vid = IMGS[PLACES[R].key + 'Vid'];
+  if(vid) vid.pause();
   sndBeep(true);
   setTimeout(openAnswer, 300);
 }
