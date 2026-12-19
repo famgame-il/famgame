@@ -8,6 +8,9 @@
  /* Ayelet 19.12.26 ("the Hanukkah 'I want to play / how it works' page - delete it, it is not used and still pops up"):
     on this page (not Saba's simcha.html) the old welcome screen is never drawn; see noWelcomeWatch */
  if(!/simcha/i.test(L.pathname))document.documentElement.classList.add('no-welcome');
+ /* Ayelet 19.12.26 ("remove it" - the Hanukkah explanation page of /?hanukkah=1, the "משחקי חגים" button of the home page):
+    Hanukkah is over - that button now opens Saba's year-round family game */
+ if(!L.hash&&/[?&]hanukkah\b/.test(L.search)&&!/simcha/i.test(L.pathname)){L.replace('/simcha.html');return;}
  /* 13.12.26 fix (Ayelet: "I open the site and get the Hanukkah game"): the tab remembered "stay" after ANY visit (?hanukkah, #admin).
     Now it remembers only a tab that was really inside a game (or the admin) when it was left/reloaded */
  try{sessionStorage.removeItem('famStay')}catch(e){}
