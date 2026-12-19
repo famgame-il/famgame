@@ -139,6 +139,10 @@
     catch(e){ throw new Error('closed'); }
     if(!g.exists()) throw new Error('missing');
     N.missingName = g.data().missingName || '';
+    /* Ayelet 16.12.26 - religious (default) or secular: the secular game gets the secular sharpness picture */
+    N.audience = g.data().audience === 'secular' ? 'secular' : 'religious';
+    /* Ayelet 19.12.26 - how many participants were bought (0 = no limit: an old game, or a test) */
+    N.purchased = Math.max(0, g.data().participants | 0);
     /* another game left in this browser: forget it */
     Object.keys(LS).filter(k=>k.startsWith('pini-') && k !== 'pini-music').forEach(ldel);
     const [st, wanted, photos, screen, host] = await Promise.all([

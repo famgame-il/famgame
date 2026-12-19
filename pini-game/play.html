@@ -74,7 +74,8 @@ try{ me = JSON.parse(sessionStorage.getItem('pini-me') || 'null'); }catch(e){}
 if(!me) me = {id: 't' + Math.random().toString(36).slice(2, 9), gameId: null};
 const saveMe = ()=>sessionStorage.setItem('pini-me', JSON.stringify(me));
 saveMe();
-const J = {name: '', players: 3, photos: [], wantedName: '', wantedPhoto: '', wantedGender: 'm'};   // the join form
+const J = {name: '', players: 3, photos: [], wantedName: '', wantedPhoto: '', wantedGender: 'm'};
+let full = '';   // 'retry' = the team saw "the game is full" and is changing its number of players   // the join form
 // a game from the site: the name from the order, and a photo the manager already took
 if(PININET.on){ J.wantedName = PININET.missingName || ''; J.wantedPhoto = PG.wantedPhoto() || ''; }
 let S = null, engine = null, ctlUpdate = null, built = '', canHost = false, iframe = null, sentPause = null;
@@ -111,7 +112,7 @@ const joined = ()=>S && me.gameId === S.gameId && S.teams[me.id];
 function render(){
   const s = S;
   let key;
-  if(!joined()) key = 'join';
+  if(!joined()) key = s && s.full && s.full[me.id] != null && full !== 'retry' ? 'full:' + s.full[me.id] : 'join';
   else if(s.phase === 'stage') key = s.gameId + ':' + s.step + ':' + stageView(s);
   // the score table is drawn again when a late score arrives
   else if(s.phase === 'score') key = s.gameId + ':' + s.step + ':' + JSON.stringify(Object.values(s.teams).map(t=>t.scores));
@@ -132,6 +133,16 @@ function build(s, key){
   PG.resetWinners();
   document.body.classList.toggle('explain', key === 'join' || !!s && (s.phase === 'lobby' || s.phase === 'recap' || s.phase === 'winners'));
   if(key === 'join') return buildJoin();
+  /* Ayelet 19.12.26 - more players than were bought: the team is not in the game */
+  if(key.startsWith('full:')){
+    const room = +key.slice(5);
+    m.innerHTML = `<div class="wrap wait"><div class="big">🚫</div><h1>המשחק מלא</h1>
+      <p>${room ? `נשאר מקום רק ל־<b>${room}</b> ${room === 1 ? 'משתתף' : 'משתתפים'}. אפשר להקטין את הקבוצה ולנסות שוב.` : 'כבר הצטרפו כל המשתתפים שנרכשו למשחק.'}</p>
+      <p>כדי להוסיף משתתפים, פנו למי שהזמין את המשחק.</p>
+      ${room ? '<button class="btn" id="fullRetry">לשנות את מספר המשתתפים</button>' : ''}</div>`;
+    if(room) $('fullRetry').onclick = ()=>{ full = 'retry'; J.players = Math.min(J.players, room); built = ''; render(); };
+    return;
+  }
   const t = s.teams[me.id];
   if(s.phase === 'lobby'){
     m.innerHTML = `<div class="wrap wait"><div class="big">✔️</div><h1>מוכנים!</h1>
@@ -183,7 +194,7 @@ function stageFrame(s){
     iframe.allow = 'autoplay';
     // once the stage page is loaded, tell it again whether the game is paused
     iframe.onload = ()=>{ sentPause = null; iframe.dataset.intro = ''; refresh(S); };
-    iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '');
+    iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '') + ((PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? '&aud=secular' : '');
     $('stageBox').appendChild(iframe);
     sentPause = null;
   }
@@ -346,6 +357,7 @@ function ready(){
   const s = engine ? engine.s : (S || PG.loadState());
   me.gameId = s ? s.gameId : null;
   saveMe();
+  full = '';
   client.send({t: 'join', team: {id: me.id, name: J.name, players: J.players}});
   setTimeout(()=>{ if(!joined()) client.send({t: 'hello'}); }, 800);
 }

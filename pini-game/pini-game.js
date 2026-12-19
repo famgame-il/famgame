@@ -192,6 +192,21 @@ class PiniEngine {
     /* a team joined (or updated its details) and is ready */
     if(m.t === 'join' && m.team && m.team.id){
       const old = s.teams[m.team.id];
+      /* Ayelet 19.12.26 - a count like the Hanukkah game: a new team that goes over the participants that were bought is
+         turned away (its phone shows "the game is full"). 0 = no limit (an old game, a test, or a local game) */
+      const cap = window.PININET && PININET.purchased || 0;
+      if(cap && !old){
+        const inGame = Object.keys(s.teams).filter(id=>s.teams[id].ready).reduce((n, id)=>n + (s.teams[id].players | 0), 0);
+        const want = Math.max(1, m.team.players | 0);
+        s.full = s.full || {};
+        if(inGame + want > cap){ s.full[m.team.id] = Math.max(0, cap - inGame); return this.send(); }
+        delete s.full[m.team.id];
+      }
+      /* a team already in the game that changes its details does not grow past what was bought */
+      if(cap && old){
+        const others = Object.keys(s.teams).filter(id=>id !== m.team.id && s.teams[id].ready).reduce((n, id)=>n + (s.teams[id].players | 0), 0);
+        m.team.players = Math.max(1, Math.min(m.team.players | 0, cap - others));
+      }
       s.teams[m.team.id] = Object.assign(old || {scores: [null, null, null], joinedAt: Date.now()}, m.team, {ready: true});
       if(!old){
         const ids = Object.keys(s.teams).filter(id=>s.teams[id].ready);
