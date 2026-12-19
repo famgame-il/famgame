@@ -24,7 +24,7 @@
  if(ok)return;
  L.replace('/on/');
 })();</script>
-<title>משחק משפחתי — בלי הכנה מראש</title>
+<title>משחק משפחתי — בלי הכנה מראש</title><style>/* Ayelet 19.12.26 ("every click, the page is not smooth until the picture fills") - pages of the site cross-fade instead of a white flash */@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}</style>
 <!-- Ayelet 18.11.26 - a decorative Hebrew font for the dreidel bonus (letters + title) -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&display=swap" rel="stylesheet">
@@ -437,7 +437,7 @@ body{animation:none;background-color:#3d4a22;background-image:radial-gradient(el
 #home>.section>p.smallnote,#home>.swipe-hint,#home>.section>.head p{color:#efe2bd!important}
 #home>.stages-intro>h2.game-title{-webkit-text-fill-color:#fff6dc;background:none;filter:none}
 /* top bar: the wood + leaves of the home page (13.12.26, Ayelet: "put the leaves with the wood there, like the home page") */
-#siteContent>header{background:url(hdr-leaves-l.png) left center/auto 100% no-repeat,url(hdr-leaves-r.png) right center/auto 100% no-repeat,repeating-linear-gradient(180deg,rgba(255,196,130,.05) 0 2px,transparent 2px 9px),repeating-linear-gradient(180deg,rgba(0,0,0,.12) 0 1px,transparent 1px 23px),linear-gradient(180deg,#4b2610,#3a1d0c 60%,#2b1508);border-bottom:3px solid #c9a24a;-webkit-backdrop-filter:none;backdrop-filter:none}
+#siteContent>header{background:url(hdr-leaves-l.webp) left center/auto 100% no-repeat,url(hdr-leaves-r.webp) right center/auto 100% no-repeat,repeating-linear-gradient(180deg,rgba(255,196,130,.05) 0 2px,transparent 2px 9px),repeating-linear-gradient(180deg,rgba(0,0,0,.12) 0 1px,transparent 1px 23px),linear-gradient(180deg,#4b2610,#3a1d0c 60%,#2b1508);border-bottom:3px solid #c9a24a;-webkit-backdrop-filter:none;backdrop-filter:none}
 #siteContent>header nav button,#siteContent>header nav a.nav-home{color:#fff6dc;text-shadow:0 1px 4px rgba(0,0,0,.6)}#siteContent>header nav button:hover,#siteContent>header nav a.nav-home:hover{color:#ffd77a}
 body:not(.admin-mode):not(:has(#playScreen:not([hidden])):not(:has(#joinCode)))::before{background:radial-gradient(circle at 18% 18%,rgba(255,205,120,.14),transparent 32%),radial-gradient(circle at 85% 65%,rgba(140,200,100,.13),transparent 34%),radial-gradient(circle at 40% 90%,rgba(190,120,60,.14),transparent 30%)!important}
 #siteContent footer{background:linear-gradient(180deg,#2b1a0c,#1d1108)!important}
@@ -450,7 +450,7 @@ body:has(#joinCode){animation:none;background-color:#2b1508;background-image:rad
 body:has(#playScreen:not([hidden])):not(:has(#joinCode)),body.admin-mode{background:linear-gradient(-45deg,#ffc2d9,#ffe08a,#bfe3ff,#c7f0bd,#e2d1ff,#ffc2d9);background-size:400% 400%;background-attachment:fixed;animation:bgShift 24s ease-in-out infinite}
 </style>
 <style>/* Ayelet 14.12.26 ("the holiday game shows in two steps") - ?hanukkah: the page stays hidden until it jumps to the explanation page, then shows at once */html.hdirect body{visibility:hidden}</style>
-<script>if(!location.hash&&/[?&]hanukkah\b/.test(location.search)){document.documentElement.classList.add('hdirect');setTimeout(function(){document.documentElement.classList.remove('hdirect')},8000)}</script>
+<script>if(false){document.documentElement.classList.add('hdirect');setTimeout(function(){document.documentElement.classList.remove('hdirect')},8000)}</script>
 <script>if(/^#(join|screen)=/.test(location.hash)){document.documentElement.classList.add('deeplink');setTimeout(function(){document.documentElement.classList.remove('deeplink')},10000)}</script>
 </head><body>
 <section class="start-screen" id="startScreen">
@@ -476,9 +476,9 @@ body:has(#playScreen:not([hidden])):not(:has(#joinCode)),body.admin-mode{backgro
     <!-- Ayelet 16.11.26: no accessibility button on the start screen (only at the bottom of the game and in the site footer) -->
   </div>
   <!-- Ayelet 13.11.26: Elkana (cut out of his background) points up at "איך המשחק עובד?" -->
-  <img class="start-elkana" src="./how-elkana-point.webp" width="640" height="637" alt="אלקנה החשמונאי, מנחה ה־AI של המשחק, מחייך ומצביע למעלה על הכפתור איך המשחק עובד">
+  <img class="start-elkana" loading="lazy" src="./how-elkana-point.webp" width="640" height="637" alt="אלקנה החשמונאי, מנחה ה־AI של המשחק, מחייך ומצביע למעלה על הכפתור איך המשחק עובד">
 </section>
-<div id="siteContent" hidden>
+<div id="siteContent" hidden><script>/* Ayelet 19.12.26 ("the page still builds slowly") - the whole page was hidden (html.hdirect) until the script at the end of the ~800KB file ran; now the jump to the explanation page happens here, before the rest of the page arrives */(function(){if(location.hash||!/[?&]hanukkah\b/.test(location.search))return;var s=document.getElementById('startScreen'),c=document.getElementById('siteContent');if(!s||!c)return;s.hidden=true;c.hidden=false;try{history.replaceState({screen:'site'},'')}catch(e){}})();</script>
 <header>
 <a class="brand" href="#home" style="text-decoration:none;color:inherit"><!-- Ayelet 16.11.26 - the logo Ayelet chose (B, colourful letters) --><img class="brand-logo" src="logo.png" width="363" height="130" alt="משחק המשפחה — לדף הבית"></a>
 <nav><a class="nav-home" href="/on/">🏠 לדף הבית</a><button onclick="goTo('how')">איך זה עובד?</button><button onclick="goTo('before')">מה צריך?</button><button onclick="goTo('who')">למי זה מתאים?</button><button onclick="goTo('faq')">שאלות נפוצות</button></nav>
@@ -489,7 +489,7 @@ body:has(#playScreen:not([hidden])):not(:has(#joinCode)),body.admin-mode{backgro
 <div class="hero"><picture><source media="(max-width:600px)" srcset="/gi-hero-phone.jpg"><img src="/gi-hero.jpg" alt="איור משפחתי באווירת חנוכה עם שלושת שלבי המשחק"></picture><span class="hero-buy-cover" aria-hidden="true"></span><button type="button" class="hero-purchase-arrow" onclick="goTo('purchase')" aria-label="מעבר לאזור הרכישה">🛒 לרכישה</button><div class="noprep" aria-hidden="true"><span>✨ בלי הכנה מראש!</span><span>📝 בלי להכין שאלות</span><span>📸 בלי לאסוף תמונות</span><span>🎉 מגיעים ופשוט משחקים!</span></div></div><div class="hero-family" aria-hidden="true"><div class="noprep" aria-hidden="true"><span>✨ בלי הכנה מראש!</span><span>📝 בלי להכין שאלות</span><span>📸 בלי לאסוף תמונות</span><span>🎉 מגיעים ופשוט משחקים!</span></div></div>
 <!-- ריבועי השלבים (איורים חדשים) — לחיצה פותחת את ההסבר -->
 <div class="stages-intro"><h2 class="game-title">משחק אחד — שלושה שלבים 🎉</h2><p>כל שלב מתחיל בהסבר קצר, והשעון והניקוד רצים לבד — אתם רק משחקים!</p></div>
-<div class="stage-cards"><!-- Ayelet 12.11.26 - first card: how you join, last card: the winners (real phone screens from a bot test game; no eyes - the stage-1 secret stays hidden) --><div class="stage-card" style="aspect-ratio:480/990;cursor:default;border:4px solid #1f2a44;box-sizing:border-box"><img src="./how-1.jpg" width="360" height="738" alt="ההצטרפות: פותחים את הקישור בטלפון, מקלידים את קוד המשחק, שם קבוצה וכמה משתתפים" style="object-position:top"><span class="stage-play">📱 קודם מצטרפים</span></div><span class="stage-arrow" aria-hidden="true">&#8592;</span><button type="button" class="stage-card c1" onclick="openStage(1)" aria-label="סרטון הסבר על שלב 1: מי זה במשפחה?"><img src="/gi-stage1.jpg" width="480" height="990" decoding="sync" alt="שלב 1 — מי זה במשפחה? מצטלמים, והתמונות מקבלות תפנית מסתורית"><span class="stage-play">▶ צפו בסרטון — איך משחקים?</span></button><span class="stage-arrow" aria-hidden="true">&#8592;</span><button type="button" class="stage-card c2" onclick="openStage(2)" aria-label="סרטון הסבר על שלב 2: מה ראיתם?"><img src="/gi-stage2.jpg" width="480" height="990" decoding="sync" alt="שלב 2 — מה ראיתם? תמונה מלאה בפרטים: מסתכלים טוב ועונים מהר על השאלות"><span class="stage-play">▶ צפו בסרטון — איך משחקים?</span></button><span class="stage-arrow" aria-hidden="true">&#8592;</span><button type="button" class="stage-card c3" onclick="openStage(3)" aria-label="סרטון הסבר על שלב 3: מי אמר את זה?!"><img src="/gi-stage3.jpg" width="480" height="990" decoding="sync" alt="שלב 3 — מי אמר את זה?! כולם מקליטים תשובות, הקולות מעוותים ומנחשים מי אמר"><span class="stage-play">▶ צפו בסרטון — איך משחקים?</span></button><span class="stage-arrow" aria-hidden="true">&#8592;</span><div class="stage-card" style="aspect-ratio:480/990;cursor:default;border:4px solid #1f2a44;box-sizing:border-box"><img src="./how-6.jpg" width="360" height="738" alt="הסיום: גביע, הקבוצה המנצחת וטבלת הניקוד" style="object-position:top"><span class="stage-play">🏆 המנצחים</span></div></div>
+<div class="stage-cards"><!-- Ayelet 12.11.26 - first card: how you join, last card: the winners (real phone screens from a bot test game; no eyes - the stage-1 secret stays hidden) --><div class="stage-card" style="aspect-ratio:480/990;cursor:default;border:4px solid #1f2a44;box-sizing:border-box"><img src="./how-1.jpg" width="360" height="738" loading="lazy" alt="ההצטרפות: פותחים את הקישור בטלפון, מקלידים את קוד המשחק, שם קבוצה וכמה משתתפים" style="object-position:top"><span class="stage-play">📱 קודם מצטרפים</span></div><span class="stage-arrow" aria-hidden="true">&#8592;</span><button type="button" class="stage-card c1" onclick="openStage(1)" aria-label="סרטון הסבר על שלב 1: מי זה במשפחה?"><img src="/gi-stage1.jpg" width="480" height="990" decoding="sync" loading="lazy" alt="שלב 1 — מי זה במשפחה? מצטלמים, והתמונות מקבלות תפנית מסתורית"><span class="stage-play">▶ צפו בסרטון — איך משחקים?</span></button><span class="stage-arrow" aria-hidden="true">&#8592;</span><button type="button" class="stage-card c2" onclick="openStage(2)" aria-label="סרטון הסבר על שלב 2: מה ראיתם?"><img src="/gi-stage2.jpg" width="480" height="990" decoding="sync" loading="lazy" alt="שלב 2 — מה ראיתם? תמונה מלאה בפרטים: מסתכלים טוב ועונים מהר על השאלות"><span class="stage-play">▶ צפו בסרטון — איך משחקים?</span></button><span class="stage-arrow" aria-hidden="true">&#8592;</span><button type="button" class="stage-card c3" onclick="openStage(3)" aria-label="סרטון הסבר על שלב 3: מי אמר את זה?!"><img src="/gi-stage3.jpg" width="480" height="990" decoding="sync" loading="lazy" alt="שלב 3 — מי אמר את זה?! כולם מקליטים תשובות, הקולות מעוותים ומנחשים מי אמר"><span class="stage-play">▶ צפו בסרטון — איך משחקים?</span></button><span class="stage-arrow" aria-hidden="true">&#8592;</span><div class="stage-card" style="aspect-ratio:480/990;cursor:default;border:4px solid #1f2a44;box-sizing:border-box"><img src="./how-6.jpg" width="360" height="738" loading="lazy" alt="הסיום: גביע, הקבוצה המנצחת וטבלת הניקוד" style="object-position:top"><span class="stage-play">🏆 המנצחים</span></div></div>
 <p class="swipe-hint">👈 מחליקים הצידה לשלבים הבאים · לוחצים על שלב לסרטון הסבר</p>
 <!-- Ayelet 12.11.26: the cards row moves by itself (join -> stage 1 -> 2 -> 3 -> winners); pressing an arrow moves to the next card;
      touching the row stops it for a while. Runs only while the row is on screen; not for people who asked for less motion. -->
@@ -634,7 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <!-- אזור ניהול הזמנות — נפתח בכתובת האתר עם #admin בסוף -->
 <!-- Ayelet 11.11.26 - AI host proof page (#ai-test): the phone talks only to Firestore, the server answers -->
 <section class="section" id="aiTestScreen" hidden><div class="head"><h2>🤖 בדיקת AI</h2><p>בודקים שהמנחה אלקנה החשמונאי (דמות AI) עובד גם בטלפון עם סינון</p></div>
-<div class="info" style="text-align:center"><img src="elkana.jpg" alt="אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק" width="480" height="320" style="max-width:100%;height:auto;border-radius:16px">
+<div class="info" style="text-align:center"><img src="elkana.jpg" loading="lazy" alt="אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק" width="480" height="320" style="max-width:100%;height:auto;border-radius:16px">
 <p>לוחצים על הכפתור ← אלקנה כותב בדיחה ← ואחרי כמה שניות גם אומר אותה בקול.</p>
 <button class="game-btn" type="button" id="aiTestBtn" onclick="window.aiTestAsk()">🤖 בדיקת AI</button>
 <div id="aiTestOut" aria-live="polite" style="margin-top:12px"></div>
@@ -7909,5 +7909,16 @@ setInterval(function () {
 })();</script>
 <style>/* 14.12.26 speed: on phones the moving full-screen gradient made the phone redraw the whole screen all the time - keep it still there */
 @media (hover:none),(max-width:900px),(prefers-reduced-motion:reduce){body,body.admin-mode,body:has(#playScreen:not([hidden])){animation:none!important}.start-screen .start-option{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#ffffff40!important}}</style>
-<script>/* 14.12.26 speed: the pictures now sit in their own files; warm them up after the page shows, so game cards and clips are ready when needed */
-window.addEventListener('load',function(){setTimeout(function(){['card-chanuka','card-journey','card-eight','card-baking','card-games','card-mem','card-books','card-camping','card-soccer','clip-flowers','stage1','stage2','stage3'].forEach(function(n){var i=new Image();i.src='/gi-'+n+'.jpg'})},300)});</script></body></html>
+<script>/* 14.12.26 speed: the pictures now sit in their own files; warm them up so game cards and clips are ready when needed.
+   Ayelet 19.12.26 ("the game should run fast for people") - only once this phone / projector is really in a game (#playScreen shown),
+   not for every visitor of the page (it was ~600KB for someone who only reads about the game) */
+(function(){var warmed=false;function warm(){if(warmed)return;var p=document.getElementById('playScreen');if(!p||p.hidden)return;warmed=true;
+ ['card-chanuka','card-journey','card-eight','card-baking','card-games','card-mem','card-books','card-camping','card-soccer','clip-flowers','stage1','stage2','stage3'].forEach(function(n){var i=new Image();i.src='/gi-'+n+'.jpg'})}
+ var iv=setInterval(function(){warm();if(warmed)clearInterval(iv)},2000);})();
+/* Ayelet 19.12.26 - the host's stage videos (~2.4MB each) started to download only when their stage began, so with many phones in
+   one hall everybody waited. Now, as soon as one of them plays on this device, the NEXT one downloads quietly in the background
+   (low priority), so it is ready when its stage starts. Only devices that really play the videos download them */
+(function(){var ORDER=['elkana-intro.mp4','elkana-stage1.mp4','elkana-stage2.mp4','elkana-stage3.mp4','elkana-winners.mp4'],done={};
+ function prefetch(f){if(done[f])return;done[f]=1;try{var l=document.createElement('link');l.rel='prefetch';l.as='video';l.href='./'+f;document.head.appendChild(l)}catch(e){}}
+ document.addEventListener('play',function(e){var v=e.target;if(!v||v.tagName!=='VIDEO')return;var s=(v.currentSrc||v.src||'').split('?')[0].split('/').pop();
+  var k=ORDER.indexOf(s);if(k<0)return;done[s]=1;if(k+1<ORDER.length)setTimeout(function(){prefetch(ORDER[k+1])},4000)},true);})();</script></body></html>
