@@ -58,7 +58,7 @@ body.embed .mode,body.embed .small{display:none}
     <div class="info">חלק <b id="num">1</b> מתוך <span id="of"></span><br><span id="timer">20</span> שניות</div>
   </div>
   <div class="zoom"><button type="button" data-z="1" class="on">רגיל</button><button type="button" data-z="2">🔍 פי 2</button><button type="button" data-z="3">🔍 פי 3</button></div>
-  <div id="bar"><i id="barIn"></i></div><div id="box"><div id="inner"><img id="scene" src="scene.webp" alt="התמונה הגדולה" draggable="false"><div id="spot"></div></div></div>
+  <div id="bar"><i id="barIn"></i></div><div id="box"><div id="inner"><img id="scene" src="" alt="התמונה הגדולה" draggable="false"><div id="spot"></div></div></div>
   <div id="ask" hidden role="dialog" aria-label="אישור הבחירה">בטוחים שזה המקום? <button type="button" id="yes">✔ כן</button><button type="button" id="no">✖ לא</button></div><div id="big" aria-hidden="true"></div>
   <div id="msg" role="status"></div>
 </div>
@@ -95,6 +95,9 @@ const SCENES = [
     { img: 'p11.webp', name: 'החוד של הסביבון', hits: [{ x: 2044, y: 2362, s: 80 }] }
   ] }
 ];
+/* Ayelet 16.12.26 - a secular game (?aud=secular) gets the same meal with a mother, girls and a puppy; every close-up is in the same place */
+if (new URLSearchParams(location.search).get('aud') === 'secular') SCENES[0].src = 'scene-secular.webp';
+document.getElementById('scene').src = SCENES[0].src;
 /* short test version (?quick=1): 2 details from the first picture and 1 from the second */
 if (PINI_EMBED.quick) { SCENES[0].parts.length = 2; SCENES[1].parts.length = 1; }
 /* one list of all the details, each knowing its picture */
