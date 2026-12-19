@@ -5,6 +5,7 @@
 <!-- 14.12.26 (Ayelet: "first brown and the words, only then the picture") - the big picture is asked for first; the picture and its buttons show together -->
 <link rel="preload" as="image" href="img/hero-final.webp" media="(min-width:761px)" fetchpriority="high">
 <link rel="preload" as="image" href="img/phone-final-clean.webp" media="(max-width:760px)" fetchpriority="high">
+<style>/* 19.12.26 (Ayelet: "every click, the page is not smooth until the picture fills") - pages of the site cross-fade instead of a white flash (Chrome/Android, new iPhones) */@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}</style>
 <style>html.hwait .hero>*{visibility:hidden}</style>
 <script>(function(){var d=document.documentElement;d.classList.add('hwait');var im=new Image();var done=function(){d.classList.remove('hwait')};im.onload=done;im.onerror=done;setTimeout(done,2500);im.src=matchMedia('(max-width:760px)').matches?'/on/img/phone-final-clean.webp':'/on/img/hero-final.webp'})()</script>
 <script>/* Ayelet 14.12.26 ("the /on is unnecessary") - the home page lives at getfamgame.com itself; opened as /on/ it shows the address without /on */if(location.pathname.indexOf('/on')===0){try{history.replaceState(null,'','/')}catch(e){}}</script>
