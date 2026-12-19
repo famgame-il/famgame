@@ -5,6 +5,9 @@
    a tab that is already in the game, or a group phone that joined a game in the last 12 hours (it goes back into its game by itself).
    (was: any saved sign-in stayed - so the admin's own computer always saw the Hanukkah game) */
 (function(){var L=location,ok=false;
+ /* Ayelet 19.12.26 ("the Hanukkah 'I want to play / how it works' page - delete it, it is not used and still pops up"):
+    on this page (not Saba's simcha.html) the old welcome screen is never drawn; see noWelcomeWatch */
+ if(!/simcha/i.test(L.pathname))document.documentElement.classList.add('no-welcome');
  /* 13.12.26 fix (Ayelet: "I open the site and get the Hanukkah game"): the tab remembered "stay" after ANY visit (?hanukkah, #admin).
     Now it remembers only a tab that was really inside a game (or the admin) when it was left/reloaded */
  try{sessionStorage.removeItem('famStay')}catch(e){}
@@ -134,6 +137,16 @@ body.buy-mode #purchase{margin-top:14px}
 .group-item.mine{background:#d9f5e3;border-color:#2ec4a6;border-width:2px}.me-tag{color:#178a5a}
 .learn-title{text-align:center;font-size:24px;margin:6px 0 10px;color:var(--navy)}.quick-tip{background:#e3f7e7;border:2px solid #2ec4a6;border-radius:14px;padding:8px 12px;margin:0 0 10px;font-weight:bold;font-size:17px;text-align:center;line-height:1.5}
 .gotit-btn{font:inherit;font-size:24px;font-weight:900;color:#fff;background:linear-gradient(135deg,#2ec4a6,#1fa98d);border:0;border-radius:999px;padding:14px 46px;cursor:pointer;box-shadow:0 5px 14px #1fa98d55}.gotit-btn:hover{filter:brightness(1.05)}
+/* Ayelet 18.12.26 - Saba's game: the short numbered explanation with a 40 s clock (autoLearnTick) */
+/* Ayelet 19.12.26 - the old Hanukkah welcome screen is not drawn (only its "back to the game" box) */
+html.no-welcome .start-card>:not(#resumeBox),html.no-welcome .start-elkana{display:none!important}
+/* (18.12.26, Ayelet: "a font like in Pini's game") - Rubik for the lines, Frank Ruhl Libre for the title (Rubik is loaded by simcha.html) */
+.auto-learn{font-family:Rubik,Arial,sans-serif}.auto-learn .learn-title{font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:28px}
+.auto-learn{background:#fff;border:3px solid #ffb627;border-radius:20px;padding:14px 16px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.auto-clock{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 8px}.auto-clock span{font-size:30px}.auto-clock b{font-size:54px;line-height:1;color:#c0392b;min-width:70px;text-align:center;font-variant-numeric:tabular-nums}.auto-clock small{font-size:18px;font-weight:800}
+.auto-bar{height:10px;border-radius:999px;background:#f1e6cf;overflow:hidden;margin:0 0 12px}.auto-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb627,#ff7a3d);transition:width .25s linear}
+.auto-steps{margin:0;padding-inline-start:34px;font-size:21px;font-weight:800;line-height:1.45}.auto-steps li{margin:0 0 10px;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}.auto-steps li.in{opacity:1;transform:none}.auto-steps li::marker{color:#ff7a3d;font-weight:900}
+@media (prefers-reduced-motion:reduce){.auto-steps li{transition:none}}
 .gotit{text-align:center;margin:12px 0;padding:12px;border-radius:16px;background:#eaf6ff;border:2px solid #4facfe}.gotit p{margin:0 0 6px;font-weight:bold}.gotit.done{background:#e3f7e7;border-color:#2ec4a6;font-weight:bold;font-size:18px}
 /* Ayelet 16.11.26 - the accessibility menu button at the bottom of the page (start screen, game, footer) */
 .nagish-bottom{text-align:center;margin:18px 0 6px}.nagish-open{font:inherit;font-size:15px;font-weight:bold;background:#1F4FA8;color:#fff;border:0;border-radius:999px;padding:8px 18px;cursor:pointer}.nagish-open:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
@@ -777,7 +790,7 @@ let couponGift=false;
 const COUPON_SLOTS=[1,2,3,4,5,6,7,8];
 const couponSlot=n=>n===1?'coupon':'coupon'+n;
 const couponCurrent=n=>n===1?'current':'current'+n;
-function finalPrice(n,percent){const base=getTotalPrice(n);return percent?Math.round(base*(100-percent)/100):base}
+function finalPrice(n,percent,p){const base=getTotalPrice(n,p);return percent?Math.round(base*(100-percent)/100):base}
 function normCoupon(s){return String(s||'').trim().toUpperCase()}
 /* the same code, cleaned (no spaces / invisible marks) and as if typed with the other keyboard language */
 const HEB_KEYS={'ק':'E','ר':'R','א':'T','ט':'Y','ו':'U','ן':'I','ם':'O','פ':'P','ש':'A','ד':'S','ג':'D','כ':'F','ע':'G','י':'H','ח':'J','ל':'K','ך':'L','ף':';','ז':'Z','ס':'X','ב':'C','ה':'V','נ':'B','מ':'N','צ':'M','ת':',','ץ':'.'};
@@ -813,8 +826,11 @@ async function applyCoupon(){
 // מחירון — נקבע בניהול (”💰 מחירון”) ונשמר ב־Firebase. אלה ברירות המחדל עד שהוא נטען:
 // basePrice עד baseUpTo משתתפים; כל משתתף נוסף perExtra; תקרה cap (0 = בלי תקרה)
 let PRICING={basePrice:210,baseUpTo:20,perExtra:10,cap:320};
-function getTotalPrice(n){
- const p=PRICING;
+/* Ayelet 17.12.26 - the year-round game (simcha.html) has its own price list (settings/simchaPricing); the admin (here) knows both */
+const PRICING_DOC='pricing';
+let SIMCHA_PRICING=null;
+function getTotalPrice(n,p=PRICING){
+ if(!p)p=PRICING;
  if(n<=p.baseUpTo||!p.perExtra)return p.basePrice;
  const price=p.basePrice+(n-p.baseUpTo)*p.perExtra;
  return p.cap>0?Math.min(p.cap,price):price;
@@ -1180,13 +1196,35 @@ const creatorAuth = initializeAuth(initializeApp(firebaseConfig, 'creator'), { p
 const authReady = new Promise(resolve => { const stop = onAuthStateChanged(auth, user => { stop(); resolve(user); }); });
 const esc = escapeGameText;
 const SITE_URL = location.origin + location.pathname;
+/* Ayelet 17.12.26 - two family games on this site: the Hanukkah game (this page, GAME_KIND '') and the year-round game
+   "משחק המשפחה עם סבא שמחה" (simcha.html, made from this page by make-simcha.mjs, GAME_KIND 'simcha'). An order / game / join code
+   of the year-round game has kind 'simcha'. The admin area is only here; a Saba order gets Saba's texts and links (forKind) */
+const GAME_KIND = '';
+const SIMCHA_URL = location.origin + '/simcha.html';
+function simchaText(s) {
+  /* only the page link itself (followed by # ? or the end) - not pictures like .../logo.png */
+  const here = new RegExp(SITE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[#?]|$|[\\s"\'<])', 'g');
+  return String(s == null ? '' : s).replace(here, SIMCHA_URL)
+    .replace(/https:\/\/(?:www\.)?getfamgame\.com\/(?!simcha\.html)(?=[#?]|$|[\s"'<])/g, 'https://getfamgame.com/simcha.html')
+    .replace(/elkana\.jpg/g, 'saba.jpg').replace(/אלקנה החשמונאי/g, 'סבא שמחה').replace(/אלקנה/g, 'סבא שמחה').replace(/🕎/g, '👴')
+    .replace(/משחק המשפחה(?! עם סבא שמחה)/g, 'משחק המשפחה עם סבא שמחה');
+}
+const forKind = (o, s) => (o && o.kind === 'simcha' ? simchaText(s) : s);
+const kindField = k => (k === 'simcha' ? { kind: 'simcha' } : {});
+/* a join code of the other game: open that game's page with the same link (the group fills the form there) */
+function kindRedirect(cd, hash) {
+  const k = (cd && cd.kind) || '';
+  if (k === GAME_KIND) return false;
+  location.href = (k === 'simcha' ? './simcha.html' : './') + hash;
+  return true;
+}
 
 // ---------- הזמנה חדשה (ללא התחברות) ----------
 // pending = { id, code, tried }: אותו מזהה בכל ניסיון — כך לחיצה חוזרת לא יוצרת הזמנה כפולה
 window.firebaseSubmitOrder = async function (order, pending, onceHash) {
   const code = pending.code;
   try {
-    const data = { code, ...order, status: 'pending', createdAt: serverTimestamp() };
+    const data = { code, ...order, ...kindField(GAME_KIND), status: 'pending', createdAt: serverTimestamp() };
     if (onceHash) {
       /* Ayelet 18.11.26 - one-time coupon: the order and "the coupon is used" are saved together (the rules allow only one order per coupon) */
       const batch = writeBatch(db);
@@ -1292,6 +1330,8 @@ async function loadMyGames(user) {
 let expiryTimer = null;
 function renderManagerGame(game) {
   clearTimeout(expiryTimer);
+  /* Ayelet 17.12.26 - a game of the other family game -> its own page (the login stays: same site) */
+  if (kindRedirect(game, location.hash)) return;
   const participants = Number(game.purchasedParticipants);
   const date = formatDateHe(game.gameDate);
   const purchase = `רכשת ${participants} משתתפים. מתחלקים לקבוצות — הכי טוב 3 משתתפים, 2 או 4 גם בסדר (לפחות 3 קבוצות; עד 5 רק עם ילדים קטנים — כולם סביב טלפון אחד) — כל קבוצה כותבת כמה משתתפים יש בה. 📱 חובה טלפון אחד לכל קבוצה. 🎬 המכשיר הזה הוא של מנהל המשחק — הוא מפעיל את כל הקבוצות, ולכן לא משתמשים בו כטלפון של קבוצה.`;
@@ -1553,10 +1593,10 @@ async function showAdminPanel(user) {
     <div id="admPi" role="tabpanel" hidden><div id="piniAdmin"></div></div>
     <div id="admFam" role="tabpanel">
     <style>.live-game{border:1px solid #e3e6ee;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}.live-game.live-warn{border-color:#f0a020;background:#fff8ec}.live-head{margin-bottom:4px}.live-g{display:inline-block;background:#eef3ff;border-radius:8px;padding:1px 7px;margin:2px}.live-g.gone{background:#f3f3f3;color:#999;text-decoration:line-through}</style><div class="info" id="liveBox"><h3>🎮 משחקים היום — בזמן אמת</h3><div id="liveGames"><p class="smallnote">טוענים…</p></div></div>
-    <div class="info"><h3>📋 הזמנות משחק חנוכה</h3><p class="smallnote">📄 ההזמנות כאן מגיעות מטופס הרכישה של משחק חנוכה (getfamgame.com/?hanukkah=1)</p><div id="adminSum"></div><div class="admin-filter" id="adminFilter"></div><div id="ordersList"><p class="smallnote">טוענים הזמנות…</p></div></div>
+    <div class="info"><h3>📋 הזמנות משחק חנוכה וסבא שמחה</h3><p class="smallnote">📄 ההזמנות כאן מגיעות מטופס הרכישה של משחק חנוכה (getfamgame.com/?hanukkah=1) ושל משחק המשפחה עם סבא שמחה (getfamgame.com/simcha.html — מסומנות 👴)</p><div id="adminSum"></div><div class="admin-filter" id="adminFilter"></div><div id="ordersList"><p class="smallnote">טוענים הזמנות…</p></div></div>
     <h3 class="admin-group">⚙️ הגדרות וכלים <span class="smallnote">(לחיצה על כותרת פותחת אותה)</span></h3>
     <details class="info admin-sec"><summary>🧪 משחק בדיקה (חינם)</summary><p class="smallnote">משחק אמיתי להיום, בלי רכישה ובלי תשלום — כדי לבדוק את שלבים 1, 2, 3 בעצמך. אפשר לשחק עם 2 קבוצות בלבד (2 טלפונים), ומנהל המשחק במחשב או בטלפון שלישי.</p>
-      <button class="game-btn" type="button" onclick="window.adminTestGame(this)">🧪 יצירת משחק בדיקה להיום</button></details>
+      <button class="game-btn" type="button" onclick="window.adminTestGame(this)">🧪 יצירת משחק בדיקה להיום</button> <button class="game-btn" type="button" onclick="window.adminTestGame(this, 'simcha')">👴 משחק בדיקה — סבא שמחה</button></details>
     <div class="info" id="aiUsageBox"><h3>🤖 הקרדיט של אלקנה (Anthropic)</h3><p class="smallnote">טוענים…</p></div>
     <details class="info admin-sec"><summary>💳 תשלום בביט</summary><p class="smallnote">מה שתשמרי כאן מוצג ללקוחות אחרי שליחת הזמנה.</p>
       <label><strong>מספר הביט</strong><div class="order-actions"><input id="bitPhoneInput" type="tel" inputmode="tel" placeholder="050-1234567"></div></label>
@@ -1566,6 +1606,9 @@ async function showAdminPanel(user) {
     <details class="info admin-sec"><summary>💰 מחירון</summary><p class="smallnote">המחירים שמופיעים באתר ובטופס הרכישה. אפשר לשנות מתי שרוצים — הזמנות שכבר נשלחו מסומנות אם המחיר השתנה.</p>
       <div class="order-actions"><label>מחיר בסיס (₪)<input id="pcBase" type="number" min="1" style="width:90px"></label><label>עד כמה משתתפים בבסיס<input id="pcUpTo" type="number" min="10" style="width:80px"></label><label>תוספת לכל משתתף נוסף (₪)<input id="pcExtra" type="number" min="0" style="width:80px"></label><label>תקרה (₪, 0 = בלי תקרה)<input id="pcCap" type="number" min="0" style="width:90px"></label></div>
       <div class="order-actions" style="margin-top:8px"><button class="game-btn" type="button" onclick="window.savePricing()">שמירה</button></div><p id="pcMsg" class="smallnote" role="status"></p></details>
+    <details class="info admin-sec"><summary>👴 מחירון — משחק המשפחה עם סבא שמחה</summary><p class="smallnote">המחירים של המשחק לכל השנה (הדף simcha.html). הקופונים ושוברי המתנה משותפים לשני המשחקים.</p>
+      <div class="order-actions"><label>מחיר בסיס (₪)<input id="spcBase" type="number" min="1" style="width:90px"></label><label>עד כמה משתתפים בבסיס<input id="spcUpTo" type="number" min="10" style="width:80px"></label><label>תוספת לכל משתתף נוסף (₪)<input id="spcExtra" type="number" min="0" style="width:80px"></label><label>תקרה (₪, 0 = בלי תקרה)<input id="spcCap" type="number" min="0" style="width:90px"></label></div>
+      <div class="order-actions" style="margin-top:8px"><button class="game-btn" type="button" onclick="window.saveSimchaPricing()">שמירה</button></div><p id="spcMsg" class="smallnote" role="status"></p></details>
     <details class="info admin-sec"><summary>🎟️ קודי קופון</summary><p class="smallnote">אפשר כמה קופונים שרוצים, ולכל אחד קוד ואחוז הנחה משלו. ➕ מוסיף קופון חדש. קופון שלא צריך: מורידים את הסימון ”פעיל” ושומרים, או לוחצים ”הסרה”. לקוח שכותב אחד מהקודים בטופס הרכישה מקבל את ההנחה.</p>
       <div id="cpList"></div><div class="order-actions" style="margin-top:10px"><button class="game-btn" type="button" onclick="window.addCouponRow()">➕ קופון חדש</button><button class="game-btn" type="button" onclick="window.addGiftVoucher()">🎁 שובר מתנה</button></div><p class="smallnote">🎁 קופון בחינם לחלוקה: קופון חדש עם 100%. הזמנה עם קופון בחינם / שובר מתנה מאושרת לבד — הלקוח מקבל מיד במייל את הקישור למשחק ולמקרן — ולא נספרת בהכנסות.</p></details>
     <details class="info admin-sec"><summary>📧 מיילים אוטומטיים</summary><p class="smallnote">כשההגדרות כאן מלאות: הלקוח מקבל מייל ”ההזמנה נקלטה”, את מקבלת מייל על כל הזמנה חדשה, ואחרי אישור תשלום אפשר לשלוח ללקוח את פרטי הכניסה בלחיצה אחת. ההגדרות נלקחות מחשבון EmailJS (הסבר במדריך).</p>
@@ -1594,6 +1637,10 @@ async function showAdminPanel(user) {
   await loadPricing();
   [['pcBase', 'basePrice'], ['pcUpTo', 'baseUpTo'], ['pcExtra', 'perExtra'], ['pcCap', 'cap']].forEach(([id, k]) => document.getElementById(id).value = PRICING[k]);
   document.getElementById('pcMsg').textContent = 'כרגע: ' + pricingExample();
+  /* Ayelet 17.12.26 - the year-round game's prices */
+  const sp = await loadSimchaPricing();
+  [['spcBase', 'basePrice'], ['spcUpTo', 'baseUpTo'], ['spcExtra', 'perExtra'], ['spcCap', 'cap']].forEach(([id, k]) => document.getElementById(id).value = sp[k]);
+  document.getElementById('spcMsg').textContent = (SIMCHA_PRICING ? 'כרגע: ' : 'עוד לא נשמר מחירון — עד אז בדף של סבא שמחה: ') + [10, 20, 30, 50, 100].map(n => `${n} משתתפים — ${getTotalPrice(n, sp)} ₪`).join(' · ');
   await loadAdminCoupons();
   emailCfgCache = null; const em = await getEmailCfg();
   [['emAdminEmail', 'adminEmail'], ['emServiceId', 'serviceId'], ['emTemplateId', 'templateId'], ['emPublicKey', 'publicKey']].forEach(([id, k]) => document.getElementById(id).value = em[k] || '');
@@ -1679,7 +1726,7 @@ function renderOrders() {
   const bulk = adminFilter === 'test' && tests.length ? `<p><button class="game-btn danger" type="button" onclick="window.adminDeleteAllTests()">🗑️ מחיקת כל משחקי הבדיקה (${tests.length})</button></p>` : '';
   document.getElementById('ordersList').innerHTML = bulk + (list.length ? `<div class="orders-wrap"><table class="orders-table"><thead><tr><th>תאריך המשחק</th><th>הוזמן</th><th>לקוח</th><th>טלפון</th><th>משתתפים</th><th>קופון</th><th>סכום</th><th>מצב</th><th><span class="sr-only">פרטים</span></th></tr></thead><tbody>${list.map(o => {
     const past = o.gameDate < today, open = adminOpenRows.has(o.id);
-    return `<tr class="${esc(o.status)}${past ? ' past' : ''}"><td><b>${formatDateHe(o.gameDate)}</b>${!past && o.status === 'paid' ? ' <span class="soon">קרוב</span>' : ''}</td><td class="ordered-at">${orderedAt(o)}</td><td><b>${esc(o.buyerName)}</b><br><span class="smallnote">הזמנה ${esc(o.code)}${o.dataDeletedAt ? ' · 🧹 הנתונים נמחקו' : ''}</span></td>
+    return `<tr class="${esc(o.status)}${past ? ' past' : ''}"><td><b>${formatDateHe(o.gameDate)}</b>${!past && o.status === 'paid' ? ' <span class="soon">קרוב</span>' : ''}</td><td class="ordered-at">${orderedAt(o)}</td><td><b>${esc(o.buyerName)}</b><br><span class="smallnote">${o.kind === 'simcha' ? '👴 סבא שמחה · ' : ''}הזמנה ${esc(o.code)}${o.dataDeletedAt ? ' · 🧹 הנתונים נמחקו' : ''}</span></td>
       <td><a href="tel:${esc(o.phone)}" dir="ltr">${esc(formatPhone(o.phone))}</a></td><td>${esc(o.participants)}</td><td>${couponCell(o)}</td><td>${orderAmount(o).toLocaleString('he-IL')} ₪</td>
       <td><span class="badge ${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span></td>
       <td><button class="game-btn" type="button" aria-expanded="${open}" aria-controls="od-${esc(o.id)}" onclick="window.toggleOrderRow('${esc(o.id)}', this)">${open ? 'סגירה ▴' : 'פרטים ▾'}</button></td></tr>
@@ -1951,7 +1998,9 @@ function orderPrice(o) {
   const row = o.coupon && cpRows.find(r => r.saved && normCoupon(r.saved) === normCoupon(o.coupon)), once = !!(row && row.state && row.state.once);
   const use = once && adminCouponUse[normCoupon(o.coupon)], usedElsewhere = once && (!use || use.usedOrder !== o.id);
   if (usedElsewhere) c = 0;
-  return { total: finalPrice(o.participants, c || 0), percent: c || 0, usedElsewhere };
+  /* Ayelet 17.12.26 - a year-round order is priced by its own price list */
+  const P = o.kind === 'simcha' ? (SIMCHA_PRICING || SIMCHA_PRICING_DEFAULT) : PRICING;
+  return { total: finalPrice(o.participants, c || 0, P), percent: c || 0, usedElsewhere };
 }
 function orderCard(o) {
   const { total, percent, usedElsewhere } = orderPrice(o);
@@ -1974,7 +2023,7 @@ function orderCard(o) {
   /* Ayelet 16.11.26 - "one button that deletes the game's data" (window.adminDeleteGame decides what to delete) */
   if (o.status === 'paid' && !isTestOrder(o)) actions += `<button class="game-btn" type="button" onclick="window.adminCancel('${o.id}')">✖ ביטול ההזמנה</button>`;
   actions += `<button class="game-btn danger" type="button" onclick="window.adminDeleteGame('${o.id}')">🗑️ מחיקת נתוני המשחק</button>`;
-  return `<div class="order ${esc(o.status)}"><div class="order-head"><span>הזמנה ${esc(o.code)} · ${esc(o.buyerName)}</span><span class="badge ${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span></div>
+  return `<div class="order ${esc(o.status)}"><div class="order-head"><span>${o.kind === 'simcha' ? '<span class="badge" style="background:#ffe9b0;color:#6a3d00">👴 סבא שמחה</span> ' : ''}הזמנה ${esc(o.code)} · ${esc(o.buyerName)}</span><span class="badge ${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span></div>
     <div class="order-grid"><span>📅 תאריך המשחק: <b>${formatDateHe(o.gameDate)}</b></span><span>👥 ${esc(o.participants)} משתתפים</span><span>💰 לתשלום: <b>${total.toLocaleString('he-IL')} ₪</b> ${mismatch}</span><span>📞 <a href="tel:${esc(o.phone)}" dir="ltr">${esc(formatPhone(o.phone))}</a></span><span>✉️ <span dir="ltr">${esc(o.email)}</span></span><span>🕒 הוזמן: ${created}</span>${couponInfo}${nudged}${wiped}</div>
     ${o.status === 'paid' ? `<div class="order-codes" id="jc-${esc(o.id)}" data-order="${esc(o.id)}" data-game="${esc(o.gameId || o.id)}">👥 קוד ההצטרפות למשתתפים: <span class="smallnote">טוענים…</span></div>` : ''}
     <div class="order-actions">${actions}</div></div>`;
@@ -1985,8 +2034,8 @@ async function fillOrderCodes() {
   for (const el of document.querySelectorAll('.order-codes[data-game]')) {
     let jc = '';
     try { const g = await getDoc(doc(db, 'familyGames', el.dataset.game)); jc = (g.exists() && g.data().joinCode) || ''; } catch (e) { console.warn('orderCodes', e); }
-    const link = SITE_URL + '#join=' + jc;
     const ord = adminOrders.find(x => x.id === el.dataset.order);
+    const link = (ord && ord.kind === 'simcha' ? SIMCHA_URL : SITE_URL) + '#join=' + jc;
     el.innerHTML = jc
       ? `👥 קוד ההצטרפות למשתתפים: <b dir="ltr" style="font-size:20px;letter-spacing:2px">${esc(jc)}</b> · <span dir="ltr" class="smallnote">${esc(link)}</span> <button class="game-btn" type="button" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>{this.textContent='✅ הועתק'})">📋 העתקת הקישור</button>${ord ? ' ' + (ord.gameDate < israelToday() ? afterGameWaLink(ord) : reminderWaLink(ord, jc)) : ''}
          <br><span class="smallnote">🔑 אין מנהל משחק. סיסמת הכניסה של הלקוח לא נשמרת באתר (לאבטחה) — אם צריך, ”🔑 סיסמה חדשה ללקוח”.</span>`
@@ -1994,8 +2043,26 @@ async function fillOrderCodes() {
   }
 }
 // ---------- מחירון: נקבע בניהול, וכל האתר (טבלה, טופס, אישור תשלום) מחשב לפיו ----------
-async function loadPricing() { try { const s = await getDoc(doc(db, 'settings', 'pricing')); if (s.exists()) setPricing(s.data()); } catch (e) { console.warn(e); } }
+async function loadPricing() { try { const s = await getDoc(doc(db, 'settings', PRICING_DOC)); if (s.exists()) setPricing(s.data()); } catch (e) { console.warn(e); } }
 loadPricing();
+/* Ayelet 17.12.26 - the admin: the year-round game's prices (its orders are priced by them) */
+const SIMCHA_PRICING_DEFAULT = { basePrice: 210, baseUpTo: 20, perExtra: 10, cap: 320 };
+async function loadSimchaPricing() {
+  try { const s = await getDoc(doc(db, 'settings', 'simchaPricing')); const p = s.exists() ? s.data() : null; SIMCHA_PRICING = p && p.basePrice > 0 ? { basePrice: +p.basePrice, baseUpTo: +p.baseUpTo || 20, perExtra: +p.perExtra || 0, cap: +p.cap || 0 } : null; }
+  catch (e) { console.warn(e); }
+  return SIMCHA_PRICING || SIMCHA_PRICING_DEFAULT;
+}
+window.saveSimchaPricing = async function () {
+  const msg = document.getElementById('spcMsg'), num = id => parseInt(document.getElementById(id).value, 10);
+  const p = { basePrice: num('spcBase'), baseUpTo: num('spcUpTo'), perExtra: num('spcExtra') || 0, cap: num('spcCap') || 0 };
+  if (!(p.basePrice > 0) || !(p.baseUpTo >= 10)) { msg.textContent = 'צריך מחיר בסיס, ומספר משתתפים בבסיס (10 ומעלה).'; return; }
+  if (p.cap && p.cap < p.basePrice) { msg.textContent = 'התקרה צריכה להיות גבוהה ממחיר הבסיס (או 0 = בלי תקרה).'; return; }
+  try {
+    await setDoc(doc(db, 'settings', 'simchaPricing'), { ...p, updatedAt: serverTimestamp() });
+    SIMCHA_PRICING = p; renderOrders();
+    msg.textContent = 'נשמר ✓ — המחירים בדף של סבא שמחה התעדכנו. לדוגמה: ' + [10, 20, 30, 50, 100].map(n => `${n} משתתפים — ${getTotalPrice(n, p)} ₪`).join(' · ');
+  } catch (e) { console.warn(e); msg.textContent = e && e.code === 'permission-denied' ? 'אין הרשאה — ודאי שכללי האבטחה החדשים פורסמו, והתחברי שוב לניהול.' : 'השמירה נכשלה. נסי שוב.'; }
+};
 function pricingExample() { return [10, 20, 30, 50, 100].map(n => `${n} משתתפים — ${getTotalPrice(n)} ₪`).join(' · '); }
 window.savePricing = async function () {
   const msg = document.getElementById('pcMsg'), num = id => parseInt(document.getElementById(id).value, 10);
@@ -2111,7 +2178,7 @@ window.saveCoupon = async function (i) {
   msg.textContent = 'שומרים…';
   try {
     const gift = !!r.gift && percent >= 100;
-    const st = { ...(r.state || {}), code, percent, active, once, gift, ...(r.note ? { note: r.note } : {}) }, codes = { ...adminCoupons, [code]: percent };
+    const st = { ...(r.state || {}), code, percent, active, once, gift, ...(r.note ? { note: r.note } : {}), ...(r.game ? { game: r.game } : {}) }, codes = { ...adminCoupons, [code]: percent };
     const list = cpRows.filter(x => x === r || x.saved).map(x => x === r ? st : x.state);
     const batch = writeBatch(db);
     /* merge: saving again keeps "used" (usedAt / usedOrder) of a one-time coupon */
@@ -2138,10 +2205,14 @@ window.addGiftVoucher = async function () {
   const isPhone = s => /^0\d{8,9}$/.test(normalizePhone(s)) && !/@/.test(s);
   while (to && !GIFT_MAIL_RE.test(to) && !isPhone(to)) { to = prompt('זה לא נראה כמו מייל או מספר טלפון. כתבי שוב (או השאירי ריק):', to); if (to === null) return; to = to.trim(); }
   const mail = GIFT_MAIL_RE.test(to) ? to : '', phone = !mail && to ? normalizePhone(to) : '';
+  /* Ayelet 17.12.26 - which game the voucher shows (the code itself works in both games) */
+  let g = prompt('לאיזה משחק השובר?\n1 = משחק חנוכה (אלקנה)\n2 = משחק המשפחה עם סבא שמחה', '1');
+  if (g === null) return;
+  const game = String(g).trim() === '2' ? 'simcha' : '';
   readCouponRows();
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', n = new Uint32Array(5); crypto.getRandomValues(n);
   const code = 'GIFT-' + [...n].map(x => abc[x % abc.length]).join('');
-  cpRows.push({ code, percent: 100, active: true, once: true, gift: true, note: to ? 'שובר מתנה ל־' + (phone ? formatPhone(phone) : mail).slice(0, 60) : 'שובר מתנה', ...(phone ? { waTo: phone } : {}), saved: '' });
+  cpRows.push({ code, percent: 100, active: true, once: true, gift: true, note: (game ? '👴 ' : '') + (to ? 'שובר מתנה ל־' + (phone ? formatPhone(phone) : mail).slice(0, 60) : 'שובר מתנה'), ...(phone ? { waTo: phone } : {}), ...(game ? { game } : {}), saved: '' });
   const i = cpRows.length - 1;
   renderCouponRows();
   if (!(await window.saveCoupon(i))) return;
@@ -2149,15 +2220,18 @@ window.addGiftVoucher = async function () {
   if (mail) await window.sendGiftVoucher(i, mail);
 };
 /* WhatsApp: opens WhatsApp with the message ready (the link with the code inside). With a number - straight to that chat; without - you pick the contact */
-function giftWhatsappUrl(code, phone) {
-  const p = normalizePhone(phone || ''), txt = encodeURIComponent(giftVoucherText(code));
+/* (17.12.26) the voucher's game: '' = Hanukkah, 'simcha' = סבא שמחה (Saba's name, picture and page) */
+const giftGame = r => (r && (r.game || (r.state && r.state.game))) || '';
+const giftT = (game, s) => (game === 'simcha' ? simchaText(s) : s);
+function giftWhatsappUrl(code, phone, game) {
+  const p = normalizePhone(phone || ''), txt = encodeURIComponent(giftVoucherText(code, game));
   return /^0\d{8,9}$/.test(p) ? `https://wa.me/972${p.slice(1)}?text=${txt}` : `https://wa.me/?text=${txt}`;
 }
 /* the voucher as an email (tables + inline styles - so it looks the same in Gmail / Outlook; pictures from the site) */
-function giftVoucherHtml(code) {
+function giftVoucherHtml(code, game) {
   const G = '#f5c84c', S = 'https://getfamgame.com/';
   const pill = s => `<td style="background:#28469f;color:#fff;border-radius:10px;padding:8px 12px;font-size:15px;white-space:nowrap">${s}</td>`;
-  return `<div dir="rtl" lang="he" style="direction:rtl;text-align:center;background:#0f1f4d;padding:18px 8px;font-family:Arial,Helvetica,sans-serif">
+  return giftT(game, `<div dir="rtl" lang="he" style="direction:rtl;text-align:center;background:#0f1f4d;padding:18px 8px;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#16275e;border:4px solid ${G};border-radius:20px">
 <tr><td style="padding:22px 16px 6px;text-align:center"><img src="${S}logo.png" alt="משחק המשפחה" width="200" style="width:200px;max-width:70%;height:auto"></td></tr>
 <tr><td style="color:${G};font-size:24px;font-weight:bold;padding:4px">🎁 שובר מתנה 🎁</td></tr>
@@ -2173,9 +2247,9 @@ function giftVoucherHtml(code) {
 <tr><td style="padding:14px 10px 6px"><a href="${S}?gift=${encodeURIComponent(code)}" style="display:inline-block;background:#ffd76a;color:#14214d;font-size:19px;font-weight:900;text-decoration:none;padding:12px 30px;border-radius:30px">👈 לחצו כאן להזמנת המשחק</a></td></tr>
 <tr><td style="color:#c9d3f5;font-size:13px;padding:0 12px 18px">הקישור פותח את טופס ההזמנה עם הקוד כבר בפנים — רק ממלאים פרטים ושולחים.</td></tr>
 <tr><td style="color:#c9d3f5;font-size:13px;padding:0 12px 18px">אחרי ההזמנה יגיעו אליכם במייל פרטי הכניסה למשחק. שאלות? פשוט עונים למייל הזה 😊</td></tr>
-</table></div>`;
+</table></div>`);
 }
-const giftVoucherText = code => `🎁 קיבלתם מתנה: משחק המשפחה!\nמשחק שלם לכל המשפחה עם אלקנה החשמונאי, מנחה ה־AI.\nלהזמנה — לוחצים על הקישור (הקוד כבר בפנים), ממלאים פרטים ושולחים:\nhttps://getfamgame.com/?gift=${encodeURIComponent(code)}\nקוד השובר: ${code}\nבלי תשלום. הקוד חד־פעמי — להזמנה אחת. אחרי ההזמנה נשלח בוואטסאפ את הקישור למשחק.`;
+const giftVoucherText = (code, game) => giftT(game, `🎁 קיבלתם מתנה: משחק המשפחה!\nמשחק שלם לכל המשפחה עם אלקנה החשמונאי, מנחה ה־AI.\nלהזמנה — לוחצים על הקישור (הקוד כבר בפנים), ממלאים פרטים ושולחים:\nhttps://getfamgame.com/?gift=${encodeURIComponent(code)}\nקוד השובר: ${code}\nבלי תשלום. הקוד חד־פעמי — להזמנה אחת. אחרי ההזמנה נשלח בוואטסאפ את הקישור למשחק.`);
 window.sendGiftVoucher = async function (i, to) {
   const r = cpRows[i], msg = document.getElementById('giftMailMsg');
   if (!r || !r.saved) return false;
@@ -2183,7 +2257,7 @@ window.sendGiftVoucher = async function (i, to) {
   if (!GIFT_MAIL_RE.test(to)) { if (msg) msg.textContent = 'כתבי מייל תקין.'; return false; }
   if (msg) msg.textContent = 'שולחים…';
   let ok = false;
-  try { ok = await sendEmail(to, '🎁 קיבלתם מתנה — משחק המשפחה!', giftVoucherText(r.saved), giftVoucherHtml(r.saved)); } catch (e) { console.warn(e); window.lastEmailError = String(e.message || e); }
+  try { ok = await sendEmail(to, giftT(giftGame(r), '🎁 קיבלתם מתנה — משחק המשפחה!'), giftVoucherText(r.saved, giftGame(r)), giftVoucherHtml(r.saved, giftGame(r))); } catch (e) { console.warn(e); window.lastEmailError = String(e.message || e); }
   if (ok) {
     /* remember to whom it was sent (only in the admin list - settings/couponSecret) */
     r.sentTo = to; r.state = { ...(r.state || {}), sentTo: to };
@@ -2194,7 +2268,8 @@ window.sendGiftVoucher = async function (i, to) {
   if (m) m.innerHTML = ok ? `<strong>✅ השובר נשלח במייל ל־${esc(to)}</strong>` : `❌ המייל לא נשלח${window.lastEmailError ? ' (' + esc(window.lastEmailError) + ')' : ''} — אפשר לנסות שוב, או להוריד את התמונה ולשלוח בעצמך.`;
   return ok;
 };
-function giftVoucherCanvas(code) {
+function giftVoucherCanvas(code, game) {
+  const saba = game === 'simcha';
   const W = 1200, H = 675, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), GOLD = '#f5c84c', F = 'Heebo, Arial, sans-serif';
   const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0f1f4d'); bg.addColorStop(1, '#1a2a6c');
@@ -2204,9 +2279,9 @@ function giftVoucherCanvas(code) {
   x.strokeStyle = 'rgba(245,200,76,.45)'; x.lineWidth = 1.5; x.setLineDash([5, 5]); rr(32, 32, W - 64, H - 64, 18); x.stroke(); x.setLineDash([]);
   x.fillStyle = 'rgba(255,220,130,.85)'; x.textAlign = 'center';
   [[160, 105, 20], [305, 132, 14], [1010, 76, 20], [1104, 211, 14], [862, 434, 16], [405, 516, 12]].forEach(([a, b, s]) => { x.font = `${s}px ${F}`; x.fillText('✦', a, b); });
-  const t = (s, X, y, size, color = '#fff', w = 1000, weight = 900, align = 'center') => { x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.textAlign = align; x.direction = 'rtl'; x.fillText(s, X, y, w); };
+  const t = (s, X, y, size, color = '#fff', w = 1000, weight = 900, align = 'center') => { s = giftT(game, s); x.font = `${weight} ${size}px ${F}`; x.fillStyle = color; x.textAlign = align; x.direction = 'rtl'; x.fillText(s, X, y, w); };
   const load = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
-  return Promise.all([load('logo.png'), load('elkana.jpg')]).then(([logo, elk]) => {
+  return Promise.all([load('logo.png'), load(saba ? 'saba.jpg' : 'elkana.jpg')]).then(([logo, elk]) => {
     x.direction = 'ltr'; x.font = `500 19px ${F}`; x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'left'; x.fillText('www.getfamgame.com', 44, 55);
     if (logo) { const h = 82, w = logo.width * h / logo.height; x.save(); x.shadowColor = 'rgba(255,255,255,.5)'; x.shadowBlur = 14; x.drawImage(logo, (W - w) / 2, 38, w, h); x.restore(); }
     else t('משחק המשפחה', W / 2, 100, 50, GOLD);
@@ -2233,7 +2308,8 @@ function giftVoucherCanvas(code) {
       x.strokeStyle = GOLD; x.lineWidth = 3; rr(bx, by, bw, bh, 14); x.stroke();
       t('אלקנה החשמונאי, המנחה שלכם', bx + bw / 2, by + bh + 20, 14, GOLD, bw, 500);
     }
-    /* a gold menorah (drawn - the emoji shows as a square on some computers) */
+    /* a gold menorah (drawn - the emoji shows as a square on some computers); the year-round voucher has none */
+    if (saba) return c;
     x.save(); x.shadowColor = 'rgba(255,200,80,.9)'; x.shadowBlur = 16; x.strokeStyle = GOLD; x.fillStyle = GOLD; x.lineWidth = 5; x.lineCap = 'round';
     const mx = 1092, base = 612, top = 556;
     x.beginPath(); x.moveTo(mx, top - 6); x.lineTo(mx, base); x.stroke();
@@ -2249,11 +2325,12 @@ function giftVoucherCanvas(code) {
 }
 window.showGiftVoucher = async function (i) {
   const r = cpRows[i]; if (!r || !r.saved) return;
-  const c = await giftVoucherCanvas(r.saved);
-  const url = c.toDataURL('image/png'), text = giftVoucherText(r.saved);
+  const game = giftGame(r);
+  const c = await giftVoucherCanvas(r.saved, game);
+  const url = c.toDataURL('image/png'), text = giftVoucherText(r.saved, game);
   let box = document.getElementById('giftBox');
   if (!box) { box = document.createElement('div'); box.id = 'giftBox'; document.getElementById('cpList').after(box); }
-  box.innerHTML = `<div class="info" style="margin-top:12px"><p><strong>🎁 השובר מוכן — ${esc(r.saved)}</strong></p><img src="${url}" alt="שובר מתנה" style="max-width:100%;width:320px;border-radius:12px;display:block;margin:8px 0"><div class="order-actions"><a class="game-btn" download="שובר-מתנה-${esc(r.saved)}.png" href="${url}">⬇️ הורדת התמונה</a><button class="game-btn" type="button" id="giftCopy">📋 העתקת הודעה לשליחה (עם קישור)</button><button class="game-btn" type="button" id="giftCopyCode">📋 העתקת הקוד</button></div><div class="order-actions"><label>📧 לשלוח במייל ל־<input id="giftMailTo" type="email" dir="ltr" maxlength="100" value="${esc(r.sentTo || '')}" placeholder="name@example.com" style="width:220px"></label><button class="game-btn" type="button" onclick="window.sendGiftVoucher(${i}, document.getElementById('giftMailTo').value)">📧 שליחת השובר במייל</button></div><p id="giftMailMsg" class="smallnote" role="status">${r.sentTo ? `📧 כבר נשלח ל־${esc(r.sentTo)}` : ''}</p><div class="order-actions"><label>💬 וואטסאפ למספר<input id="giftWaTo" type="tel" dir="ltr" maxlength="15" value="${esc(r.waTo ? formatPhone(r.waTo) : '')}" placeholder="050-1234567 (או ריק)" style="width:170px"></label><a class="game-btn" id="giftWaBtn" target="_blank" rel="noopener" href="${giftWhatsappUrl(r.saved, r.waTo)}" style="background:#25d366;color:#fff">💬 שליחה בוואטסאפ (הודעה עם קישור)</a><button class="game-btn" type="button" id="giftShare" style="background:#128c7e;color:#fff">📤 שיתוף התמונה + הקישור (וואטסאפ ועוד)</button></div><p class="smallnote">💬 = הודעה עם קישור (הטופס נפתח עם הקוד בפנים). 📤 = שולח את <strong>תמונת השובר יחד עם ההודעה והקישור</strong> — בוחרים וואטסאפ ואז את איש הקשר (הכי טוב מהטלפון). אם השיתוף לא נפתח — מורידים את התמונה ומצרפים אותה ידנית.</p><p id="giftShareMsg" class="smallnote" role="status"></p><p class="smallnote">אפשר לשלוח במייל, או להוריד את התמונה ולשלוח בוואטסאפ. כשהוא יזמין עם הקוד — ההזמנה תאושר לבד (מסומנת ”🎁 שובר מתנה“), והוא יקבל מיד במייל את הקישור למשחק ולמקרן. לא צריך לאשר.</p></div>`;
+  box.innerHTML = `<div class="info" style="margin-top:12px"><p><strong>🎁 השובר מוכן — ${esc(r.saved)}${game ? ' · 👴 משחק המשפחה עם סבא שמחה' : ''}</strong></p><img src="${url}" alt="שובר מתנה" style="max-width:100%;width:320px;border-radius:12px;display:block;margin:8px 0"><div class="order-actions"><a class="game-btn" download="שובר-מתנה-${esc(r.saved)}.png" href="${url}">⬇️ הורדת התמונה</a><button class="game-btn" type="button" id="giftCopy">📋 העתקת הודעה לשליחה (עם קישור)</button><button class="game-btn" type="button" id="giftCopyCode">📋 העתקת הקוד</button></div><div class="order-actions"><label>📧 לשלוח במייל ל־<input id="giftMailTo" type="email" dir="ltr" maxlength="100" value="${esc(r.sentTo || '')}" placeholder="name@example.com" style="width:220px"></label><button class="game-btn" type="button" onclick="window.sendGiftVoucher(${i}, document.getElementById('giftMailTo').value)">📧 שליחת השובר במייל</button></div><p id="giftMailMsg" class="smallnote" role="status">${r.sentTo ? `📧 כבר נשלח ל־${esc(r.sentTo)}` : ''}</p><div class="order-actions"><label>💬 וואטסאפ למספר<input id="giftWaTo" type="tel" dir="ltr" maxlength="15" value="${esc(r.waTo ? formatPhone(r.waTo) : '')}" placeholder="050-1234567 (או ריק)" style="width:170px"></label><a class="game-btn" id="giftWaBtn" target="_blank" rel="noopener" href="${giftWhatsappUrl(r.saved, r.waTo, game)}" style="background:#25d366;color:#fff">💬 שליחה בוואטסאפ (הודעה עם קישור)</a><button class="game-btn" type="button" id="giftShare" style="background:#128c7e;color:#fff">📤 שיתוף התמונה + הקישור (וואטסאפ ועוד)</button></div><p class="smallnote">💬 = הודעה עם קישור (הטופס נפתח עם הקוד בפנים). 📤 = שולח את <strong>תמונת השובר יחד עם ההודעה והקישור</strong> — בוחרים וואטסאפ ואז את איש הקשר (הכי טוב מהטלפון). אם השיתוף לא נפתח — מורידים את התמונה ומצרפים אותה ידנית.</p><p id="giftShareMsg" class="smallnote" role="status"></p><p class="smallnote">אפשר לשלוח במייל, או להוריד את התמונה ולשלוח בוואטסאפ. כשהוא יזמין עם הקוד — ההזמנה תאושר לבד (מסומנת ”🎁 שובר מתנה“), והוא יקבל מיד במייל את הקישור למשחק ולמקרן. לא צריך לאשר.</p></div>`;
   /* (03.12.26, Ayelet: "won't WhatsApp send the voucher picture?") - a wa.me link can carry only text; the share sheet sends the picture + the text */
   document.getElementById('giftShare').onclick = async () => {
     const sm = document.getElementById('giftShareMsg');
@@ -2264,7 +2341,7 @@ window.showGiftVoucher = async function (i) {
       else sm.textContent = 'במכשיר הזה אי אפשר לשתף תמונה ישירות. מורידים את התמונה (⬇️), ושולחים אותה בוואטסאפ יחד עם ההודעה (💬).';
     } catch (e) { if (e && e.name !== 'AbortError') { console.warn(e); sm.textContent = 'השיתוף לא הצליח. מורידים את התמונה ומצרפים אותה ידנית.'; } }
   };
-  document.getElementById('giftWaTo').oninput = e => { document.getElementById('giftWaBtn').href = giftWhatsappUrl(r.saved, e.target.value); };  document.getElementById('giftCopyCode').onclick = async e => { try { await navigator.clipboard.writeText(r.saved); e.target.textContent = '✓ הקוד הועתק'; } catch { prompt('העתיקי את הקוד:', r.saved); } };
+  document.getElementById('giftWaTo').oninput = e => { document.getElementById('giftWaBtn').href = giftWhatsappUrl(r.saved, e.target.value, game); };  document.getElementById('giftCopyCode').onclick = async e => { try { await navigator.clipboard.writeText(r.saved); e.target.textContent = '✓ הקוד הועתק'; } catch { prompt('העתיקי את הקוד:', r.saved); } };
   document.getElementById('giftCopy').onclick = async e => { try { await navigator.clipboard.writeText(text); e.target.textContent = '✓ הועתק'; } catch { prompt('העתיקי את ההודעה:', text); } };
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
@@ -2357,17 +2434,17 @@ window.adminApprove = async function (id) {
   try { ({ uid: ownerUid, password } = await createOrderLogin(o.email)); }
   catch (e) { console.warn(e); waClose(); credBox.innerHTML = `<div class="cred warn">יצירת המשתמש נכשלה (${esc(e.code || e.message)}). נסי שוב.</div>`; return; }
   // קוד ההצטרפות לקבוצות נוצר כבר עכשיו ונשלח במייל (קוד קיים נדחה ב־Firebase, ואז מנסים אחר)
-  const joinCode = await createJoinCode(id, o.gameDate, o.participants);
+  const joinCode = await createJoinCode(id, o.gameDate, o.participants, o.kind);
   try {
     const batch = writeBatch(db);
     batch.set(doc(db, 'familyGames', id), {
       ownerUid, ownerEmail: o.email, buyerName: o.buyerName, phone: o.phone,
       purchasedParticipants: o.participants, maxGroups: maxGroupsFor(o.participants), status: 'setup',
       gameDate: o.gameDate, accessFrom: Timestamp.fromDate(gameFrom(o.gameDate, shiftOf(o))), accessUntil: Timestamp.fromDate(gameUntil(o.gameDate, shiftOf(o))),
-      orderId: id, orderCode: o.code, pricePaid: total, createdAt: serverTimestamp(), ...(joinCode ? { joinCode } : {})
+      orderId: id, orderCode: o.code, pricePaid: total, createdAt: serverTimestamp(), ...(joinCode ? { joinCode } : {}), ...kindField(o.kind)
     });
     batch.update(doc(db, 'gameOrders', id), { status: 'paid', approvedAt: serverTimestamp(), amountPaid: total, gameId: id });
-    autoLiveDocs(batch, id, joinCode, o.participants);
+    autoLiveDocs(batch, id, joinCode, o.participants, false, o.kind);
     await batch.commit();
   } catch (e) {
     console.warn(e); waClose();
@@ -2470,43 +2547,44 @@ window.aiTopUp = async function () {
 };
 /* The game opens by itself (no manager): the live documents are created when the payment is approved / a test game is made.
    auto: true = the server (Cloud Functions engine) runs the game and Elkana hosts it. */
-function autoLiveDocs(batch, gameId, joinCode, purchased, test) {
+function autoLiveDocs(batch, gameId, joinCode, purchased, test, kind) {
   /* minGroups is only shown to the phones ("waiting for 1 more group") - the server decides by the game doc (test -> 2) */
-  batch.set(liveDoc(gameId, 'state'), { stage: 'photos', auto: true, v: 0, joinCode: joinCode || '', purchased: Number(purchased), minGroups: minGroups({ test: !!test }), overrides: {}, lobby: {}, enteredAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  batch.set(liveDoc(gameId, 'state'), { stage: 'photos', auto: true, v: 0, joinCode: joinCode || '', purchased: Number(purchased), minGroups: minGroups({ test: !!test }), overrides: {}, lobby: {}, ...kindField(kind), enteredAt: serverTimestamp(), updatedAt: serverTimestamp() });
   batch.set(liveDoc(gameId, 'groupCount'), { count: 0 });
   batch.set(liveDoc(gameId, 'playerCount'), { count: 0 });
 }
 /* Free test game for the admin: a pending order is created and approved at once (total 0, test: true), for today.
    A test game may be played with 2 groups (minGroups). Same rules and screens as a real game. */
-window.adminTestGame = async function (btn) {
+/* Ayelet 17.12.26 - kind 'simcha' = a test game of the year-round game (סבא שמחה) */
+window.adminTestGame = async function (btn, kind) {
   const email = auth.currentUser && auth.currentUser.email;
   if (!email) { alert('צריך להיות מחוברת לניהול.'); return; }
   const today = israelGameDay();
-  if (!confirm(`ליצור משחק בדיקה חינם להיום (${formatDateHe(today)})?\nיופיעו כאן סיסמה למנהל המשחק וקוד הצטרפות לקבוצות.`)) return;
+  if (!confirm(`ליצור משחק בדיקה חינם${kind === 'simcha' ? ' של סבא שמחה' : ''} להיום (${formatDateHe(today)})?\nיופיעו כאן סיסמה למנהל המשחק וקוד הצטרפות לקבוצות.`)) return;
   const credBox = document.getElementById('credBox');
   btn.disabled = true; credBox.innerHTML = '<div class="cred">יוצרים משחק בדיקה…</div>';
   const id = 'test' + Date.now().toString(36);
   /* the order itself (same fields and rules as a customer's order) */
-  const o = { code: randomCode(), buyerName: 'משחק בדיקה', email, phone: '0500000000', participants: MIN_PARTICIPANTS, gameDate: today, total: 0, status: 'pending', createdAt: serverTimestamp() };
+  const o = { code: randomCode(), buyerName: 'משחק בדיקה', email, phone: '0500000000', participants: MIN_PARTICIPANTS, gameDate: today, total: 0, status: 'pending', ...kindField(kind), createdAt: serverTimestamp() };
   try {
     await setDoc(doc(db, 'gameOrders', id), o);
     const { uid: ownerUid, password } = await createOrderLogin(email);
-    const joinCode = await createJoinCode(id, today, o.participants);
+    const joinCode = await createJoinCode(id, today, o.participants, kind);
     const batch = writeBatch(db);
     batch.set(doc(db, 'familyGames', id), {
       ownerUid, ownerEmail: email, buyerName: o.buyerName, phone: o.phone, test: true,
       purchasedParticipants: o.participants, maxGroups: maxGroupsFor(o.participants), status: 'setup',
       gameDate: today, accessFrom: Timestamp.fromDate(israelDayStart(today, GAME_OPEN_HOUR)), accessUntil: Timestamp.fromDate(israelDayEnd(today)),
-      orderId: id, orderCode: o.code, pricePaid: 0, createdAt: serverTimestamp(), ...(joinCode ? { joinCode } : {})
+      orderId: id, orderCode: o.code, pricePaid: 0, createdAt: serverTimestamp(), ...(joinCode ? { joinCode } : {}), ...kindField(kind)
     });
     batch.update(doc(db, 'gameOrders', id), { status: 'paid', test: true, approvedAt: serverTimestamp(), amountPaid: 0, gameId: id });
-    autoLiveDocs(batch, id, joinCode, o.participants, true);
+    autoLiveDocs(batch, id, joinCode, o.participants, true, kind);
     await batch.commit();
     await showCred(o, password, '🧪 משחק הבדיקה מוכן', 'משחק הבדיקה הוקם ✅', joinCode);
-    credBox.insertAdjacentHTML('afterbegin', `<div class="info"><h3>🧪 איך בודקים</h3><ol>
+    credBox.insertAdjacentHTML('afterbegin', forKind(o, `<div class="info"><h3>🧪 איך בודקים</h3><ol>
       <li><strong>אין מנהל משחק</strong> — המשחק כבר פתוח, ואלקנה, דמות ה־AI, מנחה אותו לבד.</li>
       <li><strong>2 טלפונים = 2 קבוצות:</strong> בכל טלפון פותחים את הקישור ${joinCode ? `<span dir="ltr">${esc(SITE_URL)}#join=${joinCode}</span>` : '(הקוד יופיע אצל מנהל המשחק)'} ← שם קבוצה ← כמה משתתפים.</li>
-      <li>משחקים את שלבים 1, 2, 3 עד הסוף. המשחק נסגר לבד ב־1:00 בלילה ונמחק אחרי יום, כמו משחק רגיל.</li></ol></div>`);
+      <li>משחקים את שלבים 1, 2, 3 עד הסוף. המשחק נסגר לבד ב־1:00 בלילה ונמחק אחרי יום, כמו משחק רגיל.</li></ol></div>`));
   } catch (e) {
     console.warn(e);
     credBox.innerHTML = `<div class="cred warn">יצירת משחק הבדיקה נכשלה (${esc(e.code || e.message || '')}). נסי שוב.</div>`;
@@ -2523,10 +2601,10 @@ async function syncCodePlaces() {
   }
 }
 /* (26.11.26 night) the code also keeps the purchased places - a group sees before joining whether there is room for it */
-async function createJoinCode(gameId, gameDate, purchased) {
+async function createJoinCode(gameId, gameDate, purchased, kind) {
   for (let i = 0; i < 8; i++) {
     const c = randomCode();
-    try { await setDoc(doc(db, 'gameCodes', c), { gameId, gameDate, ...(Number(purchased) > 0 ? { purchased: Number(purchased) } : {}), createdAt: serverTimestamp() }); return c; }
+    try { await setDoc(doc(db, 'gameCodes', c), { gameId, gameDate, ...(Number(purchased) > 0 ? { purchased: Number(purchased) } : {}), ...kindField(kind), createdAt: serverTimestamp() }); return c; }
     catch (e) { if (e.code !== 'permission-denied') { console.warn(e); return null; } }
   }
   return null; // לא נורא — מנהל המשחק יקבל קוד כשהוא פותח את המשחק
@@ -2541,6 +2619,7 @@ function customerWaText(o) {
 }
 function customerWaUrl(o, text) {
   const p = normalizePhone(o.phone || '');
+  text = forKind(o, text); /* (17.12.26) a year-round order: Saba's texts and links */
   return /^0\d{8,9}$/.test(p) ? `https://wa.me/972${p.slice(1)}?text=${encodeURIComponent(text)}` : '';
 }
 function customerWaLink(o) {
@@ -2583,8 +2662,10 @@ async function showCred(o, password, title, opening, joinCode, subjectLine) {
     ? `👥 הקישור למשחק — שלחו אותו לכל הקבוצות (למשל בוואטסאפ של המשפחה):\n${SITE_URL}#join=${joinCode}\nקוד ההצטרפות: ${joinCode} (אפשר גם להיכנס לאתר ← ”אני רוצה לשחק” ← להקליד את הקוד).\n⚠️ חשוב: לא נכנסים לקישור לפני הזמן! נכנסים רק ביום המשחק, כשכולם יחד ואחרי שהתחלקתם לקבוצות — כל הקבוצות באותו זמן.\n\n📺 משחקים בקבוצה גדולה ויש לכם מקרן? אפשר לחבר אליו מחשב ולפתוח בו את ”מסך המקרן” — הוא מראה לכולם בגדול את אלקנה, את השלב, את השעון, מי כבר סיים ואת הניקוד (המסך לא משחק ולא נחשב קבוצה):\n${SITE_URL}#screen=${joinCode}\n⚠️ חשוב: קודם פותחים את מסך המקרן, ורק אחר כך כל הקבוצות נכנסות למשחק. מקרן שנפתח אחרי שהמשחק התחיל יראה את המשחק רק באופן חלקי.`
     : `👥 קוד ההצטרפות יישלח אליכם בנפרד. לשאלות: ${SITE_URL}`;
   const text = `שלום ${o.buyerName}, ${opening}\n\n📅 יום המשחק: ${formatDateHe(o.gameDate)} — ${hoursText(o)}\n\n${codePart}\n\n🤖 אין מנהל משחק — כולם משחקים! אלקנה החשמונאי, דמות ה־AI שמנחה את המשחק, מופיע בכל הטלפונים: מסביר כל שלב, מעביר הלאה לבד ומכריז על המנצחים.\n\nאיך משחקים ביום המשחק:\n1. מתחלקים לקבוצות — לבד, בזוג או ב־3 (הכי טוב זוגות או 3, גם 4 בסדר; אפשר לערבב; לפחות 3 קבוצות). לכל קבוצה טלפון אחד, וכולם משחקים סביבו — לכן קבוצה קטנה נוחה יותר. עד 5 אפשר רק אם חלק מהם ילדים קטנים; 5 מבוגרים — עדיף לפצל.\n2. כל קבוצה פותחת את הקישור, כותבת שם לקבוצה וכמה משתתפים יש בה.\n3. מצטלמים, לוחצים ”מוכנים” — ואלקנה מתחיל כשכולם מוכנים.\n4. מגבירים את הקול בטלפון כדי לשמוע את אלקנה. 🔊\nלא צריך להכין שום דבר מראש.\n\n📶 לפני יום המשחק: בדקו שכל טלפון שישמש קבוצה מתאים למשחק (חשוב במיוחד בטלפונים מסוננים) — שלחו לכל המשפחה את הקישור הזה:\n${SITE_URL}?check\n\nשיהיה בהצלחה ושיהיה כיף!`;
+  /* (17.12.26) a year-round order: Saba's texts and links */
+  if (o && o.kind === 'simcha') text = simchaText(text);
   window.lastCredText = text;
-  const subject = subjectLine || 'פרטי הכניסה למשחק המשפחה';
+  const subject = forKind(o, subjectLine || 'פרטי הכניסה למשחק המשפחה');
   window.lastCred = { to: o.email, subject, text, orderId: o.id };
   const autoBtn = (await getEmailCfg()).serviceId ? '<button class="game-btn" type="button" onclick="window.autoSendCred(this)">📧 לשלוח גם במייל</button>' : '';
   credBox.innerHTML = `<div class="cred"><strong>${title}</strong>\n<strong>עכשיו שולחים ללקוח את הפרטים בוואטסאפ:</strong>\n${esc(text)}
@@ -2817,6 +2898,27 @@ window.leavePlay = function () {
   document.getElementById('playScreen').hidden = true; document.getElementById('siteContent').hidden = false;
   if (location.hash.startsWith('#join=') || location.hash.startsWith('#screen')) history.replaceState(history.state, '', location.pathname);
 };
+/* Ayelet 19.12.26 ("the Hanukkah page of 'I want to play / how it works' - delete it, it is not used, and I still see it pop up"):
+   on the Hanukkah page the welcome screen is empty (CSS html.no-welcome). When it would be the only thing on the screen
+   (no game, no join screen, no admin, no "back to the game" box, no window open) the page goes to the home page /on/.
+   A group phone with a game from the last 12 hours gets 10 s first, to go back into its game by itself */
+(function noWelcomeWatch() {
+  if (!document.documentElement.classList.contains('no-welcome')) return;
+  let recent = false;
+  try { recent = !!localStorage.getItem('familyGame.groupGameId') && Date.now() - (+localStorage.getItem('familyGame.groupAt') || 0) < 12 * 36e5; } catch (e) { }
+  const t0 = Date.now(), vis = id => { const e = document.getElementById(id); return !!e && !e.hidden; };
+  const iv = setInterval(() => {
+    /* the welcome screen alone, nothing else open */
+    const alone = vis('startScreen')
+      && !vis('resumeBox')
+      && !document.querySelector('.modal.open')
+      && !document.body.classList.contains('buy-mode');
+    if (!alone) { if (vis('playScreen') || vis('adminScreen')) clearInterval(iv); return; }
+    if (Date.now() - t0 < (recent ? 10000 : 1500)) return;
+    clearInterval(iv);
+    location.replace('/on/');
+  }, 500);
+})();
 // אם המסך לא נטען תוך 12 שניות — הודעה ידידותית במקום ”טוענים…” בלי סוף (בדרך כלל: סינון אינטרנט או קליטה חלשה)
 function loadWatchdog(ctx, elId) {
   setTimeout(() => {
@@ -2899,18 +3001,18 @@ window.openManagerPlay = async function () {
       if (game.joinCode) {
         const cd = await getDoc(doc(db, 'gameCodes', game.joinCode)).catch(() => null);
         if (cd && cd.exists() && cd.data().gameId === game.id) code = game.joinCode;
-        else try { await setDoc(doc(db, 'gameCodes', game.joinCode), { gameId: game.id, gameDate: game.gameDate, ...(Number(game.purchasedParticipants) > 0 ? { purchased: Number(game.purchasedParticipants) } : {}), createdAt: serverTimestamp() }); code = game.joinCode; } catch (e) { console.warn(e); }
+        else try { await setDoc(doc(db, 'gameCodes', game.joinCode), { gameId: game.id, gameDate: game.gameDate, ...(Number(game.purchasedParticipants) > 0 ? { purchased: Number(game.purchasedParticipants) } : {}), ...kindField(game.kind), createdAt: serverTimestamp() }); code = game.joinCode; } catch (e) { console.warn(e); }
       }
       // קוד הצטרפות ייחודי: אם הקוד כבר תפוס, Firebase דוחה ומנסים קוד אחר
       for (let i = 0; i < 6 && !code; i++) {
         const c = randomCode();
-        try { await setDoc(doc(db, 'gameCodes', c), { gameId: game.id, gameDate: game.gameDate, ...(Number(game.purchasedParticipants) > 0 ? { purchased: Number(game.purchasedParticipants) } : {}), createdAt: serverTimestamp() }); code = c; }
+        try { await setDoc(doc(db, 'gameCodes', c), { gameId: game.id, gameDate: game.gameDate, ...(Number(game.purchasedParticipants) > 0 ? { purchased: Number(game.purchasedParticipants) } : {}), ...kindField(game.kind), createdAt: serverTimestamp() }); code = c; }
         catch (e) { if (e.code !== 'permission-denied') throw e; }
       }
       if (!code) throw new Error('no-code');
       const batch = writeBatch(db);
       // plannedSizes: כמה משתתפים כל קבוצה צריכה להעלות, לפי סדר ההצטרפות (למשל 15 בקבוצות של 4 → 4,4,4,3)
-      batch.set(liveDoc(game.id, 'state'), { stage: 'photos', joinCode: code, purchased: Number(game.purchasedParticipants), overrides: {}, updatedAt: serverTimestamp() });
+      batch.set(liveDoc(game.id, 'state'), { stage: 'photos', joinCode: code, purchased: Number(game.purchasedParticipants), overrides: {}, ...kindField(game.kind), updatedAt: serverTimestamp() });
       batch.set(liveDoc(game.id, 'groupCount'), { count: 0 });
       batch.set(liveDoc(game.id, 'playerCount'), { count: 0 });
       await batch.commit();
@@ -3471,7 +3573,13 @@ window.managerRevealResults = async function () {
 async function shevaCodeGo(c) {
   try {
     await authReady; if (!auth.currentUser) await signInAnonymously(auth);
-    if ((await getDoc(doc(db, 'gameCodes', c))).exists()) return;
+    const fam = await getDoc(doc(db, 'gameCodes', c));
+    /* Ayelet 17.12.26 - a code of the other family game (Hanukkah / סבא שמחה) -> that game's page, the code already filled */
+    if (fam.exists()) {
+      const f0 = document.getElementById('joinCode');
+      if (f0 && f0.isConnected && f0.value.trim() === c) kindRedirect(fam.data(), '#join=' + c);
+      return;
+    }
     if (!(await getDoc(doc(db, 'shevaCodes', c))).exists()) return;
     const f = document.getElementById('joinCode'); if (!f || !f.isConnected || f.value.trim() !== c) return;
     const m = document.getElementById('joinMsg'); if (m) m.textContent = '💍 זה קוד של משחק שבע ברכות — עוברים למשחק…';
@@ -3497,6 +3605,7 @@ window.openJoin = function (code) {
     try {
       const cd = await getDoc(doc(db, 'gameCodes', c));
       if (!cd.exists() || cd.data().gameId !== mineId) return;
+      if (kindRedirect(cd.data(), '#join=' + c)) return; /* (17.12.26) the other family game's page */
       if (!(await getDoc(doc(db, 'familyGames', mineId, 'groups', user.uid))).exists()) return;
       const st = await getDoc(liveDoc(mineId, 'state'));
       if (st.exists() && gameLongOver(st.data())) return;
@@ -3870,6 +3979,8 @@ window.joinGame = async function () {
     const uid = auth.currentUser.uid;
     const codeDoc = await getDoc(doc(db, 'gameCodes', code));
     if (!codeDoc.exists()) { msg.textContent = 'לא נמצא משחק עם הקוד הזה. בדקו שהקלדתם 6 ספרות נכון, או בקשו את הקישור שוב ממי שרכש את המשחק.'; btn.disabled = false; return; }
+    /* Ayelet 17.12.26 - a code of the other family game -> that game's page (the code is filled there) */
+    if (kindRedirect(codeDoc.data(), '#join=' + code)) { msg.textContent = 'זה קוד של המשחק השני — עוברים אליו…'; return; }
     const gameId = codeDoc.data().gameId, gameDate = codeDoc.data().gameDate, today = gameDayFor(shiftOf(codeDoc.data()));
     if (size < MIN_GROUP_SIZE && !String(gameId).startsWith('test')) return sizeBad();
     // הקוד נכון, אבל המשחק פתוח רק ביום המשחק (03.12.26: לקוחה בחו״ל — לפי השעון שלה)
@@ -3977,6 +4088,8 @@ function startGroup(gameId) {
   if (location.hash.startsWith('#join=')) history.replaceState(history.state, '', location.pathname);
   if (!(history.state && history.state.screen === 'play')) history.pushState({ screen: 'play' }, '');
   const c = groupCtx, r = () => renderGroup();
+  /* Ayelet 18.12.26 ("the projector and the phones are not in sync - you hear it twice"): does a projector play the videos itself? */
+  playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'screens'), s => { c.scrAudio = s.docs.map(d => d.data()); }, () => { c.scrAudio = []; }));
   playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), s => {
     srvSample(s); /* (30.11.26) the projector mode: the server's clock */
     // המשחק נמחק (יום אחרי המשחק) — מודיעים במקום להיתקע
@@ -4140,6 +4253,8 @@ function videoGate(main, c, key, srcs, poster, label, inner, gateHtml, done) {
     return;
   }
   main.dataset.vgate = key;
+  /* Ayelet 18.12.26 - Saba's game: the long explanation -> a short numbered one with a 40 s clock that runs by itself */
+  if (GAME_KIND === 'simcha' && AUTO_LEARN[key]) inner = autoLearnInner(inner, key);
   /* Ayelet 13.11.26 - "first Elkana's video, after it the explanation, and only then the stage": until the video is closed
      the explanation (and "הבנתי") is hidden - also in the seconds the video waits for little Elkana to finish his line */
   main.innerHTML = (shown ? '' : '<p class="vg-wait" style="text-align:center;font-size:20px;font-weight:800;margin:30px 0">🎬 עוד רגע אלקנה מסביר…</p>')
@@ -4300,8 +4415,17 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
     const sched = () => { const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 14.3; setTimeout(finish, Math.max(300, syncAt + d * 1000 - srvNow() + 300)); };
     if (v.readyState >= 1) sched(); else v.addEventListener('loadedmetadata', sched, { once: true });
   }
+  /* Ayelet 18.12.26 ("recommended to play the videos only on the projector... if they pressed yes, the phones are quiet; if not -
+     sound everywhere"): a shared video while a checked projector plays it -> silent here (no echo) + a button to hear it here too */
+  const quiet = !!syncAt && projectorSpeaks(c);
+  const quietPlay = () => {
+    v.muted = true;
+    const b = ov.querySelector('#vidSound'); b.hidden = false; b.textContent = '🔊 הקול מגיע מהמקרן · לשמוע גם בטלפון';
+    b.onclick = () => { v.muted = false; v.play().catch(() => { }); b.hidden = true; };
+    return v.play().catch(() => { });
+  };
   /* with sound if the phone allows it (any tap before does); otherwise silent + a big "sound" button */
-  const startPlay = () => v.play().catch(() => {
+  const startPlay = quiet ? quietPlay : () => v.play().catch(() => {
     v.muted = true;
     v.play().then(() => {
       const b = ov.querySelector('#vidSound'); b.hidden = false;
@@ -4314,6 +4438,12 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
 /* (01.12.26) the shared videos: the moment they start on all screens = the stage began + 1.5 s (time for every device to load);
    0 = not a shared video, or the stage began long ago (a phone that came back later sees it from the start, alone) */
 const SHARED_VIDEO_STAGES = ['assocIntro', 'whoIntro', 'final'], SHARED_VIDEO_LEAD = 1500;
+/* Ayelet 18.12.26 - the projector plays the shared videos with sound: its speaker was checked and "yes" pressed, it is alive (seenAt
+   every 15 s) and its page may play sound (audioOk). Then the phones play them silent. Nobody pressed / projector closed - sound as always */
+const SCR_AUDIO_FRESH_MS = 45000;
+function projectorSpeaks(c) {
+  try { return !!(c && c.scrAudio && c.scrAudio.some(d => d.audioOk === true && d.seenAt && srvNow() - tsMs(d.seenAt) < SCR_AUDIO_FRESH_MS)); } catch (e) { return false; }
+}
 function sharedVideoAt(st) {
   if (!st || !SHARED_VIDEO_STAGES.includes(st.stage) || !tsMs(st.enteredAt)) return 0;
   /* safety: the device does not know the server's time yet -> no syncing, the video simply plays (as before) */
@@ -5080,10 +5210,47 @@ function gotItHtml(c, k) {
         return `<div class="gotit done">✅ מעולה! <strong>📸 המצלמה נפתחת לכל הקבוצות ביחד</strong>, ברגע שכולן לוחצות ”הבנתי”.<br>אל דאגה, זה לא תקוע!${no.length ? `<br><span class="smallnote">⏳ עוד לא לחצו: ${no.join(', ')}</span>` : ''}</div>`;
       })();
   }
+  /* (18.12.26) Saba's game: no "הבנתי" - the clock in the explanation presses it by itself (autoLearnTick) */
+  if (GAME_KIND === 'simcha' && AUTO_LEARN[k]) return c.group.gotIt && c.group.gotIt[k] ? '<div class="gotit done">✅ מתחילים! עוד רגע כל הקבוצות מוכנות.</div>' : '';
   return c.group.gotIt && c.group.gotIt[k]
     ? '<div class="gotit done">✅ מעולה! ברגע שכל הקבוצות לוחצות ”הבנתי” — אלקנה פותח את השלב (לכל היותר 3 דקות).</div>'
     : `<div class="gotit"><p>קראתם את ההוראות? לוחצים:</p><button class="gotit-btn" type="button" onclick="window.groupGotIt('${k}')">✓ הבנתי</button></div>`;
 }
+/* Ayelet 18.12.26 (Saba's game: "after every video, like Pini - 'let's understand again what to do': ~40 seconds of explanation,
+   line after line, numbered, really short and clear, a clock going down, and then it all starts by itself"):
+   Saba's video -> this short numbered list (the lines come in one by one) + a 40 s clock -> at 0 the phone presses "הבנתי" by itself,
+   and the server opens the stage once every group is ready (as before). Only in Saba's game (GAME_KIND 'simcha') */
+/* (18.12.26, Ayelet: "make it 30 seconds") */
+const AUTO_LEARN_SECS = 30, AUTO_LEARN_LINE_MS = 3500;
+const AUTO_LEARN = {
+  /* (19.12.26, Ayelet: "short and clear") - 4 short lines per stage */
+  s1: ['כל אחד: שם + צילום פנים 📸', 'כולם הצטלמו? ”העלינו ואנחנו מוכנים” ✅', 'מנחשים: של מי העיניים? 👀', 'בוחרים שם ← ”סיימתי”. מהר = יותר נקודות ⚡'],
+  s2: ['3 תמונות. לוחצים כדי להגדיל 🔍', 'עונים על השאלה ← ”הבא”', 'לפני האחרונה: גלגל המזל 🎡', 'נכון ומהר = יותר נקודות ⚡'],
+  s3: ['קודם: בדיקת מיקרופון 🎤', 'מקליטים תשובה בטלפון 📱', 'הקולות משתנים… 😂', 'מנחשים מי אמר: מקלידים שם ובוחרים']
+};
+function autoLearnInner(inner, k) {
+  /* the long "what to do" list (nowBox with <ol>) goes; the rest stays (the stage title, "you joined - group N") */
+  const rest = String(inner).replace(/<div class="now-box"><strong>👉[\s\S]*?<\/ol>(?:<p[^>]*>[\s\S]*?<\/p>)?<\/div>/g, '');
+  const box = `<div class="auto-learn" data-k="${k}"><h3 class="learn-title">📖 בואו נבין שוב מה עושים</h3>`
+    + `<div class="auto-clock" role="timer" aria-live="off"><span>⏳</span><b class="auto-left">${AUTO_LEARN_SECS}</b><small>שניות ומתחילים</small></div>`
+    + `<div class="auto-bar"><i></i></div><ol class="auto-steps">${AUTO_LEARN[k].map(s => `<li>${s}</li>`).join('')}</ol></div>`;
+  return rest.includes(LEARN_TITLE) ? rest.replace(LEARN_TITLE, box) : rest + box;
+}
+function autoLearnTick() {
+  const c = groupCtx; if (!c || GAME_KIND !== 'simcha') return;
+  const box = document.querySelector('#grpMain .vg-body:not([hidden]) .auto-learn');
+  if (!box || document.getElementById('vidOverlay')) return;   /* the video is still on - the clock waits */
+  const k = box.dataset.k; c.autoLearn = c.autoLearn || {};
+  const start = c.autoLearn[k] = c.autoLearn[k] || Date.now(), el = Date.now() - start;
+  const got = !!(c.group && c.group.gotIt && c.group.gotIt[k]);
+  const left = got ? 0 : Math.max(0, Math.ceil(AUTO_LEARN_SECS - el / 1000));
+  const lb = box.querySelector('.auto-left'); if (lb && lb.textContent !== String(left)) lb.textContent = left;
+  const bar = box.querySelector('.auto-bar i'); if (bar) bar.style.width = Math.min(100, got ? 100 : el / 10 / AUTO_LEARN_SECS) + '%';
+  box.querySelectorAll('.auto-steps li').forEach((li, i) => { if (el >= i * AUTO_LEARN_LINE_MS && !li.classList.contains('in')) li.classList.add('in'); });
+  /* the clock ended: "הבנתי" by itself (not while Saba is still talking - his line ends first) */
+  if (!got && el >= AUTO_LEARN_SECS * 1000 && !c.hostPlaying) window.groupGotIt(k);
+}
+setInterval(autoLearnTick, 250);
 window.groupGotIt = function (k) {
   const c = groupCtx; if (!c) return;
   if (elkGate()) return;
@@ -7169,6 +7336,8 @@ window.openScreen = async function (code) {
     const uid = auth.currentUser.uid;
     const cd = await getDoc(doc(db, 'gameCodes', code));
     if (!cd.exists()) { msg().textContent = 'לא נמצא משחק עם הקוד הזה. בדקו את 6 הספרות.'; return; }
+    /* Ayelet 17.12.26 - the projector screen of the other family game -> that game's page */
+    if (kindRedirect(cd.data(), '#screen=' + code)) return;
     const gameId = cd.data().gameId, gameDate = cd.data().gameDate, today = gameDayFor(shiftOf(cd.data()));
     if (gameDate && gameDate !== today) { msg().textContent = gameDate > today ? `הקוד נכון ✓ — המשחק נפתח רק ביום ${formatDateHe(gameDate)}, מ־6:00 בבוקר.` : `המשחק הזה היה ביום ${formatDateHe(gameDate)} וכבר הסתיים.`; return; }
     const me = doc(db, 'familyGames', gameId, 'screens', uid);
@@ -7177,6 +7346,8 @@ window.openScreen = async function (code) {
     const c = screenCtx = { gameId, code, state: null, allGroups: [], results: null, host: [], sound: false, played: 0, uid: null };
     /* (06.12.26) the diary goes on after a reload - its lines are counted from what is already there */
     c.meRef = me; c.logN = meSnap && meSnap.exists() ? (meSnap.data().log || []).length : 0;
+    /* (18.12.26) "yes, we hear it well" was pressed before (a reload) - the videos stay on the projector only */
+    c.soundOk = !!(meSnap && meSnap.exists() && meSnap.data().sound === true);
     if (location.hash !== '#screen=' + code) history.replaceState(history.state, '', '#screen=' + code);
     const r = () => { if (screenCtx === c) renderScreen(); };
     playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), { includeMetadataChanges: false }, s => { srvSample(s); screenSawState(c, s); c.state = s.exists() ? s.data() : null; screenVideo(c); if (c.hostLoaded) screenSpeak(c); r(); }, e => { console.warn('screen state', e); screenLog(c, 'העדכונים מהשרת נעצרו: ' + String((e && e.code) || e).slice(0, 40)); msg() && (msg().textContent = 'לא הצלחנו להתחבר למשחק. רעננו את הדף.'); screenErrReload(c, 'העדכונים מהשרת נעצרו (' + String((e && e.code) || e).slice(0, 30) + ')'); }));
@@ -7201,6 +7372,8 @@ window.openScreen = async function (code) {
     screenKeepAwake(c, me);
     /* (08.12.26) the sound check - once per projector page (screens/{uid}.sound) */
     if (!(meSnap && meSnap.exists() && typeof meSnap.data().sound === 'boolean')) screenSoundCheck(c);
+    /* (18.12.26) after a reload the browser plays sound only after one click on the page - ask for it, until then the phones play */
+    else if (c.soundOk && !scrAudioOk(c)) screenTapForSound(c);
   } catch (e) { console.warn('openScreen', e); if (msg()) msg().textContent = 'לא הצלחנו להתחבר למשחק. בדקו את האינטרנט ורעננו את הדף.'; }
 };
 /* Ayelet 05.12.26 (Michal's game: "the projector stopped at the start and did not go on, not in sync" - the server moved on in time and
@@ -7242,13 +7415,31 @@ function scrConnBanner(on, text) {
   if (!b) { b = document.createElement('div'); b.id = 'scrConn'; b.setAttribute('role', 'alert'); b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9998;font-size:28px;font-weight:700;text-align:center;padding:12px;background:#fff3cd;color:#7a4b00;border-bottom:3px solid #e0a800'; document.body.appendChild(b); }
   b.textContent = text;
 }
+/* Ayelet 18.12.26 - the projector plays the shared videos itself (and the phones are silent) only when: "yes, we hear it well" was
+   pressed in the sound check, the page may play sound (one click on it), and its last video did not fall back to silent */
+function scrAudioOk(c) {
+  const active = navigator.userActivation ? navigator.userActivation.hasBeenActive : !!c.tapped;
+  return c.soundOk === true && !c.vidSoundFail && active;
+}
+function scrAudioWrite(c) {
+  try { if (c && c.meRef) updateDoc(c.meRef, { seenAt: serverTimestamp(), audioOk: scrAudioOk(c) }).catch(e => console.warn('audioOk', e)); } catch (e) { }
+}
+function screenTapForSound(c) {
+  if (document.getElementById('scrTapSnd')) return;
+  const b = document.createElement('button');
+  b.id = 'scrTapSnd'; b.type = 'button'; b.className = 'buy';
+  b.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9997;font-size:24px;padding:14px 26px;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+  b.textContent = '👆 לחצו כאן כדי שהסרטונים יושמעו מהמקרן (והטלפונים יהיו בשקט)';
+  b.onclick = () => { c.tapped = true; b.remove(); scrAudioWrite(c); screenLog(c, 'לחצו על המקרן — הסרטונים יושמעו מהמקרן'); };
+  document.body.appendChild(b);
+}
 function screenBeat(c, me) {
   if (screenCtx !== c) return;
   if (c.beatAt) return; /* the one before did not reach the server yet - the health check below counts it */
   const t = c.beatAt = Date.now();
   /* the seenAt write every 5 s would be many writes - it is written every 15 s; the other checks are a READ of the game's step */
   const write = !c.lastWriteAt || t - c.lastWriteAt >= 15000;
-  (write ? updateDoc(me, { seenAt: serverTimestamp() }) : getDocFromServer(liveDoc(c.gameId, 'state'))).then(snap => {
+  (write ? updateDoc(me, { seenAt: serverTimestamp(), audioOk: scrAudioOk(c) }) : getDocFromServer(liveDoc(c.gameId, 'state'))).then(snap => {
     if (c.beatAt !== t) return; c.beatAt = 0; c.okAt = Date.now(); if (write) c.lastWriteAt = t;
     if (c.connBad) { c.connBad = false; scrConnBanner(false); screenLog(c, `החיבור חזר אחרי ${Math.round((Date.now() - t) / 1000)} שנ׳`); try { renderScreen(); } catch (e) { } }
     /* (2) the server is on a newer step than the one on the screen - the live updates stopped although the internet works */
@@ -7343,15 +7534,15 @@ function screenSoundCheck(c) {
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'sndAskT');
   box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px';
   box.innerHTML = `<div style="background:#fff;color:#222;border-radius:20px;max-width:640px;width:100%;padding:28px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)">
-    <h2 id="sndAskT" style="margin:0 0 12px;font-size:clamp(24px,3vw,36px)">🔊 בדיקת שמע</h2>
-    <p style="font-size:clamp(18px,2vw,24px);margin:0 0 16px">בשלב 3 ההקלטות של המשפחה יתנגנו מהמקרן, כדי שכולם ישמעו יחד.<br>לוחצים על הכפתור ומקשיבים:</p>
+    <h2 id="sndAskT" style="margin:0 0 12px;font-size:clamp(24px,3vw,36px)">🔊 להשמיע את הסרטונים רק במקרן? (מומלץ)</h2>
+    <p style="font-size:clamp(18px,2vw,24px);margin:0 0 16px">כשהסרטונים וההקלטות של שלב 3 יוצאים רק מהמקרן — כולם שומעים יחד, והטלפונים בשקט (בלי הד).<br>קודם בודקים שהרמקול עובד. לוחצים ומקשיבים:</p>
     <button class="buy" type="button" id="sndPlay" style="font-size:22px">▶ להשמיע את אלקנה</button>
     <p id="sndQ" style="font-size:clamp(20px,2.4vw,28px);margin:18px 0 10px;display:none"><strong>שומעים את אלקנה מהרמקול של המקרן?</strong></p>
     <div id="sndBtns" style="display:none;gap:12px;justify-content:center;flex-wrap:wrap">
-      <button class="buy" type="button" id="sndYes" style="font-size:22px">✅ כן, שומעים טוב</button>
-      <button class="game-btn" type="button" id="sndNo" style="font-size:22px">❌ לא שומעים</button>
+      <button class="buy" type="button" id="sndYes" style="font-size:22px">✅ כן, שומעים טוב — להשמיע רק במקרן</button>
+      <button class="game-btn" type="button" id="sndNo" style="font-size:22px">❌ לא שומעים — שהטלפונים ישמיעו</button>
     </div>
-    <p class="smallnote" style="margin:14px 0 0">לא שומעים? מגבירים את הרמקול של המחשב/המקרן ולוחצים שוב. אם עדיין לא — לוחצים ”לא שומעים” וההקלטות יתנגנו בטלפונים.</p></div>`;
+    <p class="smallnote" style="margin:14px 0 0">לא שומעים? מגבירים את הרמקול של המחשב/המקרן ולוחצים שוב. אם עדיין לא — לוחצים ”לא שומעים”, והסרטונים וההקלטות יתנגנו בטלפונים כרגיל.</p></div>`;
   document.body.appendChild(box);
   const play = box.querySelector('#sndPlay');
   play.onclick = () => {
@@ -7362,7 +7553,9 @@ function screenSoundCheck(c) {
   const done = ok => {
     try { screenRecAudio().pause(); } catch (e) { }
     box.remove();
-    updateDoc(c.meRef, { sound: ok, seenAt: serverTimestamp() }).catch(e => console.warn('sound check', e));
+    /* (18.12.26) "yes" = the videos too only from the projector: the phones play them silent (audioOk); "no" = sound on the phones */
+    c.soundOk = ok; c.tapped = true;
+    updateDoc(c.meRef, { sound: ok, audioOk: scrAudioOk(c), seenAt: serverTimestamp() }).catch(e => console.warn('sound check', e));
     screenLog(c, ok ? 'בדיקת שמע: שומעים מהמקרן ✓ (ההקלטות בשלב 3 מהמקרן)' : 'בדיקת שמע: לא שומעים מהמקרן (ההקלטות בשלב 3 בטלפונים)');
   };
   box.querySelector('#sndYes').onclick = () => done(true);
