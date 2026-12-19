@@ -70,11 +70,13 @@ const GROUPS = [
    every figure of the crowd in stage 2 is checked one by one, so a filter that hides some of them is found before the event */
 const G = 'pini-game/';
 const GAME = [
-  ['דפי המשחק', ['screen.html', 'play.html', 'pini-game.js', 'pini-net.js', 'pini-game.css', 'stage-embed.js', 'facefit.js', 'common.js', 'sharp.html', 'index.html', 'דוגמה-חדות/index.html'].map(f => G + f), 'page'],
+  ['דפי המשחק', ['screen.html', 'play.html', 'pini-game.js', 'pini-net.js', 'pini-game.css', 'stage-embed.js', 'facefit.js', 'walk.js', 'common.js', 'sharp.html', 'index.html', 'דוגמה-חדות/index.html'].map(f => G + f), 'page'],
   /* Ayelet 16.12.26 ('everything we added must be in the filter check'): the backgrounds, Pini's face and envelope, the font */
   ['הרקעים של המשחק ופיני (רחוב בלילה, המעטפה)', ['תמונות/רחוב-לילה.webp', 'תמונות/רחוב-לילה-רוחב.webp', 'תמונות/לילה-צד.webp', 'תמונות/פיני-מבוגר/פנים.jpg', 'תמונות/פיני-מבוגר/מעטפה-שקוף.webp'].map(f => G + f), 'img'],
   ['הגופן של המשחק', ['https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap'], 'font'],
   ['הרקעים של שלב 2 (שוק, קניון, פארק)', ['זירה-שוק.jpg', 'זירה-קניון.jpg', 'זירה-פארק.jpg'].map(f => G + 'חומרים/' + f), 'img'],
+  // Ayelet 17.12.26 - the moving backgrounds of stage 2 (security-camera videos)
+  ['הסרטונים של שלב 2 (שוק, קניון, פארק)', ['זירה-שוק.mp4', 'זירה-קניון.mp4', 'זירה-פארק.mp4'].map(f => G + 'חומרים/' + f), 'video'],
   ['התמונות הגדולות של שלב 3 (ארוחה, פיקניק)', ['scene.webp', 'scene2.webp'].map(f => G + 'דוגמה-חדות/' + f), 'img'],
   ['ההסבר של שלב 3 (הכלב והכפה)', ['כלב.webp', 'כפה.webp'].map(f => G + 'דוגמה-חדות/דוגמה-כלב/' + f), 'img'],
   ['התקריבים של שלב 3 (כל החלקים לחיפוש)', ['01', '02', '03', '04', '06', '07', '08', '09', '10', '12'].map(n => G + 'דוגמה-חדות/חלקים-מצוירים/' + n + '.webp')
@@ -117,7 +119,7 @@ async function run() {
   const fatal = blocked.length > 0;
   out.innerHTML = 'מכינים את רשימת הדמויות של המשחק… ⏳';
   let crowd = null;
-  try { crowd = (await withTimeout(fetch(G + 'חומרים/גופים/bodies.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))), 15000)).filter(b => !b.off).map(b => G + 'חומרים/גופים/' + b.f + '.png'); }
+  try { crowd = (await withTimeout(fetch(G + 'חומרים/גופים/bodies.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))), 15000)).filter(b => !b.off || !b.low).map(b => G + 'חומרים/גופים/' + b.f + '.png'); }
   catch (e) { console.warn('bodies', e); }
   if (!crowd) { bad.push(`❌ ${CROWD}: הרשימה שלהן לא נטענה`); badFiles.push(G + 'חומרים/גופים/bodies.json'); screenOnly = false; }
   const ALL = GROUPS.concat(crowd ? [[CROWD, crowd, 'img']] : [], GAME);
