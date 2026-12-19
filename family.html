@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחקים משפחתיים – משחק המשפחה</title>
+<meta name="description" content="משחקים משפחתיים: סבא שמחה ופיני הבלש. בוחרים משחק ומתחילים לשחק.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* 17.12.26 "משחקים משפחתיים" page: two game cards (Ayelet) */
+:root{--ink:#2a1606;--cream:#fff4dc;--gold:#e7b54a;--gold2:#c98a1b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:'Heebo',Arial,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 0%,#5a3414,#2a1606 70%);display:flex;flex-direction:column;align-items:center;padding:18px 14px 30px}
+.back{align-self:flex-start;color:var(--cream);text-decoration:none;font-weight:700;font-size:16px;padding:8px 4px}
+.box{width:min(820px,100%);background:linear-gradient(#fff8e8,#f6e2b8);border:3px solid var(--gold);border-radius:24px;padding:24px 18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+h1{margin:0 0 4px;font-size:clamp(26px,6vw,36px);font-weight:900}
+.sub{margin:0 0 18px;font-size:17px;opacity:.8}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:600px){.cards{grid-template-columns:1fr}}
+.card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:#fff;border:2px solid var(--gold);border-radius:20px;overflow:hidden;box-shadow:0 6px 18px rgba(120,70,20,.2);touch-action:manipulation;transition:transform .2s}
+@media (hover:hover){.card:hover{transform:translateY(-4px)}}
+.pic{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;background:#2a1606}
+.card b{display:block;font-size:24px;font-weight:900;margin:12px 10px 2px}
+.card .d{display:block;font-size:16px;margin:0 14px 14px;opacity:.85}
+.tag{position:absolute;top:10px;right:10px;background:#7b3fe4;color:#fff;font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px}
+.go{margin:auto 14px 16px;padding:12px;border-radius:999px;background:linear-gradient(#f5c95c,var(--gold2));font-weight:900;font-size:18px;color:var(--ink)}
+.card.later .go{background:#e9dcc2;color:#6a5a45}
+/* 19.12.26 (Ayelet): each card in its own game's colors - Pini night blue and gold, Saba warm brown like his sweater and cap */
+.card.pini{background:linear-gradient(#13284f,#0b1a38);border-color:#e8b45a;color:#fff4dc}
+.card.pini b{color:#f6dc97}
+.card.pini .pic{background:#0b1a38}
+.card.pini .go{background:linear-gradient(#f6dc97,#e8b45a);color:#1a2340}
+.card.saba{background:linear-gradient(#7a4422,#4e2a14);border-color:#e7b54a;color:#fff4dc}
+.card.saba b{color:#ffd98a}
+.card.saba .go{background:linear-gradient(#f5c95c,#c98a1b);color:#2a1606}
+.card.saba .tag{background:#c0592b}
+</style>
+</head>
+<body>
+<a class="back" href="/">→ חזרה לדף הבית</a>
+<main class="box">
+  <h1>משחקים משפחתיים</h1>
+  <p class="sub">בוחרים משחק ומתחילים לשחק</p>
+  <div class="cards">
+    <a class="card saba" href="/simcha.html">
+      <span class="tag">בהרצה</span>
+      <img class="pic" src="/saba-card.webp" width="900" height="600" alt="סבא שמחה פותח ידיים לשלום">
+      <b>סבא שמחה 👴</b>
+      <span class="d">משחק משפחתי לכל השנה: שאלות, תמונות וצחוקים לכל הדורות.</span>
+      <span class="go">לפרטים ולהזמנה</span>
+    </a>
+    <a class="card pini" href="/pini.html">
+      <span class="tag">בהרצה</span>
+      <img class="pic" style="object-fit:contain" src="/pini-hero.webp" width="900" height="600" alt="פיני הבלש">
+      <b>פיני הבלש 🕵️</b>
+      <span class="d">הדמות המרכזית של האירוע נעלמה, ופיני מגייס את כולם לחקירה.</span>
+      <span class="go">לפרטים ולהזמנה</span>
+    </a>
+  </div>
+</main>
+<script src="/nagish.js" defer></script>
+</body>
+</html>

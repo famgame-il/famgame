@@ -81,12 +81,13 @@ if (cpFromLink) { $('pc').value = cpFromLink.slice(0, 30); applyCoupon(); }
 /* ---- sending: the same id on every try - a second click never makes a second order ---- */
 let pending = null;
 $('psend').onclick = async () => {
-  const d = $('pd').value, ev = $('pe').value, miss = $('pm').value.trim(), nm = $('pn').value.trim(), em = $('pa').value.trim().toLowerCase(), notes = $('px').value.trim(), n = people();
+  const d = $('pd').value, ev = $('pe').value, aud = $('pq') ? $('pq').value : 'religious', miss = $('pm').value.trim(), nm = $('pn').value.trim(), em = $('pa').value.trim().toLowerCase(), notes = $('px').value.trim(), n = people();
   let ph = $('pp').value.replace(/\D/g, ''); if (ph.startsWith('972')) ph = '0' + ph.slice(3);
   const err = s => { $('perr').textContent = s; };
   if (!d) return err('צריך לבחור את תאריך האירוע');
   if (d < israelToday()) return err('התאריך כבר עבר. בחרו תאריך מהיום והלאה');
   if (!ev) return err('צריך לבחור את סוג האירוע');
+  if (!aud) return err('צריך לבחור דתי/חרדי או חילוני');
   if (miss.length < 2) return err('צריך לכתוב את השם של הדמות המרכזית');
   if (nm.length < 2) return err('צריך לכתוב את שם המזמין/ה');
   if (!/^0\d{8,9}$/.test(ph)) return err('מספר הטלפון לא תקין. לדוגמה: 050-1234567');
@@ -96,7 +97,7 @@ $('psend').onclick = async () => {
   if (norm($('pc').value) && !percent && !(await applyCoupon())) return err('קוד הקופון לא תקף. תקנו אותו או מחקו אותו, ואז שלחו שוב.');
   err('');
   if (!pending) { const r = new Uint32Array(1); crypto.getRandomValues(r); pending = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), code: String(100000 + r[0] % 900000), tried: false }; }
-  const order = { code: pending.code, buyerName: nm.slice(0, 60), email: em, phone: ph, gameDate: d, eventType: ev, missingName: miss.slice(0, 40),
+  const order = { code: pending.code, buyerName: nm.slice(0, 60), email: em, phone: ph, gameDate: d, eventType: ev, audience: aud === 'secular' ? 'secular' : 'religious', missingName: miss.slice(0, 40),
     participants: n, total: total(), source: 'pini.html', status: 'pending', createdAt: serverTimestamp() };
   if (couponCode) order.coupon = couponCode.slice(0, 30);
   if (notes) order.notes = notes.slice(0, 300);

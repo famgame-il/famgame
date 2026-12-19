@@ -141,6 +141,7 @@ function row(o) {
     <div class="pi-grid">
       <span>🎉 אירוע: <b>${esc(o.eventType || '')}</b></span>
       <span>🕵️ מי נעלם: <b>${esc(o.missingName || '')}</b></span>
+      <span>👥 ציבור: <b>${o.audience === 'secular' ? 'חילוני' : 'דתי / חרדי'}</b></span>
       <span>👥 משתתפים: <b>${esc(o.participants || '?')}</b></span>
       <span>💰 סכום: <b>${Number(o.total) || 0} ₪</b>${o.coupon ? ` <span class="smallnote">(קופון <b dir="ltr">${esc(o.coupon)}</b>)</span>` : ''}</span>
       <span>📞 <span dir="ltr">${esc(phoneHe(o.phone))}</span></span>
@@ -203,12 +204,12 @@ async function onClick(e) {
       /* the game is made at the same moment (its id is known at once), so the WhatsApp already has the links */
       const g = !o.gameId && /^20\d\d-\d\d-\d\d$/.test(o.gameDate || '') ? doc(collection(db, 'piniGames')) : null;
       if (o.phone) window.open(waLink({ ...o, status: 'paid', gameId: o.gameId || (g && g.id) }), '_blank', 'noopener');
-      if (g) await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', ...accessFor(o.gameDate), createdAt: serverTimestamp() });
+      if (g) await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', audience: o.audience === 'secular' ? 'secular' : 'religious', participants: Math.max(0, o.participants | 0), ...accessFor(o.gameDate), createdAt: serverTimestamp() });
       await updateDoc(ref, { status: 'paid', amountPaid: amount, paidAt: serverTimestamp(), ...(g ? { gameId: g.id } : {}) });
     } else if (act === 'game') {
       if (!/^20\d\d-\d\d-\d\d$/.test(o.gameDate || '')) { alert('אין להזמנה תאריך תקין. קודם "📅 שינוי תאריך".'); b.disabled = false; return; }
       const g = doc(collection(db, 'piniGames'));
-      await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', ...accessFor(o.gameDate), createdAt: serverTimestamp() });
+      await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', audience: o.audience === 'secular' ? 'secular' : 'religious', participants: Math.max(0, o.participants | 0), ...accessFor(o.gameDate), createdAt: serverTimestamp() });
       await updateDoc(ref, { gameId: g.id });
       alert('✅ המשחק נוצר. עכשיו הכפתור הירוק שולח ללקוח את הקישורים.');
     } else if (act === 'date') {

@@ -340,7 +340,7 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
     </ol>
     <p class="needt">מה צריך לחקירה?</p>
     <div class="need">
-      <div style="--r:-3deg"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg><b>טלפון לכל קבוצה</b><small>משחקים ממנו את כל המבחנים</small></div>
+      <div style="--r:-3deg"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg><b>טלפון או מחשב לכל קבוצה</b><small>לא חייבים טלפון חכם</small></div>
       <div style="--r:2deg"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.2"/><circle cx="19" cy="9" r="2.2"/><path d="M6.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M1.5 19c0-2.5 1.5-4.3 3.5-4.3M22.5 19c0-2.5-1.5-4.3-3.5-4.3"/></svg><b>עד 5 משתתפים</b><small>בכל קבוצה</small></div>
       <div style="--r:-2deg"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="10" rx="2"/><circle cx="8" cy="13" r="3"/><path d="M15 12h4M15 15h4M6 18v2M18 18v2"/></svg><b>מקרן</b><small>מומלץ, כדי שכולם יראו יחד</small></div>
       <div style="--r:3deg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="11" r="3.2"/><path d="M6.5 20c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6"/></svg><b>תמונה של הדמות המרכזית</b><small>פנים ברורות, מקרוב</small></div>
@@ -348,8 +348,10 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
     <p class="privacy">התמונות משמשות רק למשחק שלכם ונמחקות בסופו.</p>
     <!-- internet filters: the same check as the other games (same server) -->
     <div class="nettip">
-      <b>📶 צריך אינטרנט בכל טלפון</b>
-      <p>המשחק עובד דרך האינטרנט, ולכן כל טלפון צריך קליטה טובה (וויי־פיי או גלישה). <b>המשחק נבדק גם במכשירים מסוננים</b>, אבל כל סינון קצת שונה, ולכן כדאי לבדוק מראש את הטלפונים לפני ההזמנה. שלחו את קישור הבדיקה לכל מי שישתתף.</p>
+      <b style="display:block;font-size:20px;color:#f6dc97">💻 מתאים גם למחשב! לא חייבים טלפון חכם</b>
+      <p>אפשר לשחק מכל מחשב, מחשב נייד, טאבלט או טלפון שיש בו דפדפן ואינטרנט. במחשב, את התמונה של הקבוצה מעלים מקובץ.</p>
+      <b>📶 צריך אינטרנט בכל מכשיר</b>
+      <p>המשחק עובד דרך האינטרנט, ולכן כל מכשיר צריך קליטה טובה (וויי־פיי או גלישה). <b>המשחק נבדק גם במכשירים מסוננים</b>, אבל כל סינון קצת שונה, ולכן כדאי לבדוק מראש את הטלפונים לפני ההזמנה. שלחו את קישור הבדיקה לכל מי שישתתף.</p>
       <a class="btn" href="pini-check.html" target="_blank" rel="noopener">🔌 בדיקה שהטלפון מתאים למשחק</a>
     </div>
     <div class="order" id="buy">
@@ -361,6 +363,8 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
         <input id="pd" type="date">
         <label for="pe">סוג האירוע</label>
         <select id="pe"><option value="">בוחרים…</option><option>יום הולדת</option><option>מסיבת רווקות</option><option>ערב גיבוש</option><option>סבא וסבתא והנכדים</option><option>אחר</option></select>
+        <label for="pq">הציבור במשחק</label>
+        <select id="pq"><option value="">בוחרים…</option><option value="religious">דתי / חרדי</option><option value="secular">חילוני</option></select>
         <label for="pm">מי הדמות המרכזית שנעלמת? (שם)</label>
         <input id="pm" type="text" maxlength="40" placeholder="למשל: סבא משה">
         <label for="pn">שם המזמין/ה</label>
