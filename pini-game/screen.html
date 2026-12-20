@@ -42,6 +42,12 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 .stagev h1{font-size:50px;margin-top:6px}
 .stagev .poster{margin:18px auto 0;width:190px}
 .stagev .poster .img{width:170px;height:170px}
+/* stage 2 on the projector: the shared picture fills the screen, the teams small on top */
+.stagefull{position:fixed;inset:0;display:flex;flex-direction:column}
+.stagefull iframe{flex:1;width:100%;border:0;background:#0f1a3a}
+.chips.small{margin:6px 0;gap:8px}
+.chips.small .chip{padding:4px 12px;font-size:16px}
+.chips.small .chip .st{font-size:13px}
 </style>
 </head>
 <body>
@@ -102,9 +108,19 @@ function build(s){
     $('wGender').onclick = e=>{ const b = e.target.closest('[data-g]'); if(b) engine.setWanted(engine.s.wanted.name, null, b.dataset.g); };
     $('wDemo').onclick = async ()=>{ const d = await PG.demoWantedReal(); engine.setWanted($('wInput').value.trim() || d.name, d.data, d.gender); $('wInput').value = engine.s.wanted.name; };
     $('quick').onchange = e=>engine.setQuick(e.target.checked);
-    $('openPhone').onclick = ()=>window.open(PININET.link('play.html'), '_blank', 'width=420,height=860');
+    $('openPhone').onclick = ()=>window.open(PININET.link('play.html') + (PININET.link('play.html').includes('?') ? '&' : '?') + 'new=1', '_blank', 'width=420,height=860');
   } else if(s.phase === 'recap'){
     m.innerHTML = PG.recapHTML(s);
+  } else if(s.phase === 'stage' && PG.sharedArgs(s)){
+    /* Ayelet 20.12.26 "why can't we see stage 2 on the projector": the same picture as on the phones, big, on the same
+       clock (the projector only watches; the teams answer on their phones) */
+    saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
+      group: Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2)).slice(0, 8)});
+    const st = PG.STAGES[s.stage];
+    m.innerHTML = `<div class="stagefull"><div class="chips small" id="chips"></div><div class="auto" id="autoNote" hidden></div>
+      <iframe id="showFrame" allow="autoplay" src="${st.url}?embed=1&show=1${s.quick ? '&quick=1' : ''}${PG.sharedArgs(s)}"></iframe></div>`;
+    // once loaded it hears again whether the game is paused and whether the explanation already ended
+    $('showFrame').onload = ()=>{ const f = $('showFrame'); if(!f) return; f.dataset.paused = ''; f.dataset.intro = ''; refresh(engine.s); };
   } else if(s.phase === 'stage'){
     const st = PG.STAGES[s.stage];
     m.innerHTML = `<div class="stagev"><div class="recap-ic">${st.icon}</div><h1>${st.name}: משחקים בטלפונים!</h1>
@@ -137,6 +153,17 @@ function refresh(s){
       : '<div class="empty">עוד אין קבוצות. פותחים את הכתובת בטלפונים...</div>';
     if($('teams').dataset.h !== html){ $('teams').innerHTML = html; $('teams').dataset.h = html; }
   }
+  // the shared picture on the projector stops and goes on with the game
+  const sf = $('showFrame');
+  if(sf && sf.dataset.paused !== String(!!s.paused)){
+    sf.dataset.paused = String(!!s.paused);
+    if(sf.contentWindow) sf.contentWindow.postMessage({pini: 'pause', on: !!s.paused}, '*');
+  }
+  // stage 3: "everyone understood" ends the explanation on the projector too, at the same second as on the phones
+  if(sf && s.introGo === s.step && sf.dataset.intro !== '1' && sf.contentWindow){
+    sf.dataset.intro = '1';
+    sf.contentWindow.postMessage({pini: 'intro-go', at: s.introAt}, '*');
+  }
   if(s.phase === 'stage'){
     const html = s.players.map(id=>s.teams[id]).filter(Boolean).map(t=>{
       const done = t.scores[s.stage] != null;
@@ -147,6 +174,8 @@ function refresh(s){
   }
   // a score that arrived late (the stage was ended early) is added to the table
   if(s.phase === 'score' && $('main').dataset.scores !== scoresKey(s)){ $('main').innerHTML = PG.scoreHTML(s); $('main').dataset.scores = scoresKey(s); }
+  // the next stage's files are loaded ahead (Ayelet 20.12.26)
+  PG.prefetch(s, PININET.audience === 'secular' ? 'secular' : '');
   PG.syncVideo(video, s, {host: true, sound: true, tapBtn: $('tapSound'), onEnded: f=>engine.videoEnded(f)});
   $('pauseCover').classList.toggle('on', !!s.paused && s.phase !== 'video');
   ctlUpdate();

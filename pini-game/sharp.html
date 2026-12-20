@@ -67,6 +67,15 @@ h1,h2{font-family:'Frank Ruhl Libre',serif;font-weight:900;margin:0;line-height:
 .rows div{display:flex;justify-content:space-between;background:#ffffff14;border-radius:12px;padding:10px 14px;margin-top:6px;font-size:16px}
 .badge{margin-top:12px;font-size:22px;font-weight:800;color:#ffe9a8;text-align:center}
 .snd{position:absolute;top:12px;left:12px;background:#ffffff22;border:0;color:#fff;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+/* Ayelet 20.12.26: the game's night blue instead of burgundy (like the phones and the other stages) */
+body{background:#0f1a3a radial-gradient(circle at 50% 0,#2a3f80,#0f1a3a)}
+#app{background:#0f1a3a}
+.dark{background:linear-gradient(#2a3f80,#0f1a3a)}
+#play{background:#0b1430}
+.hud{background:#1d2a5a}
+#count{background:#1d2a5acc}
+.bubble b{color:#24407a}
+#closeups figcaption{color:#0f1a3a}
 </style>
 </head>
 <body>
@@ -92,7 +101,8 @@ h1,h2{font-family:'Frank Ruhl Libre',serif;font-weight:900;margin:0;line-height:
   <div class="timebar"><i id="timeFill"></i></div>
   <div id="scene"><canvas id="cv"></canvas><div id="lens"><canvas id="lensCv"></canvas></div></div>
   <div class="tip" id="tip"></div>
-  <button class="btn small" id="doneBtn">סיימנו לספור ✋</button>
+  <!-- Ayelet 20.12.26: no "done counting" button, every group looks until the time is up -->
+  <button class="btn small" id="doneBtn" hidden style="display:none">סיימנו לספור ✋</button>
   <div class="bubble" id="waitBox" hidden>✋ סיימתם לספור! תזכרו את המספר שלכם.<br>מחכים שהזמן ייגמר לכל הקבוצות, ואז כותבים את התשובה.</div>
   <div id="count"></div>
 </section>
@@ -179,20 +189,74 @@ const LEVELS = [
   // Ayelet 17.12.26: 150 seconds a place, and people keep coming in until 10 seconds are left
   // Ayelet 19.12.26: arrivals = how many people come in during a place (30 / 50 / 70); there is room for fewer at once,
   // so people who are not the wanted one step out between the stalls to make room (see addTurnover)
-  {label:'קל',     people:170, arrivals:30, target:[4,4], secs:150, walkers:0.60, head:0.029, back:0.13, fill:140, speed:1},
-  {label:'בינוני', people:230, arrivals:50, target:[6,6], secs:150, walkers:0.65, head:0.026, back:0.09, fill:140, speed:1.3},
-  {label:'קשה',    people:280, arrivals:70, target:[7,7], secs:150, walkers:0.70, head:0.02, back:0.05, fill:140, speed:1.6}
+  // Ayelet 20.12.26: more copies of the wanted person - 5 / 7 / 8 (the hard street: 7 standing + 1 walking through)
+  // Ayelet 20.12.26: 120 seconds a place ("a bit too long"); the park (medium) much busier - many more people walk in and
+  // out, faster, so it is confusing (passers = at least this many people walking through the street during the round)
+  {label:'קל',     people:170, arrivals:30, target:[5,5], secs:120, walkers:0.60, head:0.029, back:0.13, fill:110, speed:1, passers:20},
+  {label:'בינוני', people:230, arrivals:50, target:[7,7], secs:120, walkers:0.80, head:0.026, back:0.09, fill:110, speed:2, passers:60},
+  {label:'קשה',    people:280, arrivals:70, target:[7,7], secs:120, walkers:0.70, head:0.02, back:0.05, fill:110, speed:1.6, passers:35}
 ];
 /* short test version (?quick=1): fewer people and a much shorter clock */
 if(PINI_EMBED.quick) LEVELS.forEach(L=>{ L.people = Math.round(L.people/2); L.arrivals = Math.round(L.arrivals/4); L.secs = 25; L.fill = 10; });
 /* inside the game nobody presses 'continue': how long each screen waits before it moves on by itself (seconds) */
-const AUTO = PINI_EMBED.quick ? {brief: 5, answer: 15, reveal: 6} : {brief: 10, answer: 30, reveal: 10};
+/* Ayelet 20.12.26: the solution of each place (how many there really were) stays 20 seconds */
+const AUTO = PINI_EMBED.quick ? {brief: 5, answer: 15, reveal: 8} : {brief: 10, answer: 30, reveal: 20};
+/* Ayelet 20.12.26 "one picture for everyone": inside the game (?seed=&t0=) every phone and the projector (?show=1) draw
+   the same crowd (the same draw from the seed) and follow one clock that starts at t0 (the stage start of the game).
+   Each place: brief, 3-2-1, the round, the answer, the solution - at fixed times, so all screens show the same moment */
+const Q0 = new URLSearchParams(location.search);
+const SEED = PINI_EMBED.on ? Q0.get('seed') || '' : '';
+const SHOW = SEED && Q0.get('show') === '1';
+const T0 = +Q0.get('t0') || 0;
+const FIRST = PINI_EMBED.quick ? 8 : 20;   // seconds from the stage start to the first place: time to load + the first brief
+const COUNT = 3;                           // the 3-2-1 before a round
+/* the shared clock: when place r begins its 3-2-1 (ms, Date.now time) */
+const roundAt = r=>{
+  let t = T0 + FIRST*1000;
+  for(let k = 0; k < r; k++) t += (COUNT + LEVELS[k].secs + AUTO.answer + AUTO.reveal + AUTO.brief)*1000;
+  return t;
+};
+/* run fn at a moment of the shared clock (at once if it already passed) */
+let atTimers = [];
+function at(ms, fn){ atTimers.push(setTimeout(fn, Math.max(0, ms - Date.now()))); }
+function atStop(){ atTimers.forEach(clearTimeout); atTimers = []; }
+/* a random sequence from a word (the same word gives the same numbers on every device) */
+function seeded(word){
+  let h = 1779033703 ^ word.length;
+  for(let i = 0; i < word.length; i++){ h = Math.imul(h ^ word.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return ()=>{ a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
+}
+/* when the current screen ends on the shared clock: the brief at the round's 3-2-1, the answer and the solution after
+   their seconds (fn tells which screen asks; checkAnswer / nextPlace are set further down) */
+function stepEnd(fn){
+  const r0 = roundAt(R), L = LEVELS[R];
+  if(!L) return 0;
+  const answerEnd = r0 + (COUNT + L.secs + AUTO.answer)*1000;
+  if(fn === startRound) return r0;
+  if(fn === checkAnswer) return answerEnd;
+  if(fn === nextPlace) return answerEnd + AUTO.reveal*1000;
+  return 0;
+}
+/* the crowd is laid out on this many picture-pixels on every device (then drawn at the screen's size) */
+const SHARED_W = 720;
 let autoTimer = null, autoTick = null;
 function autoStop(){ clearTimeout(autoTimer); clearInterval(autoTick); autoTimer = autoTick = null; }
 /* after secs seconds run fn; the button shows the seconds left */
 function autoGo(secs, btn, label, fn){
   autoStop();
   if(!PINI_EMBED.on) return;
+  /* one picture for everyone: the screen moves on at its second of the shared clock (see stepEnd) */
+  if(SEED){
+    const end = stepEnd(fn);
+    if(end){
+      const draw = ()=>{ if(btn) btn.textContent = label + ' (' + Math.max(0, Math.ceil((end - Date.now())/1000)) + ')'; };
+      draw();
+      autoTick = setInterval(draw, 500);
+      autoTimer = setTimeout(()=>{ autoStop(); fn(); }, Math.max(0, end - Date.now()));
+      return;
+    }
+  }
   let left = secs;
   const draw = ()=>{ if(btn) btn.textContent = label + ' (' + left + ')'; };
   draw();
@@ -1377,7 +1441,7 @@ function sidePlan(p, W, m0, t){
   while(sp.end <= t){
     let to;
     if(fast) to = sp.dir > 0 ? p.r1 : p.r0;
-    else to = Math.max(p.r0, Math.min(p.r1, sp.x + sp.dir*(0.4 + Math.random()*0.6)*(p.r1 - p.r0)));
+    else to = Math.max(p.r0, Math.min(p.r1, sp.x + sp.dir*(0.4 + (p.rng || Math.random)()*0.6)*(p.r1 - p.r0)));
     const stepPx = m0.bodyH*(fast ? 0.13 : 0.08), n = Math.max(1, Math.round(Math.abs(to - sp.x)*W/stepPx));
     const per = (fast ? 0.38 : 0.5)/Math.sqrt(Math.max(0.5, Math.abs(p.stroll)/0.03));
     sp.segs.push({t0: sp.end, x0: sp.x, x1: to, n, per: Math.min(0.6, Math.max(0.3, per))});
@@ -1385,7 +1449,7 @@ function sidePlan(p, W, m0, t){
     sp.x = to;
     sp.dir = -sp.dir;
     // a pause before turning back
-    const rest = fast ? 0.6 + Math.random()*1.4 : 1.5 + Math.random()*3;
+    const rnd1 = p.rng || Math.random, rest = fast ? 0.6 + rnd1()*1.4 : 1.5 + rnd1()*3;
     sp.segs.push({t0: sp.end, x0: to, x1: to, n: 0, per: rest});
     sp.end += rest;
   }
@@ -1533,7 +1597,7 @@ function passersFor(place, people, level, W, H){
   const f = place.floor, F = floorOf(place, W, H), out = [];
   // Ayelet 19.12.26 "why is the middle empty": the walkway always has people in it, at least a few per level
   const rank0 = Math.max(0, LEVELS.indexOf(level));
-  const extra = Math.max([20, 28, 35][Math.min(2, rank0)], (level.arrivals || 0) - people.length);
+  const extra = Math.max(level.passers || [20, 28, 35][Math.min(2, rank0)], (level.arrivals || 0) - people.length);
   if(!extra) return [];
   const every = (level.secs - 12)/extra;
   // front walkers: characters of this place that really walk, never a wanted copy's character, never a kept one
@@ -1777,8 +1841,9 @@ function zoomAt(z, sx, sy){
   clampView();
 }
 function localPt(e){
-  const r = scene.getBoundingClientRect();
-  return {x: e.clientX - r.left, y: e.clientY - r.top};
+  const r = scene.getBoundingClientRect(), k = G && G.W ? G.W/r.width : 1;
+  // in picture pixels (the shared picture is laid out on SHARED_W pixels, not on the screen's)
+  return {x: (e.clientX - r.left)*k, y: (e.clientY - r.top)*k};
 }
 scene.addEventListener('pointerdown', e=>{
   if(!G || !G.running) return;
@@ -1928,6 +1993,7 @@ $('sndBtn').addEventListener('click', ()=>{
 /* ---------- round flow ---------- */
 function setSceneShape(p){
   const a = p.aspect || 470/566;
+  document.body.style.setProperty('--a', a);
   [scene, $('solution')].forEach(el=>{
     el.style.aspectRatio = a;
     el.style.width = `min(100%, calc((100dvh - 200px) * ${a}))`;
@@ -1956,7 +2022,16 @@ async function startRound(){
   // the scene takes the shape of the place's picture, so a tall video is shown whole (Ayelet 17.12.26: "show the
   // market like in the video"); on a short screen it gets narrower so it still fits under the header
   setSceneShape(p);
-  const W = scene.clientWidth, H = scene.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+  let W = scene.clientWidth, H = scene.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+  /* one picture for everyone: the same picture size and the same random draw on every device (drawn sharp at the
+     screen's own size). Math.random is the seeded one only while the crowd is made */
+  const realRandom = Math.random;
+  if(SEED){
+    dpr = dpr*W/SHARED_W;
+    W = SHARED_W;
+    H = Math.round(SHARED_W/(p.aspect || 470/566));
+    Math.random = seeded(SEED + ':' + R);
+  }
   VIEW = {z: 1, ox: 0, oy: 0};
   // nobody may hide anybody: people are spread out until every face is visible
   CROWD_PACKED = !!p.floor.bx;
@@ -1973,6 +2048,9 @@ async function startRound(){
     // in (15-21 arrivals instead of 30/50/70) and some still crossed people (19.12.26). Kept for the next design.
   } else spreadArrivals(people, L);
   const passers = passersFor(p, people, L, W, H);
+  // the side steps are made while the round runs: each person gets his own seeded numbers for them
+  if(SEED) people.forEach((q, k)=>{ q.rng = seeded(SEED + ':' + R + ':' + k); });
+  Math.random = realRandom;
   // the copies are counted again here: in the hard street a copy stuck in the walkway may have left (copiesOutOfAisle)
   G = {round: R, people, truth: Math.min(truth, people.filter(q=>q.target).length) + passers.filter(q=>q.target).length, W, H, dpr, running:false, passers};
   // hide the picture during the countdown so nobody gets a head start
@@ -1983,12 +2061,25 @@ async function startRound(){
   const el = $('count'); el.classList.add('on');
   const steps = ['3','2','1','🔍'];
   let i = 0;
+  /* the shared clock: the round runs from roundAt(R) + 3 seconds on every screen; a screen that got here late joins
+     the round where it is now (people stand where they stand at that second) */
+  if(SEED){
+    const go = roundAt(R) + COUNT*1000, late = Date.now() - go;
+    if(late >= 0){
+      el.classList.remove('on');
+      G.fill0 = G.t0 = performance.now() - late;
+      G.running = true;
+      requestAnimationFrame(loop);
+      return;
+    }
+    i = Math.max(0, Math.min(3, Math.floor((COUNT*1000 + late)/750)));
+  }
   const step = ()=>{
     if(i < steps.length){ el.innerHTML = `<span>${steps[i]}</span>`; sndBeep(i===3); i++; setTimeout(step, 750); }
     else {
       el.classList.remove('on');
-      // the clock starts right away; people keep arriving while it runs
-      G.fill0 = G.t0 = performance.now();
+      // the clock starts right away; people keep arriving while it runs (on the shared clock: exactly at its second)
+      G.fill0 = G.t0 = performance.now() - (SEED ? Math.max(0, Date.now() - roundAt(R) - COUNT*1000) : 0);
       G.running = true;
       $('tip').textContent = `🔍 מגדילים עם שתי אצבעות (או הקשה כפולה). אנשים ממשיכים להגיע, תסתכלו מי נכנס! סופרים את ${S.name}!`;
       requestAnimationFrame(loop);
@@ -2012,6 +2103,12 @@ function loop(now){
   const secs = LEVELS[R].secs, t = (now - G.t0)/1000, left = Math.max(0, secs - t);
   $('hudTime').textContent = Math.ceil(left);
   $('timeFill').style.transform = `scaleX(${left/secs})`;
+  /* Ayelet 20.12.26: the last 10 seconds - a beep every second, each one lower */
+  const sec = Math.ceil(left);
+  if(sec <= 10 && sec >= 1 && G.beeped !== sec){
+    G.beeped = sec;
+    sndTone('sine', 440 + sec*60, 0, 0.18, 0.22);
+  }
   if(left <= 0){ endRound(); return; }
   // people keep swaying and strolling while the groups count
   const since = (now - G.fill0)/1000;
@@ -2022,7 +2119,6 @@ function endRound(){
   if(!G.running) return;
   G.running = false;
   $('scene').style.visibility = '';
-  $('doneBtn').hidden = false;
   $('waitBox').hidden = true;
   lens.style.display = 'none';
   lensAt = null;
@@ -2053,31 +2149,50 @@ function openAnswer(){
   $('counter').style.display = ''; $('checkBtn').hidden = false;
   $('reveal').hidden = true; $('solution').hidden = true; $('closeups').hidden = true; $('nextRoundBtn').hidden = true;
   show('answer');
+  /* the projector: the teams answer on their phones; the screen only counts down */
+  if(SHOW){
+    $('ansQ').innerHTML = `כמה פעמים ${S.name} ${g('הופיע','הופיעה')}? <b>כל קבוצה בוחרת מספר בטלפון שלה.</b>`;
+    $('counter').style.display = 'none';
+  }
   // when the time is up, the number they chose is sent
-  autoGo(AUTO.answer, $('checkBtn'), 'זאת התשובה שלנו ✔️', ()=>$('checkBtn').click());
+  autoGo(AUTO.answer, $('checkBtn'), SHOW ? 'עוד רגע הפתרון' : 'זאת התשובה שלנו ✔️', checkAnswer);
 }
-$('plus').addEventListener('click', ()=>setGuess(guess + 1));
-$('minus').addEventListener('click', ()=>setGuess(guess - 1));
+/* the time for answering is over: the answer is checked (and on the shared clock the solution shows now) */
+function checkAnswer(){ if(G) G.timeUp = true; $('checkBtn').click(); }
+/* the solution was shown long enough: the next place */
+function nextPlace(){ $('nextRoundBtn').click(); }
+$('plus').addEventListener('click', ()=>{ if(!(G && G.locked)) setGuess(guess + 1); });
+$('minus').addEventListener('click', ()=>{ if(!(G && G.locked)) setGuess(guess - 1); });
 $('checkBtn').addEventListener('click', ()=>{
-  autoStop();
   if(!G || G.answered === R) return;
+  /* one picture for everyone: an answer sent early is kept, and the solution shows for everyone together */
+  if(SEED && !G.timeUp){
+    if(SHOW) return;
+    G.locked = true;
+    $('plus').disabled = $('minus').disabled = true;
+    $('ansQ').innerHTML = `✔ התשובה שלכם נשמרה: <b>${guess}</b>. מחכים שכל הקבוצות יענו, ואז הפתרון.`;
+    return;
+  }
+  autoStop();
   G.answered = R;
+  $('plus').disabled = $('minus').disabled = false;
   const off = Math.abs(guess - G.truth);
   const pts = off===0 ? PTS_EXACT : off===1 ? PTS_OFF1 : off===2 ? PTS_OFF2 : 0;
   results.push({place:PLACES[R].name, truth:G.truth, guess, pts});
   const msg = off===0 ? '🎯 בול! עין של בלש' : off===1 ? '👌 כמעט! פספוס של אחד' : off===2 ? '🙂 קרוב...' : '😅 ' + S.name + ' ' + g('הצליח','הצליחה') + ' לעבוד עליכם';
-  $('reveal').innerHTML = `${msg}<br>אמרתם ${guess} · ${S.name} ${g('הופיע','הופיעה')} <b style="color:var(--gold)">${G.truth}</b> פעמים<span class="pts">+${pts}</span>`;
+  $('reveal').innerHTML = SHOW ? `${S.name} ${g('הופיע','הופיעה')} <b style="color:var(--gold)">${G.truth}</b> פעמים!` :
+    `${msg}<br>אמרתם ${guess} · ${S.name} ${g('הופיע','הופיעה')} <b style="color:var(--gold)">${G.truth}</b> פעמים<span class="pts">+${pts}</span>`;
   $('reveal').hidden = false;
   $('counter').style.display = 'none'; $('checkBtn').hidden = true;
   // show the picture again with every copy circled
   $('solution').hidden = false;
   const sol = $('solution'), W = sol.clientWidth, H = sol.clientHeight;
-  drawScene($('solCv'), PLACES[R], G.people, W, H, G.dpr, true);
+  drawScene($('solCv'), PLACES[R], G.people, W, H, Math.min(3, window.devicePixelRatio || 1), true);
   showCloseups();
   $('nextRoundBtn').textContent = R < PLACES.length - 1 ? 'ל' + PLACES[R + 1].name + ' ➜' : 'לתוצאות 🏆';
   $('nextRoundBtn').hidden = false;
-  autoGo(AUTO.reveal, $('nextRoundBtn'), $('nextRoundBtn').textContent, ()=>$('nextRoundBtn').click());
-  off===0 ? sndCoin() : off<=2 ? sndBeep(true) : sndBad();
+  autoGo(AUTO.reveal, $('nextRoundBtn'), $('nextRoundBtn').textContent, nextPlace);
+  if(SHOW) sndCoin(); else off===0 ? sndCoin() : off<=2 ? sndBeep(true) : sndBad();
 });
 /* a numbered close-up of every appearance of the wanted person, cut from a sharp, large copy of the picture */
 function showCloseups(){
@@ -2138,6 +2253,15 @@ function openResult(){
   else if(total >= 450){ badge = '🔍 בלשים חדים'; line = `יפה מאוד. ${S.name} ${g('מנסה','מנסה')} להתחמק, אבל אתם כבר על העקבות.`; }
   else { badge = '🙈 צריך משקפיים'; line = `${S.name} ${g('הצליח','הצליחה')} לעבוד עליכם הפעם... בלש טוב לומד מהטעויות.`; }
   $('resBadge').textContent = badge; $('resText').innerHTML = line;
+  /* the projector played no team: it only says how many there were in every place */
+  if(SHOW){
+    $('resScore').textContent = '🏁';
+    $('resRows').innerHTML = results.map(r=>`<div><span>${r.place}</span><span>${S.name} ${g('הופיע','הופיעה')} <b>${r.truth}</b> פעמים</span></div>`).join('');
+    $('resBadge').textContent = 'הניקוד של כל קבוצה — עוד רגע על המסך';
+    $('resText').innerHTML = '';
+    show('result');
+    return;
+  }
   try{ sessionStorage.setItem('detective-sharp', String(total)); }catch(e){}
   show('result');
   PINI_EMBED.done(total, {results});
@@ -2145,6 +2269,31 @@ function openResult(){
 PINI_EMBED.current = ()=>results.reduce((a,r)=>a + r.pts, 0);
 function restart(){ R = 0; results = []; G = null; openBrief(); }
 $('goBtn').addEventListener('click', startRound);
+/* one picture for everyone: nobody moves on before the shared clock (the buttons only show the seconds); the projector
+   shows everything big and has nothing to press */
+if(SEED){
+  $('goBtn').style.pointerEvents = $('nextRoundBtn').style.pointerEvents = 'none';
+  if(SHOW){
+    document.body.classList.add('show');
+    $('checkBtn').style.pointerEvents = 'none';
+    const st = document.createElement('style');
+    st.textContent = `body.show #app{max-width:none}
+      body.show .screen{padding:1vh 2vw}
+      body.show .bubble{font-size:3.2vh;max-width:70vw}
+      body.show h1,body.show h2{font-size:5vh!important}
+      body.show .det{width:14vh;height:14vh}
+      body.show .places{max-width:60vw}
+      body.show .hud .box b{font-size:4vh}
+      body.show .hud .box{font-size:2vh}
+      body.show #scene{width:min(100%, calc((100vh - 12vh) * var(--a, .83)))!important}
+      body.show #solution{width:min(70vw, calc((100vh - 26vh) * var(--a, .83)))!important}
+      body.show .reveal{font-size:4.5vh}
+      body.show #closeups{grid-template-columns:repeat(8,1fr);width:90vw}
+      body.show #tip,body.show #doneBtn,body.show #sndBtn{display:none!important}
+      body.show #answer .btn{max-width:50vw;font-size:3vh}`;
+    document.head.appendChild(st);
+  }
+}
 $('againBtn').addEventListener('click', restart);
 $('backBtn').addEventListener('click', ()=>location.href = 'index.html');
 $('toRunner').addEventListener('click', ()=>location.href = 'runner.html');

@@ -159,8 +159,48 @@ function build(s, key){
   else if(s.phase === 'winners') m.innerHTML = PG.winnersHTML(s, me.id);
   else m.innerHTML = '';
 }
+/* Ayelet 20.12.26 "if I left by mistake I can't join the same team again": the join page lists the game's teams
+   (the one this phone played first); a tap brings the phone back into that team, with its score */
+const mineKey = g=>'pini-mine-' + g;
+function backList(s){
+  const card = $('backCard');
+  if(!card) return;
+  const T = Object.values(s.teams || {});
+  let mine = [];
+  try{ mine = JSON.parse(localStorage.getItem(mineKey(s.gameId)) || '[]'); }catch(e){}
+  T.sort((a, b)=>mine.includes(b.id) - mine.includes(a.id));
+  const html = T.map(t=>`<button class="btn${mine.includes(t.id) ? '' : ' ghost'}" data-back="${t.id}" style="font-size:17px;padding:10px">${mine.includes(t.id) ? '⭐ ' : ''}${PG.esc(t.name)} · 👥 ${t.players}</button>`).join('');
+  card.hidden = !T.length;
+  if($('backList').dataset.h !== html){
+    $('backList').innerHTML = html;
+    $('backList').dataset.h = html;
+    $('backList').onclick = e=>{
+      const b = e.target.closest('[data-back]');
+      if(!b || !S || !S.teams[b.dataset.back]) return;
+      me = {id: b.dataset.back, gameId: S.gameId};
+      saveMe();
+      built = '';
+      render();
+    };
+  }
+}
+/* like the Hanukkah game: a phone that comes back to the game (the page was closed or refreshed) goes straight back to
+   its team, unless the game is over (?new=1 opens a new team on the same phone, for testing) */
+let autoBack = new URLSearchParams(location.search).get('new') !== '1';
 function refresh(s){
   if(!s) return;
+  if(!joined() && autoBack && s.gameId && s.phase !== 'winners'){
+    let last = null;
+    try{ last = localStorage.getItem('pini-last-' + s.gameId); }catch(e){}
+    if(last && s.teams[last]){
+      autoBack = false;
+      me = {id: last, gameId: s.gameId};
+      saveMe();
+      built = '';
+      return render();
+    }
+  }
+  if(!joined()) backList(s);
   if(joined()){
     if(s.phase === 'lobby' && $('lobbyNote')){
       const n = Object.keys(s.teams).length;
@@ -170,6 +210,8 @@ function refresh(s){
     [0, 1, 2].forEach(st=>{ const d = doneScore(s.gameId, st); if(d != null && s.teams[me.id].scores[st] == null) client.send({t: 'done', id: me.id, stage: st, score: d}); });
   }
   stageFrame(s);
+  // the next stage's files are loaded ahead (Ayelet 20.12.26)
+  if(joined()) PG.prefetch(s, (PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? 'secular' : '');
   // only a team that joined sees the videos
   PG.syncVideo(video, joined() ? s : {phase: 'none'}, {host: amHost(), sound: amHost(), onEnded: f=>engine && engine.videoEnded(f)});
   $('muteBtn').hidden = amHost() || !video.muted;
@@ -185,8 +227,10 @@ function stageFrame(s){
     // the stage reads the wanted person and the faces from this tab's storage (like the prototypes)
     const mine = PG.photos(me.id);
     const others = Object.keys(s.teams).filter(id=>id !== me.id).flatMap(id=>PG.photos(id).slice(0, 2));
+    /* Ayelet 20.12.26 "one picture for everyone": in stage 2 every phone gets the same faces in the same order */
+    const shared = Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2));
     saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
-      group: mine.concat(others).slice(0, 8), team: s.teams[me.id].name, players: s.teams[me.id].players});
+      group: (s.stage === 1 ? shared : mine.concat(others)).slice(0, 8), team: s.teams[me.id].name, players: s.teams[me.id].players});
     iframe = document.createElement('iframe');
     iframe.dataset.k = k;
     iframe.dataset.stage = s.stage;
@@ -194,7 +238,7 @@ function stageFrame(s){
     iframe.allow = 'autoplay';
     // once the stage page is loaded, tell it again whether the game is paused
     iframe.onload = ()=>{ sentPause = null; iframe.dataset.intro = ''; refresh(S); };
-    iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '') + ((PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? '&aud=secular' : '');
+    iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '') + PG.sharedArgs(s) + ((PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? '&aud=secular' : '');
     $('stageBox').appendChild(iframe);
     sentPause = null;
   }
@@ -212,7 +256,7 @@ function stageFrame(s){
   /* Ayelet 16.12.26: the host said every team understood the explanation: the stage starts on this phone too */
   if(iframe && s.introGo === s.step && iframe.dataset.intro !== '1'){
     iframe.dataset.intro = '1';
-    iframe.contentWindow.postMessage({pini: 'intro-go'}, '*');
+    iframe.contentWindow.postMessage({pini: 'intro-go', at: s.introAt}, '*');
   }
   $('stageBox').hidden = !iframe || !!iframe.dataset.ending;
 }
@@ -251,6 +295,7 @@ $('muteBtn').onclick = ()=>{ video.muted = false; $('muteBtn').hidden = true; };
 function buildJoin(){
   canHost = !PG.screenAlive() && (!PG.phoneHost() || PG.phoneHost() === me.id);
   $('main').innerHTML = `<div class="wrap"><div class="top"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני הבלש"><h1>פיני הבלש 🔍</h1></div>
+    <div class="card" id="backCard" hidden><h3>↩ יצאתם בטעות? חוזרים לקבוצה שלכם</h3><div id="backList" style="display:flex;flex-direction:column;gap:8px"></div></div>
     ${canHost ? `<div class="card host"><h3>📺 אין מקרן? הטלפון הזה ינהל את המשחק</h3>
       <div class="poster"><div class="img" id="wImg">❓</div><div style="flex:1"><input type="text" id="wName" maxlength="20" placeholder="השם של הנעדר" value="${PG.esc(J.wantedName)}">
       <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="wPhoto" style="font-size:15px;padding:8px">📷 לצלם את הנעדר</button></div>
@@ -357,6 +402,8 @@ function ready(){
   const s = engine ? engine.s : (S || PG.loadState());
   me.gameId = s ? s.gameId : null;
   saveMe();
+  // this phone remembers its team, so it can come back to it after leaving by mistake
+  if(me.gameId) try{ const k = 'pini-mine-' + me.gameId, a = JSON.parse(localStorage.getItem(k) || '[]'); if(!a.includes(me.id)) a.push(me.id); localStorage.setItem(k, JSON.stringify(a)); localStorage.setItem('pini-last-' + me.gameId, me.id); }catch(e){}
   full = '';
   client.send({t: 'join', team: {id: me.id, name: J.name, players: J.players}});
   setTimeout(()=>{ if(!joined()) client.send({t: 'hello'}); }, 800);

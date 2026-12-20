@@ -13,10 +13,52 @@ PG.STAGES = [
   {name: 'מבחן הערנות', short: 'ערנות', icon: '👁️', url: 'sharp.html', cap: 780, capQuick: 240,
    lines: ['יופיעו תמונות ממצלמות האבטחה: שוק, פארק ושדרת חנויות.', 'ספרו כמה פעמים הנעדר מופיע בכל תמונה.', 'רושמים את המספר ושולחים.']},
   /* stage 3: 2 pictures x up to 10 close-ups, about 25 seconds each, plus the move between the pictures (Ayelet 15/12: cap 600) */
-  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', intro: 50, cap: 780, capQuick: 200,
+  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', intro: 8, cap: 900, capQuick: 200, demo: true, recap: 32,
+   /* Ayelet 20.12.26: the dog example moved into the explanation before the stage (demo, 32 seconds); the stage itself
+      only shows the rules for a few seconds (intro 8) */
    /* Ayelet 15.12.26 - "the stage-3 explanation is not clear enough" */
-   lines: ['למעלה מופיע חלק קטן מאוד מתוך ציור גדול.', 'מוצאים איפה הוא בציור, לוחצים בדיוק עליו, ומאשרים "כן".', 'יש 20 שניות לכל חלק. מהר ונכון = יותר נקודות!']}
+   lines: ['למעלה מופיע חלק קטן מאוד מתוך ציור גדול.', 'מוצאים איפה הוא בציור, לוחצים בדיוק עליו, ומאשרים "כן".', 'יש 25 שניות לכל חלק. מהר ונכון = יותר נקודות!']}
 ];
+/* Ayelet 20.12.26 "one picture for everyone": stage 2 gets the same seed and the stage's start time on every phone and on
+   the projector, so they all draw the same crowd on the same clock */
+PG.sharedArgs = s=>s && s.stage === 1 && s.timer ? '&seed=' + encodeURIComponent(s.gameId + '-' + s.step) + '&t0=' + s.timer.at :
+  /* stage 3: the stage's start, so the explanation, every close-up and its solution come at the same second everywhere */
+  s && s.stage === 2 && s.timer ? '&t0=' + s.timer.at : '';
+/* Ayelet 20.12.26 "before every stage load everything the next stage needs": while the step before it runs (video,
+   explanation, score), each phone and the projector bring the next stage's files into the browser, a few at a time,
+   so the stage opens at once and no picture comes up empty */
+PG.STAGE_FILES = [
+  aud=>['index.html', 'תמונות/רחוב-לילה.webp', 'common.js', 'facefit.js', 'stage-embed.js'],
+  async aud=>{
+    const out = ['sharp.html', 'walk.js', 'תמונות/פיני-מבוגר/פנים.jpg'];
+    ['שוק', 'פארק', 'קניון'].forEach(p=>out.push('חומרים/זירה-' + p + '.jpg', 'חומרים/זירה-' + p + '.mp4', 'קול/רקע/' + p + '.mp3'));
+    try{
+      const list = await (await fetch('חומרים/גופים/bodies.json')).json();
+      list.filter(b=>!b.off || (aud === 'secular' && !b.lowres)).forEach(b=>out.push('חומרים/גופים/' + b.f + '.webp'));
+    }catch(e){}
+    return out;
+  },
+  aud=>{
+    const d = 'דוגמה-חדות/';
+    return [d + 'index.html', d + (aud === 'secular' ? 'scene-secular.webp' : 'scene.webp'), d + 'scene2.webp', d + 'דוגמה-כלב/כלב.webp', d + 'דוגמה-כלב/כפה.webp']
+      .concat(['01', '02', '03', '04', '06', '07', '08', '09', '12', '13'].map(n=>d + 'חלקים-מצוירים/' + n + '.webp'))
+      .concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(n=>d + 'חלקים-פיקניק/p' + n + '.webp'));
+  }
+];
+PG._fetched = {};
+PG.prefetch = async (s, aud)=>{
+  if(!s || s.step == null || s.phase === 'stage') return;
+  const nxt = PG.FLOW.slice(s.step + 1).find(f=>f.k === 'stage');
+  if(!nxt) return;
+  const key = s.gameId + ':' + nxt.stage;
+  if(PG._fetched[key]) return;
+  PG._fetched[key] = true;
+  const files = await PG.STAGE_FILES[nxt.stage](aud);
+  let k = 0;
+  // 4 at a time, quietly, so the video that plays now is not slowed down
+  const worker = async ()=>{ while(k < files.length){ const f = files[k++]; try{ await (await fetch(encodeURI(f), {priority: 'low'})).blob(); }catch(e){} } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+};
 PG.FLOW = [
   {k: 'lobby'},
   {k: 'video', file: 'סרטון/פתיחה.mp4'},
@@ -29,7 +71,7 @@ PG.FLOW = [
   {k: 'winners'}
 ];
 PG.RECAP_SECS = 20;     // "let's understand again" waits this long, unless the projector presses "great, got it" (Ayelet 15/12: 15 -> 20, "too short")
-PG.SCORE_SECS = 25;     // the stage score waits this long, unless the projector presses "continue" (Ayelet 15/12: 25 seconds)
+PG.SCORE_SECS = 30;     // the stage score waits this long, unless the projector presses "continue" (Ayelet 15/12: 25 seconds; 20/12: 30, and never while Pini talks)
 PG.WIN_SECS = 16;       // the winners reveal clock
 PG.LINE_GAP = 1.8;      // seconds between the numbered lines of the recap
 PG.MAX_PLAYERS = 12;
@@ -83,14 +125,15 @@ PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
 PG.hostUI = o=>{
   if(!(window.PININET && PININET.on && PININET.onHost)) return;
   const css = document.createElement('style');
-  css.textContent = `#piniHost{position:fixed;z-index:9999;left:12px;bottom:12px;display:flex;align-items:flex-end;gap:10px;direction:rtl;pointer-events:none;
+  /* Ayelet 20.12.26: Pini talks at the bottom right, so he never covers the pause / skip buttons (bottom left) */
+  css.textContent = `#piniHost{position:fixed;z-index:9999;right:12px;bottom:12px;display:flex;align-items:flex-end;gap:10px;direction:rtl;pointer-events:none;
       max-width:min(92vw,760px);opacity:0;transform:translateY(30px);transition:opacity .35s,transform .35s}
     #piniHost.on{opacity:1;transform:none}
-    #piniHost img{width:${o.screen ? 128 : 76}px;height:${o.screen ? 128 : 76}px;border-radius:50%;border:4px solid #e8b45a;box-shadow:0 6px 18px #0008;flex:none;order:2}
+    #piniHost img{width:${o.screen ? 128 : 76}px;height:${o.screen ? 128 : 76}px;border-radius:50%;border:4px solid #e8b45a;box-shadow:0 6px 18px #0008;flex:none;order:1}
     #piniHost.talk img{animation:piniTalk .32s ease-in-out infinite alternate}
     @keyframes piniTalk{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.07)}}
     #piniHost .b{background:#fff8e6;color:#1d2440;border-radius:22px 22px 4px 22px;padding:${o.screen ? '16px 22px' : '10px 14px'};font:700 ${o.screen ? 30 : 17}px/1.35 Rubik,Arial,sans-serif;
-      box-shadow:0 6px 18px #0008;order:1}
+      box-shadow:0 6px 18px #0008;order:2}
     #piniHost .n{display:block;font-size:.62em;color:#a5701c;margin-bottom:2px}`;
   document.head.appendChild(css);
   const box = document.createElement('div');
@@ -253,22 +296,27 @@ class PiniEngine {
     s.video = null;
     s.doneAt = null;
     s.introGo = null;
+    s.introAt = null;
     if(f.k === 'video') s.video = {file: f.file, t: 0, at: Date.now(), playing: !s.paused};
-    if(f.k === 'recap') s.timer = this.clock(PG.RECAP_SECS);
+    if(f.k === 'recap') s.timer = this.clock(PG.STAGES[f.stage].recap || PG.RECAP_SECS);
     if(f.k === 'stage'){
       const st = PG.STAGES[f.stage];
       s.timer = this.clock(s.quick ? st.capQuick : st.cap);
       // the teams that play this stage: everyone who is ready now
       s.players = Object.keys(s.teams).filter(id=>s.teams[id].ready);
     }
-    if(f.k === 'score') s.timer = this.clock(PG.SCORE_SECS);
+    /* Ayelet 20.12.26: at least 30 seconds to see the score; more than 5 teams - 5 more seconds a team, up to a minute */
+    if(f.k === 'score'){
+      const n = Object.values(s.teams).filter(t=>t.ready).length;
+      s.timer = this.clock(Math.min(60, PG.SCORE_SECS + Math.max(0, n - 5)*5));
+    }
     if(f.k === 'winners') s.timer = this.clock(PG.WIN_SECS);
     this.send();
     /* Pini: the stage results, the winners, and one line to every team's phone at the end */
     if(f.k === 'score'){
       const last = f.stage === PG.STAGES.length - 1;
       // the score waits for Pini's line (at most 25 seconds), like Elkana's results
-      this.pendingUntil = Date.now() + 25000;
+      this.pendingUntil = Date.now() + 25000;   // (a ceiling for waiting on Pini's line; the score itself stays at least its own time)
       PG.talk(s, 'score-' + f.stage, last ? 'scoreLast' : 'score', `התוצאות של המבחן: ${PG.facts.stageRows(s)}.${last ? '' : ` הניקוד הכולל עד עכשיו: ${PG.facts.totals(s)}.`}`);
     }
     /* Ayelet 15.12.26 ("the ending exactly like Elkana's"): after the reveal - the winners, "wait, don't go! I have something to say
@@ -284,7 +332,7 @@ class PiniEngine {
     }
   }
   /* Ayelet 16.12.26: the stage's explanation ends for all the teams together, when the host says everyone understood */
-  introGo(){ if(this.s.phase === 'stage'){ this.s.introGo = this.s.step; this.send(); } }
+  introGo(){ if(this.s.phase === 'stage'){ this.s.introGo = this.s.step; this.s.introAt = Date.now(); this.send(); } }
   next(){ if(this.s.step < PG.FLOW.length - 1) this.go(this.s.step + 1); }
   start(){ if(this.s.phase === 'lobby') this.go(1); }
   /* "stop" freezes everything: the clock, the video and the stages on the phones; "continue" goes on from the same point */
@@ -361,12 +409,28 @@ PG.recapHTML = s=>{
   const st = PG.STAGES[s.stage];
   return `<div class="recap"><div class="recap-ic">${st.icon}</div>
     <h1>בואו נבין שוב מהר<br>מה צריך לעשות</h1><div class="recap-st">${st.name}</div>
+    ${st.demo ? PG.dogDemo() : ''}
     <ol class="lines">${st.lines.map((l, i)=>`<li data-i="${i}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
     <div class="auto" id="autoNote"></div></div>`;
 };
+/* Ayelet 20.12.26 "the big picture and the close-up must come with the stage-3 explanation": the dog example, on the
+   projector and on the phones, beside the lines - the big picture, then the close-up, then the red circle on the tag */
+PG.dogDemo = ()=>`<style>.dogdemo{display:flex;gap:18px;align-items:center;justify-content:center;margin:10px auto 4px;direction:rtl}
+    .dogdemo .dd{opacity:0;transform:scale(.7);transition:.6s;text-align:center}.dogdemo .dd.on{opacity:1;transform:none}
+    .dogdemo .cap{font-weight:900;color:var(--gold2);margin-bottom:4px;font-size:clamp(15px,2.4vh,26px)}
+    .dogdemo .big{position:relative;display:inline-block}.dogdemo .big img{height:clamp(130px,24vh,340px);border-radius:14px;border:4px solid #e8b45a;display:block}
+    .dogdemo .small img{width:clamp(80px,16vh,200px);border-radius:14px;border:4px solid #e8b45a;display:block;margin:auto}
+    .dogdemo .ring{position:absolute;left:63.4%;top:49.4%;width:16%;aspect-ratio:1;transform:translate(-50%,-50%) scale(2.5);border:5px solid #ff3b3b;border-radius:50%;box-shadow:0 0 0 4px #fff8,0 0 18px #ff3b3b;opacity:0;transition:.6s}
+    .dogdemo .ring.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    .dogsay{opacity:0;transition:.5s;color:#ff8b8b;font-weight:800;font-size:clamp(15px,2.4vh,26px);margin-top:4px}.dogsay.on{opacity:1}</style>
+  <div class="dogdemo"><div class="dd" id="ddBig"><div class="cap">זאת התמונה הגדולה</div><div class="big"><img src="דוגמה-חדות/דוגמה-כלב/כלב.webp" alt="כלב בפיקניק"><div class="ring" id="ddRing"></div></div></div>
+    <div class="dd small" id="ddSmall"><div class="cap">וזה החלק הקטן</div><img src="דוגמה-חדות/דוגמה-כלב/כפה.webp" alt="תקריב של כפה"></div></div>
+  <div class="dogsay" id="ddSay">👆 הנה היא! הכפה מצוירת על התליון שעל הצוואר של הכלב. לוחצים בדיוק שם.</div>`;
 PG.recapUpdate = s=>{
   const el = PG.elapsed(s);
   document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= 0.6 + (+li.dataset.i)*PG.LINE_GAP));
+  // the dog example: the big picture with line 1, the close-up a moment later, the circle with line 2
+  [['ddBig', 0.6], ['ddSmall', 2.4], ['ddRing', 0.6 + PG.LINE_GAP + 1.5], ['ddSay', 0.6 + PG.LINE_GAP + 1.5]].forEach(([id, t])=>{ const e = PG.$(id); if(e) e.classList.toggle('on', el >= t); });
   const n = PG.$('autoNote');
   if(n) n.textContent = s.paused ? '⏸️ עצרנו' : `ממשיכים לבד בעוד ${Math.ceil(PG.left(s)/1000)} שניות`;
 };
@@ -405,7 +469,8 @@ PG.winnersHTML = (s, me)=>{
     <div class="case"><span class="stamp">התיק נסגר ✔</span><h1>מי מצא את <em>${PG.esc(s.wanted.name || 'הנעדר')}</em>?</h1></div>
     <div class="podium">${pod(R[1], 2)}${pod(R[0], 1)}${pod(R[2], 3)}</div>
     <div class="drum" id="drum">🥁 תופים...</div>
-    ${rest.length ? `<div class="rest">${rest.map((t, i)=>`<span${t.id === me ? ' class="me"' : ''}>${i + 4}. ${PG.esc(t.name)} · ${PG.total(t)}</span>`).join('')}</div>` : ''}
+    ${me && PG.ranking(s).some(t=>t.id === me) ? `<div class="myplace">🏅 המקום שלכם: ${PG.ranking(s).findIndex(t=>t.id === me) + 1} מתוך ${PG.ranking(s).length}</div>` : ''}
+    ${rest.length ? `<div class="rest">${rest.map((t, i)=>`<span${t.id === me ? ' class="me"' : ''}><b>${i + 4}</b>${PG.esc(t.name)}<em>${PG.total(t)} נקודות</em></span>`).join('')}</div>` : ''}
     ${w ? `<div class="cert" id="cert"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt=""><div><div class="ct">תעודת בלש מצטיין</div>
       <div class="cn">${PG.esc(w.name)}</div><div class="cs">מצאו את ${PG.esc(s.wanted.name || 'הנעדר')}! חתום: פיני הבלש 🔍</div></div></div>` : ''}
     ${me ? `<div class="selfie" id="selfie"><img src="תמונות/פיני-מבוגר/מעטפה-שקוף.webp" alt=""><div><b>רוצים תמונה עם פיני? 📸</b>
@@ -946,13 +1011,26 @@ PG.syncVideo = (v, s, o)=>{
   if(s.phase !== 'video' || !s.video){
     if(!v.paused) v.pause();
     box.hidden = true;
+    /* Ayelet 20.12.26 "the last video gets stuck on the phone": the next video is loaded already now, in the background,
+       so it is ready when its turn comes */
+    const nxt = s.step != null && PG.FLOW.slice(s.step + 1).find(f=>f.k === 'video');
+    if(nxt && v.dataset.file !== nxt.file && v.dataset.pre !== nxt.file){
+      v.dataset.pre = nxt.file;
+      v.dataset.file = '';
+      v.preload = 'auto';
+      v.muted = true;
+      v.src = nxt.file;
+      v.load();
+    }
     return;
   }
   box.hidden = false;
   const file = s.video.file;
   if(v.dataset.file !== file){
     v.dataset.file = file;
-    v.src = file;
+    // (already loading in the background since the step before: keep it)
+    if(v.dataset.pre !== file) v.src = file;
+    v.dataset.pre = '';
     v.muted = !o.sound;
     v.onended = ()=>o.onEnded && o.onEnded(file);
     // a video that cannot load must not stop the game
@@ -966,7 +1044,14 @@ PG.syncVideo = (v, s, o)=>{
   }
   if(s.video.playing){
     // followers jump to where the host is when they drift too far
-    if(!o.host && v.readyState > 0 && Math.abs(v.currentTime - target) > 1.5) v.currentTime = target;
+    // (Ayelet 20.12.26: at most once in 5 seconds and never while still jumping: on a slow phone every jump loaded the
+    // video again, it fell behind again, jumped again - and stood still)
+    const now = Date.now();
+    if(!o.host && v.readyState > 0 && !v.seeking && Math.abs(v.currentTime - target) > 1.5 && target < (v.duration || 1e9) - 1 &&
+       now - (+v.dataset.jumped || 0) > 5000){
+      v.dataset.jumped = String(now);
+      v.currentTime = target;
+    }
     if(v.paused && !v.ended){
       v.play().catch(()=>{
         // the browser blocked sound before a tap: play muted and offer a tap for sound

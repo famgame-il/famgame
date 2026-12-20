@@ -99,7 +99,8 @@
     const m = e.data || {};
     if(m.pini === 'pause') m.on ? pause() : resume();
     // Ayelet 16.12.26: the host ended the explanation for everyone (the stage page sets E.introGo; if it is not ready yet, it starts when it is)
-    if(m.pini === 'intro-go'){ if(E.introGo) E.introGo(); else E.introPending = true; }
+    // (Ayelet 20.12.26: with the moment it was pressed, so the projector and the phones go on at the same second)
+    if(m.pini === 'intro-go'){ if(m.at) E.introAt = +m.at; if(E.introGo) E.introGo(); else E.introPending = true; }
     // the game ends the stage now: send what was scored so far
     if(m.pini === 'end'){
       let s = 0;
