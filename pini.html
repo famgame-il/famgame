@@ -155,7 +155,8 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 .openpic .m{display:none}
 .hatfx,.glassfx,.lamp{position:absolute;pointer-events:none}
 /* the jumping hat sits on top of the "פיני הבלש" words */
-.hatfx.d{left:calc(752/1112*100%);top:calc(2/568*100%);width:calc(100/1112*100%)}
+/* Ayelet 20.12.26 "the blue hat covers the letter פ": a little smaller and to the right, on the cloud between the פ and the magnifier */
+.hatfx.d{left:calc(818/1112*100%);top:calc(0/568*100%);width:calc(82/1112*100%)}
 .glassfx.d{left:calc(836/1112*100%);top:calc(84/568*100%);width:calc(64/1112*100%)}
 .hatfx{animation:hatJump 5s cubic-bezier(.3,.7,.4,1) infinite;transform-origin:50% 90%;filter:drop-shadow(0 6px 6px #0009) drop-shadow(0 0 8px #e8b45a55)}
 @keyframes hatJump{0%,62%{transform:none}68%{transform:translateY(8%) scaleY(.88)}76%{transform:translateY(-28%) rotate(-7deg)}82%{transform:translateY(-34%) rotate(5deg)}90%{transform:translateY(0) scaleY(.94)}95%{transform:translateY(-5%)}100%{transform:none}}
@@ -176,7 +177,8 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 @media (max-width:760px){
   .openpic .d{display:none}
   .openpic .m{display:block}
-  .hatfx.m{left:calc(246/396*100%);top:calc(262/1004*100%);width:calc(54/396*100%)}
+  /* Ayelet 20.12.26: on the phone too the hat moved off the פ (right of it, above the magnifier) */
+  .hatfx.m{left:calc(292/396*100%);top:calc(240/1004*100%);width:calc(46/396*100%)}
   .glassfx.m{left:calc(316/396*100%);top:calc(315/1004*100%);width:calc(40/396*100%)}
   .lamp{width:22%}
   .tw{width:16px;height:16px;margin:-8px}
