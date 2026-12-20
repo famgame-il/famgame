@@ -79,10 +79,11 @@ const GAME = [
   ['הסרטונים של שלב 2 (שוק, קניון, פארק)', ['זירה-שוק.mp4', 'זירה-קניון.mp4', 'זירה-פארק.mp4'].map(f => G + 'חומרים/' + f), 'video'],
   ['התמונות הגדולות של שלב 3 (ארוחה, פיקניק)', ['scene.webp', 'scene2.webp'].map(f => G + 'דוגמה-חדות/' + f), 'img'],
   ['ההסבר של שלב 3 (הכלב והכפה)', ['כלב.webp', 'כפה.webp'].map(f => G + 'דוגמה-חדות/דוגמה-כלב/' + f), 'img'],
-  ['התקריבים של שלב 3 (כל החלקים לחיפוש)', ['01', '02', '03', '04', '06', '07', '08', '09', '10', '12'].map(n => G + 'דוגמה-חדות/חלקים-מצוירים/' + n + '.webp')
+  ['התקריבים של שלב 3 (כל החלקים לחיפוש)', ['01', '02', '03', '04', '06', '07', '08', '09', '12', '13'].map(n => G + 'דוגמה-חדות/חלקים-מצוירים/' + n + '.webp')
     .concat(Array.from({ length: 11 }, (_, k) => G + 'דוגמה-חדות/חלקים-פיקניק/p' + (k + 1) + '.webp')), 'img'],
   ['קולות הרקע של שלב 2', ['שוק', 'קניון', 'פארק'].map(f => G + 'קול/רקע/' + f + '.mp3'), 'audio'],
-  ['הסרטונים של פיני במשחק (במקרן)', ['פתיחה', 'שלב-2', 'שלב-3', 'הכרזה'].map(f => G + 'סרטון/' + f + '.mp4'), 'video', 'screen'],
+  /* Ayelet 20.12.26: the phones play these videos too (and load them ahead), so every phone is checked for them */
+  ['הסרטונים של פיני במשחק (במקרן ובטלפונים)', ['פתיחה', 'שלב-2', 'שלב-3', 'הכרזה'].map(f => G + 'סרטון/' + f + '.mp4'), 'video'],
   /* the selfie check (is there a face in the photo) comes from these two servers */
   ['בדיקת הסלפי (זיהוי פנים)', ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js',
     'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'], 'page']
