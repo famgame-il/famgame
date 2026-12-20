@@ -603,7 +603,7 @@ html body #home>.stages-intro>h2,html body #home>.stages-intro>p,html body #home
 <p class="swipe-hint" style="font-weight:700">👨‍👦 נבנה במיוחד למשפחות עם ילדים — גדולים וילדים יחד! לפחות 3 קבוצות — הכי כיף בקבוצות של 3 משתתפים (כולם סביב טלפון אחד).</p>
 <section class="section" id="before"><div class="head"><h2>מה צריך כדי לשחק?</h2></div>
 <!-- Ayelet 11.11.26: Elkana gets a wide card of his own (in the grid his picture made the other cards look empty) - new for Chanukah: an AI host -->
-<div class="ai-feature"><!-- Ayelet 12.11.26: Elkana's opening video ("ברוכים הבאים, גיבורים!") instead of the round picture; loads only when pressed --><div class="ai-vid"><video id="elkanaIntroVid" src="./saba-intro.mp4" poster="./how-saba-welcome.jpg" preload="none" playsinline aria-label="סרטון: סבא שמחה מברך את המשפחות"></video><button type="button" onclick="const v=document.getElementById('elkanaIntroVid');this.hidden=true;v.controls=true;v.play().catch(()=>{this.hidden=false;})">▶ סבא שמחה מברך</button></div>
+<div class="ai-feature"><!-- Ayelet 12.11.26: Elkana's opening video ("ברוכים הבאים, גיבורים!") instead of the round picture; loads only when pressed --><div class="ai-vid"><video id="elkanaIntroVid" src="./saba-promo.mp4" poster="./how-saba-welcome.jpg" preload="none" playsinline aria-label="סרטון: סבא שמחה מברך את המשפחות"></video><button type="button" onclick="const v=document.getElementById('elkanaIntroVid');this.hidden=true;v.controls=true;v.play().catch(()=>{this.hidden=false;})">▶ סבא שמחה מברך</button></div>
 <div><span class="ai-new">✨ חדש!</span><h3>מנחה AI משלכם: סבא שמחה</h3>
 <p>לראשונה — משחק משפחתי עם <strong>דמות AI</strong> שמנחה אותו בשבילכם! סבא שמחה מדבר בקול בכל הטלפונים, מסביר כל שלב, עוקץ בחיוך, מעביר הלאה לבד, ובסוף אומר מה הוא חושב על כל קבוצה ומכריז על המנצחים.</p>
 <p class="ai-pts"><span>🙌 אין מנהל משחק — כולם משחקים</span><span>🗣️ מדבר ומקליד כמו בוואטסאפ</span><span>😂 בדיחות חדשות בכל משחק</span></p></div></div>
@@ -1937,7 +1937,7 @@ async function renderLiveGames() {
       const wa = customerWaUrl(o, helpText);
       const gl = groups.map(g => `<span class="live-g${gone[g.id] ? ' gone' : ''}">${esc(g.name || '')}${g.size ? ` (${Number(g.size)})` : ''}${gone[g.id] ? ' 🚪' : ''}${st.managerGid === g.id ? ' 👑' : ''}</span>`).join(' ');
       /* (06.12.26 Ayelet: "if the manager's phone falls - pick another") - the admin picks the manager group */
-      const mgrSel = started && !over && groups.length ? `<div class="smallnote" style="margin-top:4px">👑 מנהל המשחק: <select aria-label="מנהל המשחק" onchange="window.adminSetManager('${esc(gid)}', this)">${st.managerGid ? '' : '<option value="">(עוד אין)</option>'}${groups.filter(g => !gone[g.id]).map(g => `<option value="${esc(g.id)}"${st.managerGid === g.id ? ' selected' : ''}>${esc(g.name || '')}</option>`).join('')}</select></div>` : '';
+      const mgrSel = started && !over && groups.length ? `<div class="smallnote" style="margin-top:4px">👑 מנהל המשחק: <select aria-label="מנהל המשחק" onchange="window.adminSetManager('${esc(gid)}', this)">${st.managerGid ? '' : '<option value="">(עוד אין)</option>'}${st.managerGid === 'screen' ? '<option value="screen" selected>📽️ המקרן</option>' : ''}${groups.filter(g => !gone[g.id]).map(g => `<option value="${esc(g.id)}"${st.managerGid === g.id ? ' selected' : ''}>${esc(g.name || '')}</option>`).join('')}</select></div>` : '';
       const need = !!(stuck || EH.open || scrDead);
       liveNeed.push(need ? o.buyerName : null); if (started && !over) liveRunning.n++;
       return `<div class="live-game${need ? ' live-warn' : ''}"><div class="live-head"><b>${esc(o.buyerName)}</b>${isTestOrder(o) ? ' <span class="smallnote">(בדיקה)</span>' : ''} · קוד <span dir="ltr">${esc(st.joinCode || '')}</span> · ${esc(o.participants)} נרכשו${shiftOf(o) ? ' · 🌍 חו״ל' : ''}</div>
@@ -2059,7 +2059,7 @@ window.adminSetManager = async function (gid, sel) {
   const id = sel && sel.value, name = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
   if (!id) return;
   if (!confirm(`להפוך את קבוצת ${name} למנהלת המשחק?\nאצלה יופיעו הכפתורים ”להעביר לשלב הבא” ו”לחכות עוד דקה”.`)) { renderLiveGames().catch(e => console.warn(e)); return; }
-  try { await updateDoc(liveDoc(gid, 'state'), { managerGid: id, managerAuto: false, managerFrom: '' }); sel.insertAdjacentHTML('afterend', ' ✅'); }
+  try { await updateDoc(liveDoc(gid, 'state'), { managerGid: id, managerAuto: false, managerFrom: '', managerByAdmin: true }); sel.insertAdjacentHTML('afterend', ' ✅'); }
   catch (e) { console.warn(e); alert('לא הצלחנו לשנות (' + ((e && e.code) || 'שגיאה') + '). אם כתוב permission — רענני את הדף והתחברי שוב לניהול.'); }
 };function startLiveGames() { clearInterval(liveTimer); renderLiveGames().catch(e => console.warn(e)); liveTimer = setInterval(() => renderLiveGames().catch(e => console.warn(e)), 20000); }
 window.toggleOrderRow = function (id, btn) {
@@ -4583,21 +4583,31 @@ function stuckHtml() { return managerHtml() + '<p style="text-align:center;margi
 /* Ayelet 06.12.26 ("a manager on a phone: if the game is stuck and I'm not available, the manager moves it on - only the manager, with
    'are you sure?' like my button"): the group the server made the manager (state.managerGid) sees a "⏭️ to the next stage" button.
    It writes groups/{uid}.pushAt (server time) - the server ends the stage properly and opens the part that comes next anyway */
+/* (20.12.26) the manager is a group's phone or the projector (state.managerGid = 'screen'); its presses go to its group doc / live/screenCtl */
+const SCREEN_MGR = 'screen';
+function mgrCtx() { return screenCtx || groupCtx; }
+function isMgr(c, st) { return !!(c && st && (c === screenCtx ? st.managerGid === SCREEN_MGR : (c.uid && st.managerGid === c.uid))); }
+function mgrWrite(c, data) { return c === screenCtx ? setDoc(liveDoc(c.gameId, 'screenCtl'), data, { merge: true }) : updateGroupDoc(c, data); }
 function managerHtml() {
   try {
     const c = groupCtx, st = c && c.state; if (!c || !st || st.stage === 'final') return '';
     if (st.managerGid === c.uid) { const left = 3 - ((st.waitCount || {})[st.stage] || 0);
       return `<div class="now-box" style="text-align:center;margin:14px 0 0;background:#fff8e1"><p style="margin:0 0 4px"><strong>👑 אתם מנהלי המשחק</strong></p>${st.managerFrom ? '<p class="smallnote" style="margin:0 0 6px">הקבוצה שניהלה יצאה מהמשחק — עכשיו אתם המנהלים.</p>' : st.managerAuto ? '<p class="smallnote" style="margin:0 0 6px">אף קבוצה לא בחרה להיות מנהלת — נבחרתם כי הצטרפתם ראשונים.</p>' : ''}<p class="smallnote" style="margin:0 0 8px">⏭️ משהו נתקע, או רוצים להמשיך? מסיימים את השלב ועוברים הלאה.<br>⏳ מישהו צריך עוד רגע? עוד דקה לכולם.</p><div class="order-actions" style="justify-content:center"><button class="game-btn" type="button" onclick="window.managerPush(this)">⏭️ להעביר לשלב הבא</button>${left > 0 ? `<button class="game-btn" type="button" onclick="window.managerWait(this)">⏳ לחכות עוד דקה</button>` : ''}</div></div>`; }
-    if (c.group && c.group.wantsManager && st.managerGid && st.managerGid !== c.uid) { const m = (c.allGroups || []).find(g => g.id === st.managerGid); return m ? `<p class="smallnote" style="text-align:center;margin:10px 0 0">👑 מנהל/ת המשחק: קבוצת ${esc(m.name || '')} (רק קבוצה אחת יכולה להיות מנהלת)</p>` : ''; }
+    /* (20.12.26, Ayelet: "if someone chose to be the manager and one was already chosen - tell him this group is the manager already") */
+    if (c.group && c.group.wantsManager && st.managerGid && st.managerGid !== c.uid) {
+      if (st.managerGid === SCREEN_MGR) return '<p class="now-box" style="text-align:center;margin:10px 0 0">👑 <strong>המקרן הוא מנהל המשחק</strong> — אין צורך בקבוצה מנהלת. אתם פשוט משחקים 🙂</p>';
+      const m = (c.allGroups || []).find(g => g.id === st.managerGid);
+      return m ? `<p class="now-box" style="text-align:center;margin:10px 0 0">👑 <strong>קבוצת ${esc(m.name || '')} כבר נבחרה כמנהלת המשחק</strong> — רק קבוצה אחת יכולה לנהל. אתם פשוט משחקים 🙂</p>` : '';
+    }
   } catch (e) { }
   return '';
 }
 /* (06.12.26) "⏳ wait one more minute" - the stage's clock gets 60 s more (at most 3 times a stage; the server does it) */
 window.managerWait = async function (btn) {
-  const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
+  const c = mgrCtx(), st = c && c.state; if (!isMgr(c, st)) return;
   if (!confirm('קבוצה צריכה עוד רגע?\n\nלתת לכל הקבוצות עוד דקה בשלב הזה?\n(אפשר עד 3 פעמים בכל שלב)')) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מוסיפים דקה…'; }
-  try { await updateGroupDoc(c, { waitAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נוספה דקה'; }
+  try { await mgrWrite(c, { waitAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נוספה דקה'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏳ לחכות עוד דקה'; } alert('לא הצלחנו להוסיף זמן. נסו שוב.'); }
 };
 /* Ayelet 06.12.26 (Erez's game: the manager pressed "next" maybe by mistake, while groups were still taking photos): a big box (not the
@@ -4661,7 +4671,7 @@ window.joinManagerAsk = function (cb) {
   try { no.focus(); } catch (e) { }
 };
 window.managerPush = async function (btn) {
-  const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
+  const c = mgrCtx(), st = c && c.state; if (!isMgr(c, st)) return;
   const nd = managerNotDone(c, st), min = Number(st.minGroups) || 3;
   { const pb = pushBlocked(c, st); if (pb) { await managerAsk(pb, ''); return; } }
   if (st.stage === 'photos' && nd && nd.ready < min) {
@@ -4684,7 +4694,7 @@ window.managerPush = async function (btn) {
   const cd = '<p class="smallnote">⏱️ אחרי האישור כולם יראו ספירה של 15 שניות, ועד שהיא נגמרת אפשר עוד לבטל.</p>';
   if (!asked && !(await managerAsk(`<h3>⏭️ בטוחים שרוצים לעבור לשלב הבא?</h3>${list}${after}${cd}`, '⏭️ כן, לעבור הלאה'))) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מעבירים…'; }
-  try { await updateGroupDoc(c, { pushAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נשלח — ספירה של 15 שניות'; }
+  try { await mgrWrite(c, { pushAt: serverTimestamp() }); if (btn) btn.textContent = '✅ נשלח — ספירה של 15 שניות'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏭️ להעביר לשלב הבא'; } alert('לא הצלחנו להעביר. נסו שוב.'); }
 };
 /* Ayelet 08.12.26 - a floating bar (not part of the screen's own drawing, so it shows on every screen):
@@ -4699,7 +4709,7 @@ function pushCdValid(st) {
   return { at, go, by: pc.by || 'manager' };
 }
 function floatBarHtml(c, st, isScr) {
-  const mgr = !isScr && c.uid && st.managerGid === c.uid, big = isScr ? 'font-size:clamp(22px,3vw,40px)' : 'font-size:18px';
+  const mgr = isMgr(c, st), big = isScr ? 'font-size:clamp(22px,3vw,40px)' : 'font-size:18px';
   const cd = pushCdValid(st);
   if (cd) {
     /* the number itself is written by floatBarTick (data-fb-left) - the bar and its button are not redrawn every second */
@@ -4714,13 +4724,18 @@ function floatBarHtml(c, st, isScr) {
   const pb = st.pushBlocked;
   if (mgr && pb && tsMs(pb.at) && srvNow() - tsMs(pb.at) < 20000 + 4000 && !(tsMs(st.enteredAt) > tsMs(pb.at)))
     return `<div style="${big};font-weight:bold">⏳ עוד אי אפשר להתחיל</div><div class="smallnote" style="margin:2px 0 0">צריך לפחות ${Number(pb.need) || 2} קבוצות שצילמו לפחות משתתף אחד (כרגע ${Number(pb.have) || 0}). כשעוד קבוצה תצטלם — לוחצים שוב.</div>`;
-  if (!PAUSE_STAGES_UI.includes(st.stage)) return '';
+  if (!PAUSE_STAGES_UI.includes(st.stage)) return isScr && mgr ? scrMgrHtml(st) : '';
   if (st.paused) {
     const until = Number(st.paused.until) || 0, mins = Math.max(1, Math.ceil((until - srvNow()) / 60000));
     return `<div style="${big};font-weight:bold">⏸️ עצרנו כאן</div><div class="smallnote" style="margin:2px 0 0">ממשיכים כשמנהל/ת המשחק לוחץ/ת ▶ — או לבד בעוד ${mins} דק׳</div>`
       + (mgr ? `<button class="buy" type="button" style="margin-top:8px" onclick="window.managerResume(this)">▶ ממשיכים</button>` : '');
   }
-  return mgr ? `<button class="game-btn" type="button" onclick="window.managerPause(this)">⏸️ עוצרים כאן (לראות את התוצאות בנחת)</button>` : '';
+  return mgr ? `<button class="game-btn" type="button" onclick="window.managerPause(this)">⏸️ עוצרים כאן (לראות את התוצאות בנחת)</button>` + (isScr ? scrMgrHtml(st) : '') : '';
+}
+/* Ayelet 20.12.26 ("the projector is always the manager, and it says 'you manage the game'") - the projector's manager buttons */
+function scrMgrHtml(st) {
+  const left = 3 - ((st.waitCount || {})[st.stage] || 0);
+  return `<div style="font-weight:bold;margin-top:4px">👑 אתם מנהלי המשחק (מהמקרן)</div><div class="order-actions" style="justify-content:center;margin:6px 0 0"><button class="game-btn" type="button" onclick="window.managerPush(this)">⏭️ להעביר לשלב הבא</button>${left > 0 ? '<button class="game-btn" type="button" onclick="window.managerWait(this)">⏳ לחכות עוד דקה</button>' : ''}</div>`;
 }
 function floatBarTick() {
   const isScr = !!screenCtx, c = screenCtx || groupCtx, st = c && c.state;
@@ -4738,21 +4753,21 @@ function floatBarTick() {
 }
 setInterval(floatBarTick, 500);
 window.managerCancel = async function (btn) {
-  const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
+  const c = mgrCtx(), st = c && c.state; if (!isMgr(c, st)) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ מבטלים…'; }
-  try { await updateGroupDoc(c, { cancelAt: serverTimestamp() }); if (btn) btn.textContent = '✅ בוטל — ממשיכים בשלב'; }
+  try { await mgrWrite(c, { cancelAt: serverTimestamp() }); if (btn) btn.textContent = '✅ בוטל — ממשיכים בשלב'; }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '✋ ביטול — ממשיכים בשלב'; } alert('לא הצלחנו לבטל. נסו שוב.'); }
 };
 window.managerPause = async function (btn) {
-  const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
+  const c = mgrCtx(), st = c && c.state; if (!isMgr(c, st)) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ עוצרים…'; }
-  try { await updateGroupDoc(c, { pauseAt: serverTimestamp() }); }
+  try { await mgrWrite(c, { pauseAt: serverTimestamp() }); }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '⏸️ עוצרים כאן'; } alert('לא הצלחנו לעצור. נסו שוב.'); }
 };
 window.managerResume = async function (btn) {
-  const c = groupCtx, st = c && c.state; if (!c || !st || st.managerGid !== c.uid) return;
+  const c = mgrCtx(), st = c && c.state; if (!isMgr(c, st)) return;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ ממשיכים…'; }
-  try { await updateGroupDoc(c, { resumeAt: serverTimestamp() }); }
+  try { await mgrWrite(c, { resumeAt: serverTimestamp() }); }
   catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '▶ ממשיכים'; } alert('לא הצלחנו להמשיך. נסו שוב.'); }
 };
 /* Ayelet 05.12.26 ("a button 'we don't want to go on' - it takes the group out, like you did now, and the game goes on"):
@@ -7462,6 +7477,8 @@ window.openScreen = async function (code) {
     const me = doc(db, 'familyGames', gameId, 'screens', uid);
     const meSnap = await getDoc(me).catch(() => null);
     if (!(meSnap && meSnap.exists())) await setDoc(me, { at: serverTimestamp() });
+    /* Ayelet 20.12.26 ("the projector is always the game manager"): an open projector is the manager (the server: live/screenCtl) */
+    { const ctl = liveDoc(gameId, 'screenCtl'); getDoc(ctl).then(x => { if (!x.exists()) return setDoc(ctl, { at: serverTimestamp() }); }).catch(e => console.warn('screenCtl', e)); }
     const c = screenCtx = { gameId, code, state: null, allGroups: [], results: null, host: [], sound: false, played: 0, uid: null };
     /* (06.12.26) the diary goes on after a reload - its lines are counted from what is already there */
     c.meRef = me; c.logN = meSnap && meSnap.exists() ? (meSnap.data().log || []).length : 0;
