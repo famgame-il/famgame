@@ -4983,6 +4983,7 @@ function renderGroup() {
   if (!c.hostPlaying && c.hostQueue) hostRender(c); /* the quiet little Elkana follows the stage (e.g. the "🎬" button) */
   // ציורי הדמויות הם קבצים נפרדים (כדי שהאתר ייפתח מהר) — טוענים אותם מראש ברגע שהקבוצה במשחק
   if (!window.charsPreloaded) { window.charsPreloaded = true; EYE_CHARS.forEach(ch => { new Image().src = ch.src; }); }
+  seeEarly(c.state);
   const statusBox = document.getElementById('grpStatus'); if (statusBox) statusBox.innerHTML = groupsStatusHtml(c) + (c.state.stage !== 'final' ? stuckHtml() : '');
   /* Ayelet 08.12.26 - a late redraw after the group screen was closed (iPhone, photos) found no title - skip it */
   const grpTitle = document.getElementById('grpTitle'); if (!grpTitle) return; grpTitle.textContent = 'קבוצת ' + c.group.name;
@@ -5864,6 +5865,9 @@ function seeLoadPic(pi) {
   } catch (e) { console.warn(e); }
 }
 function seePreload() { SEE_PICS.forEach((p, pi) => seeLoadPic(pi)); }
+/* Ayelet 19.12.26 ("the game should run fast") - the stage-2 pictures (~600KB each) started to load only in the stage-2 video, so all
+   the phones in the hall fetched them in the same moment. Now they load quietly already during stage 1 (the eyes), 15 s after it opens */
+function seeEarly(st) { if (window.seeEarlyDone || !st || (st.stage !== 'eyes' && st.stage !== 'eyesDone')) return; window.seeEarlyDone = true; setTimeout(() => { try { seePreload(); } catch (e) { } }, 15000); }
 /* the picture on the screen did not show: no automatic tries of its own (the background load above already does its one retry) -
    only when that one also failed, the button appears */
 /* (08.12.26, Ayelet: "yesterday 'הקטנטנים' - picture 2 was a white square"): when the background load had already SUCCEEDED and only the
@@ -7917,6 +7921,7 @@ function renderScreen() {
   else body = groupsStatusHtml({ state: st, allGroups: groups, uid: null, assignment: null })
     || `<div class="info"><h3>👥 ${groups.length === 1 ? 'קבוצה אחת במשחק' : groups.length + ' קבוצות במשחק'}</h3><div class="group-list">${groups.map(g => `<div class="group-item"><span>${esc(g.name)}</span></div>`).join('')}</div></div>`;
   /* (30.11.26) stage 2: the pictures above the progress board (loaded ahead already in the video before it, like the phones) */
+  try { seeEarly(st); } catch (e) { }
   if ((st.stage === 'assocIntro' || st.stage === 'assoc') && st.see) { try { seePreload(); } catch (e) { } }
   if (st.stage === 'assoc' && st.see) body = (st.proj && st.assocStartedAt ? screenSeeProjHtml(st) : screenSeeHtml(groups)) + body;
   if (st.stage === 'whoGuess' && st.whoProj && st.whoStartedAt) body = screenWhoHtml(c, st) + projBoardHtml(groups, st);
