@@ -46,6 +46,23 @@ body.screen .top{position:fixed;z-index:5;top:70px;left:14px;background:rgba(15,
 body.screen #crop{width:200px;height:200px}
 /* inside the game: no projector-mode button and no demo note */
 body.embed .mode,body.embed .small{display:none}
+/* Ayelet 20.12.26: the projector inside the game - everything big: the explanation with the dog, the picture, the close-up */
+body.shown header .say{font-size:30px}
+body.shown header img{width:70px;height:70px}
+body.shown #intro img[alt="כלב בפיקניק"]{height:min(52vh,560px)!important}
+body.shown #intro #dpart img{width:min(30vh,320px)!important}
+body.shown #intro .dcap{font-size:30px!important}
+body.shown #intro #dc3{font-size:28px!important;max-width:900px!important}
+body.shown #intro #drules{max-width:1000px!important}
+body.shown #intro #drules>div{font-size:26px!important}
+body.shown #intro #left{font-size:22px!important}
+body.shown .top{top:100px}
+body.shown #crop{width:300px;height:300px}
+body.shown .info{font-size:24px}
+body.shown .info b{font-size:30px}
+body.shown #timer{font-size:56px}
+body.shown #msg{font-size:30px}
+body.shown #look{font-size:40px!important}
 </style>
 <!-- Ayelet 16.12.26: the same font as the site (Rubik) --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <script src="../stage-embed.js"></script>
@@ -77,7 +94,9 @@ const SCENES = [
     { img: '07.webp', name: 'הציור על העציץ הכחול', hits: [{ x: 66, y: 766, s: 72 }] },
     { img: '08.webp', name: 'המכסה של המלחייה', hits: [{ x: 1492, y: 952, s: 72 }] },
     { img: '09.webp', name: 'השיניים של המזלג', hits: [{ x: 1376, y: 1132, s: 72 }] },
-    { img: '10.webp', name: 'הגדילים של אהיל המנורה', hits: [{ x: 2656, y: 906, s: 72 }] },
+    /* Ayelet 20.12.26: the lamp tassels close-up (10.webp) was taken out - it does not look like the lamp in the picture.
+       In its place the tip of the teapot's spout, cut from the picture itself (the same in the secular picture) */
+    { img: '13.webp', name: 'הקצה של פיית הקומקום', hits: [{ x: 1940, y: 1250, s: 70 }] },
     { img: '12.webp', name: 'גלגל של הרכבת', hits: [{ x: 975, y: 1975, s: 80 }, { x: 1055, y: 1965, s: 80 }, { x: 1170, y: 1942, s: 80 }, { x: 1252, y: 1932, s: 80 }, { x: 1415, y: 1905, s: 80 }, { x: 1542, y: 1890, s: 80 }] }
   ] },
   /* the picnic (Ayelet 15.12): more close-ups are added here as they are made in Dreamina */
@@ -98,6 +117,9 @@ const SCENES = [
 /* Ayelet 16.12.26 - a secular game (?aud=secular) gets the same meal with a mother, girls and a puppy; every close-up is in the same place */
 if (new URLSearchParams(location.search).get('aud') === 'secular') SCENES[0].src = 'scene-secular.webp';
 document.getElementById('scene').src = SCENES[0].src;
+/* Ayelet 20.12.26 "picture 2 comes empty": the second big picture is loaded already now, in the background, so it is
+   ready when its turn comes (before, it began loading only then, and a slow phone showed an empty frame) */
+SCENES.forEach(sc => { sc.pre = new Image(); sc.pre.src = sc.src; });
 /* short test version (?quick=1): 2 details from the first picture and 1 from the second */
 if (PINI_EMBED.quick) { SCENES[0].parts.length = 2; SCENES[1].parts.length = 1; }
 /* one list of all the details, each knowing its picture */
@@ -107,12 +129,35 @@ SCENES.forEach((sc, k) => sc.parts.forEach(p => PARTS.push(Object.assign(p, { sc
 PARTS.forEach(p => { p.el = new Image(); p.el.src = SCENES[p.scene].dir + p.img; });
 let W = SCENES[0].W, H = SCENES[0].H, sceneNow = 0;
 /* each detail: a ping, 2 seconds to look at it, then 20 seconds to search; between the pictures a short break */
-const PREP = 2, SECONDS = 20, SHOW = 4, CLOSE_PX = 22, BETWEEN = 3;
+/* Ayelet 20.12.26: 25 seconds a close-up (was 20) */
+const PREP = 2, SECONDS = 25, SHOW = 4, CLOSE_PX = 22, BETWEEN = 3;
 /* Ayelet 20.12.26: a spot tapped before the time ran out may still be confirmed for up to 3 more seconds */
 const GRACE = 3;
 let revealEl = SECONDS;
 if (PINI_EMBED.on) document.body.classList.add('embed');
 PINI_EMBED.current = () => score;
+/* Ayelet 20.12.26 "stage 3 must be seen big" + "the dog picture must be part of the explanation on the projector":
+   inside the game (?t0=) every phone and the projector (?show=1) follow one clock: the explanation, the look at each big
+   picture, every close-up and its solution come at the same second everywhere. Each close-up always takes
+   PREP + SECONDS + GRACE + SHOW, also when a team answered early */
+const Q0 = new URLSearchParams(location.search);
+const T0 = PINI_EMBED.on ? +Q0.get('t0') || 0 : 0;
+const SHOWN = T0 && Q0.get('show') === '1';
+if (SHOWN) document.body.classList.add('screen', 'shown');
+/* inside the game the dog example is shown in the explanation before the stage (pini-game.js dogDemo), so here only a
+   short reminder (8 seconds) */
+const INTRO = T0 ? 8 : 50, COUNT = 2.7;
+/* when the explanation ends: when the host pressed "everyone understood", or by itself after INTRO seconds */
+const introEnd = () => PINI_EMBED.introAt || T0 + INTRO * 1000;
+/* when close-up k starts (its ping), on the shared clock */
+function partStart(k) {
+  let t = introEnd() + COUNT * 1000, sc = -1;
+  for (let j = 0; j <= k; j++) {
+    if (PARTS[j].scene !== sc) { t += (sc < 0 ? 0 : BETWEEN * 1000) + LOOK * 1000; sc = PARTS[j].scene; }
+    if (j < k) t += (PREP + SECONDS + GRACE + SHOW) * 1000;
+  }
+  return t;
+}
 const $ = id => document.getElementById(id);
 /* beeps for the last 5 seconds (5,4,3,2,1) and a higher one at the end */
 let ac = null, lastBeep = -1;
@@ -225,7 +270,7 @@ function showPart() {
   $('barIn').style.transform = 'scaleX(1)';
   whenLoaded([$('scene'), p.el], () => {
     beep(1568, 350);
-    t0 = Date.now() + PREP * 1000;
+    t0 = T0 ? partStart(i) + PREP * 1000 : Date.now() + PREP * 1000;
     tick = setInterval(onTick, 200);
     onTick();
   });
@@ -250,6 +295,9 @@ function lookFirst(fn) {
   const back = () => { tag.remove(); [...top.children].forEach(c => { c.style.display = c.dataset.lookHide || ''; }); };
   whenLoaded([$('scene')], () => {
     let left = LOOK;
+    /* on the shared clock: the look ends when this picture's first close-up starts */
+    const lookEnd = T0 ? partStart(i) : 0;
+    if (lookEnd) left = Math.max(1, Math.ceil((lookEnd - Date.now()) / 1000));
     const draw = () => {
       tag.innerHTML = '🖼️ זאת התמונה הגדולה. תסתכלו היטב!<div style="font-size:20px;color:#fff6dc;margin-top:4px">עוד רגע יופיעו החלקים שצריך לחפש בה</div><div style="font-size:44px;color:#fff;margin-top:4px">' + left + '</div>';
       $('timer').textContent = left;
@@ -261,7 +309,7 @@ function lookFirst(fn) {
     setTimeout(() => beep(1319, 380), 230);
     tag.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1 }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' });
     const lt = setInterval(() => {
-      left--;
+      left = lookEnd ? Math.ceil((lookEnd - Date.now()) / 1000) : left - 1;
       if (left > 0) return draw();
       clearInterval(lt);
       back();
@@ -294,7 +342,8 @@ function onTick() {
   const waiting = pending && !tapped && el < SECONDS + GRACE;
   if (!revealed && el >= SECONDS && waiting) $('msg').textContent = '⏳ הזמן נגמר, אבל הספקתם ללחוץ! מאשרים?';
   if (!revealed && el >= SECONDS && !waiting) { revealEl = el; reveal(); }
-  if (revealed && el >= revealEl + SHOW) next();
+  /* on the shared clock every close-up ends at the same second everywhere (the solution stays a little longer) */
+  if (revealed && (T0 ? el >= SECONDS + GRACE + SHOW : el >= revealEl + SHOW)) next();
 }
 /* light up where the detail really was */
 function reveal() {
@@ -316,9 +365,10 @@ function reveal() {
     sp.style.display = 'block';
   });
   if (!tapped) {
-    results.push({ name: p.name, ok: false });
+    // (a part already kept from before the page opened again is not counted twice)
+    if (!results.some(r => r.name === p.name)) results.push({ name: p.name, ok: false });
     $('big').textContent = '⏱️';
-    $('msg').textContent = 'הזמן נגמר';
+    $('msg').textContent = SHOWN ? '🔍 הנה הוא היה: ' + p.name : 'הזמן נגמר';
   }
   $('say').textContent = 'הנה הוא היה: ' + p.name + '!';
 }
@@ -389,6 +439,8 @@ $('no').addEventListener('click', () => {
 /* "yes": check the spot (close enough counts: a finger's width on the screen, or a little around the detail) */
 $('yes').addEventListener('click', () => {
   if (!pending || tapped || revealed) return;
+  // a part already answered before the page opened again cannot be answered twice
+  if (results.some(r => r.name === PARTS[i].name)) { pending = null; $('ask').hidden = true; document.querySelectorAll('.pend').forEach(m => m.remove()); return; }
   tapped = true;
   $('ask').hidden = true;
   document.querySelectorAll('.pend').forEach(m => m.remove());
@@ -415,10 +467,21 @@ $('yes').addEventListener('click', () => {
     $('msg').textContent = 'לא שם... מחכים שהזמן ייגמר';
   }
   results.push({ name: p.name, ok });
+  keepRun();
 });
+/* Ayelet 20.12.26 "I found several and it was not counted" (the phone left the game in the middle): the points so far are
+   kept on the phone, and a page that opens again in the same stage (same t0) starts with them */
+const RUN_KEY = T0 && !SHOWN ? 'pini-run3-' + T0 : '';
+function keepRun() { if (RUN_KEY) try { localStorage.setItem(RUN_KEY, JSON.stringify({ score, results })); } catch (e) {} }
+if (RUN_KEY) try {
+  const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
+  if (r) { score = r.score || 0; results = r.results || []; }
+} catch (e) {}
 /* Ayelet 16.12.26: on "normal" the whole picture fits in its frame (nothing cut at the bottom); x2 / x3 grow from there */
 function zoomTo(z) {
-  $('inner').style.width = 'calc(min(100%, ' + ((62 * W / H) - 1).toFixed(2) + 'vh) * ' + z + ')';
+  /* the projector: the picture as big as the screen allows */
+  const vh = SHOWN ? 84 : 62;
+  $('inner').style.width = 'calc(min(100%, ' + ((vh * W / H) - 1).toFixed(2) + 'vh) * ' + z + ')';
 }
 zoomTo(1);
 /* zoom: the picture grows inside its frame, and you move around it with a finger */
@@ -466,6 +529,15 @@ function intro() {
     <div id="cd" style="font:900 90px Rubik,Arial;color:#ffd77a;margin-top:6px"></div>
     <style>.dcap{font:900 19px Rubik,Arial;color:#ffd77a;margin-bottom:6px}#intro>*{flex-shrink:0}#intro{justify-content:safe center!important;overflow-y:auto}</style>`;
   document.body.appendChild(box);
+  /* inside the game: the dog was already shown - only the rules, at once */
+  if (T0) {
+    box.querySelector('#demo').remove();
+    box.querySelector('#dc3').remove();
+    const r = box.querySelector('#drules');
+    r.style.opacity = 1;
+    r.style.transform = 'none';
+    box.firstElementChild.textContent = '🔍 זוכרים? מתחילים עוד רגע!';
+  }
   /* the demo: the close-up appears after 2.5s, the circle on the tag after 5s */
   setTimeout(() => { const e = box.querySelector('#dpart'); if (e) { e.style.opacity = 1; e.style.transform = 'none'; } }, 2500);
   setTimeout(() => { const r = box.querySelector('#dring'), t = box.querySelector('#dc3'); if (r) { r.style.opacity = 1; r.style.transform = 'translate(-50%,-50%) scale(1)'; } if (t) t.style.opacity = 1; beep(660, 160); setTimeout(drawArrow, 700); }, 5000);
@@ -490,7 +562,10 @@ function intro() {
   /* the numbered rules come only after the demo and its red line (Ayelet 16.12.26) */
   setTimeout(() => { const e = box.querySelector('#drules'); if (e) { e.style.opacity = 1; e.style.transform = 'none'; } }, 8000);
   /* Ayelet 16.12.26: 50 seconds to read and understand, a "got it" button any time, and a stop button that holds the countdown */
-  let started = false, left = 50, held = false;
+  let started = false, left = INTRO, held = false;
+  if (T0) setTimeout(() => { const e = box.querySelector('#drules'); if (e) { e.style.opacity = 1; e.style.transform = 'none'; } }, 50);
+  /* on the shared clock the explanation ends at the same second on every screen */
+  if (T0) left = Math.max(1, Math.ceil((T0 + INTRO * 1000 - Date.now()) / 1000));
   /* in the game only the host moves on (and stops, with the game's own stop): the phones show no buttons (Ayelet 16.12.26) */
   if (PINI_EMBED.on) box.querySelector('#btns').style.display = 'none';
   const showLeft = () => { const e = box.querySelector('#left'); if (e) e.textContent = PINI_EMBED.on ? `המנהל ימשיך כשכל הקבוצות יבינו · ממשיכים לבד בעוד ${left} שניות` : held ? '⏸️ עצרנו. לוחצים "המשך" או "הבנו, ממשיכים!" כשמוכנים' : `ממשיכים לבד בעוד ${left} שניות`; };
