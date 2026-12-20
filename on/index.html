@@ -361,5 +361,6 @@ footer a.quiet{color:inherit;text-decoration:none;cursor:text}
   document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
 })();
 </script>
+<script>/* Ayelet 20.12.26 - the family-games page opens with its pictures ready: they are fetched quietly once this page has loaded */addEventListener('load',function(){setTimeout(function(){['/saba-card-640.webp','/pini-hero-640.webp'].forEach(function(u){var l=document.createElement('link');l.rel='prefetch';l.as='image';l.href=u;document.head.appendChild(l)})},1200)});</script>
 </body>
 </html>
