@@ -177,12 +177,14 @@ const LEVELS = [
   // Ayelet 17.12.26: more walkers everywhere (the walking looks good), the market fills faster and is more crowded
   // (the market is still the easy one: fewer people than the park and the mall, Ayelet 17.12.26)
   // Ayelet 17.12.26: 150 seconds a place, and people keep coming in until 10 seconds are left
-  {label:'קל',     people:170, target:[4,4], secs:150, walkers:0.60, head:0.029, back:0.13, fill:140, speed:1},
-  {label:'בינוני', people:230, target:[6,6], secs:150, walkers:0.65, head:0.026, back:0.09, fill:140, speed:1.3},
-  {label:'קשה',    people:280, target:[7,7], secs:150, walkers:0.70, head:0.02, back:0.05, fill:140, speed:1.6}
+  // Ayelet 19.12.26: arrivals = how many people come in during a place (30 / 50 / 70); there is room for fewer at once,
+  // so people who are not the wanted one step out between the stalls to make room (see addTurnover)
+  {label:'קל',     people:170, arrivals:30, target:[4,4], secs:150, walkers:0.60, head:0.029, back:0.13, fill:140, speed:1},
+  {label:'בינוני', people:230, arrivals:50, target:[6,6], secs:150, walkers:0.65, head:0.026, back:0.09, fill:140, speed:1.3},
+  {label:'קשה',    people:280, arrivals:70, target:[7,7], secs:150, walkers:0.70, head:0.02, back:0.05, fill:140, speed:1.6}
 ];
 /* short test version (?quick=1): fewer people and a much shorter clock */
-if(PINI_EMBED.quick) LEVELS.forEach(L=>{ L.people = Math.round(L.people/2); L.secs = 25; L.fill = 10; });
+if(PINI_EMBED.quick) LEVELS.forEach(L=>{ L.people = Math.round(L.people/2); L.arrivals = Math.round(L.arrivals/4); L.secs = 25; L.fill = 10; });
 /* inside the game nobody presses 'continue': how long each screen waits before it moves on by itself (seconds) */
 const AUTO = PINI_EMBED.quick ? {brief: 5, answer: 15, reveal: 6} : {brief: 10, answer: 30, reveal: 10};
 let autoTimer = null, autoTick = null;
@@ -200,6 +202,13 @@ function autoGo(secs, btn, label, fn){
 /* real bodies cut from green-screen pictures by כלים/cut-all.ps1, cut at the neck; the face photo becomes the head.
    bodies.json: f = file name, w,h = image size, neckX = neck center, headW = width of the original head (sets the face size) */
 let BODIES = [];
+/* Ayelet 19.12.26 - characters seen from behind (bodies.json "back" = the front picture they belong to). They are never
+   in the crowd and never get a face: they only walk away down the street as passers-by (see passersFor) */
+let BACK_BODIES = [];
+/* Ayelet 19.12.26 - in each video place a few characters are kept for passers-by only: they never stand in the
+   crowd, so the one walking away is never somebody who also stands there (front names, e.g. 'k2-3') */
+let BACK_ONLY = new Set();
+const BACK_ONLY_COUNT = 4;
 /* clothing recolor: hue turn in degrees + whether dark/neutral clothes get a color tint */
 const CLOTH_SHIFTS = [[70, 0.0], [150, 0.25], [210, 0.0], [290, 0.3], [0, 0.35]];
 function rgb2hsl(r, g, b){
@@ -375,27 +384,39 @@ const rnd = (a,b)=>a + Math.floor(Math.random()*(b - a + 1));
 const pick = a=>a[Math.floor(Math.random()*a.length)];
 function loadImg(src){ return new Promise(r=>{ const im = new Image(); im.onload = ()=>r(im); im.onerror = ()=>r(null); im.src = src; }); }
 const IMGS = {};
-const ready = Promise.all([
-  ...PLACES.map(p=>loadImg(p.img).then(im=>IMGS[p.key] = im)),
-  // background videos: muted and looping (phones allow that without a tap); never wait more than 6 seconds for one
-  ...PLACES.filter(p=>p.video).map(p=>Promise.race([new Promise(r=>{
+/* background videos: muted and looping (phones allow that without a tap); never wait more than 6 seconds for one */
+function loadVideo(p){
+  return Promise.race([new Promise(r=>{
     const v = document.createElement('video');
     v.muted = true;
     v.loop = true;
     v.playsInline = true;
     v.setAttribute('playsinline', '');
     v.preload = 'auto';
-    v.oncanplay = ()=>{ IMGS[p.key + 'Vid'] = v; r(); };
+    v.oncanplay = ()=>{
+      // (a round of this place that already began without it starts it now)
+      if(!IMGS[p.key + 'Vid'] && G && G.round === R && PLACES[R] === p) v.play().catch(()=>{});
+      IMGS[p.key + 'Vid'] = v;
+      r();
+    };
     v.onerror = ()=>r();
     v.src = p.video;
     v.load();
-  }), new Promise(r=>setTimeout(r, 6000))])),
+  }), new Promise(r=>setTimeout(r, 6000))]);
+}
+const ready = Promise.all([
+  ...PLACES.map(p=>loadImg(p.img).then(im=>IMGS[p.key] = im)),
+  // Ayelet 19.12.26 "the game should run fast": only the first place's video is waited for; the others load after
+  // everything else (see below), so on a phone they do not slow the first round down
+  ...PLACES.slice(0, 1).filter(p=>p.video).map(loadVideo),
   loadImg(S.main).then(im=>IMGS.main = im),
   /* Ayelet 15/12/2026 - filtered internet: no women, no older girls, no girl with a bare elbow or knee.
      Those are marked off in bodies.json and are never even loaded */
   /* Ayelet 16.12.26 - a secular game (?aud=secular) also brings back the women and girls that were taken off for modesty (never the blurry low-res ones) */
   fetch('חומרים/גופים/bodies.json').then(r=>r.json()).then(list=>list.filter(b=>!b.off || (new URLSearchParams(location.search).get('aud') === 'secular' && !b.lowres)))
-    .then(list=>Promise.all(list.map(b=>loadImg('חומרים/גופים/' + b.f + '.png').then(im=>b.img = im))).then(()=>{
+    // Ayelet 19.12.26 "the game should run fast": the same pictures as lossless WebP (identical pixels, ~45% smaller);
+    // the PNG is still there for a browser that cannot open WebP
+    .then(list=>Promise.all(list.map(b=>loadImg('חומרים/גופים/' + b.f + '.webp').then(im=>im || loadImg('חומרים/גופים/' + b.f + '.png')).then(im=>b.img = im))).then(()=>{
       // characters cut by the edge of their picture (a straight cut through an arm, bag or stroller) are left out
       const EDGE_CUT = new Set(['p4-1', 'p4-5', 'p4-6', 'p4-8', 'p5-0']);
       BODIES = list.filter(b=>b.img && !EDGE_CUT.has(b.f));
@@ -409,9 +430,14 @@ const ready = Promise.all([
         b.rig = HAS_WALK ? WALK.rig(clean, b) : null;
         if(HAS_WALK) bakeLight(b);
       });
+      // the back views leave the crowd list here, before faces are looked for
+      BACK_BODIES = BODIES.filter(b=>b.back && b.rig && b.rig.walk);
+      BODIES = BODIES.filter(b=>!b.back);
     })),
   ...S.group.map((src,i)=>loadImg(src).then(im=>IMGS['g'+i] = im))
 ]);
+// ...and the videos of the next places, once the first round has what it needs (startRound uses a video when it is there)
+ready.then(()=>PLACES.slice(1).filter(p=>p.video).forEach(loadVideo));
 
 /* ---------- exact face fitting: find the faces in the bodies and in the photos (on the device) ---------- */
 const BODY_FACES_KEY = 'detective-bodyfaces-v3';    // v2: also keeps the nose; v3: new pictures with real kippot (15/12/2026)
@@ -541,8 +567,35 @@ function placeBodies(place){
   const want = PLACE_SETS[place.key] || [];
   // a place with a real floor (video) takes only characters that really walk on two legs (Ayelet 17.12.26)
   const walks = b=>!place.floor.bx || !HAS_WALK || (b.rig && b.rig.walk);
-  const own = BODIES.filter(b=>want.includes(b.place || 'market') && walks(b));
-  return own.length >= 12 ? own : BODIES.filter(walks);
+  // characters kept for passers-by this round never stand in the crowd (see BACK_ONLY)
+  const own = BODIES.filter(b=>want.includes(b.place || 'market') && walks(b) && !BACK_ONLY.has(b.f));
+  return own.length >= 12 ? own : BODIES.filter(b=>walks(b) && !BACK_ONLY.has(b.f));
+}
+/* Ayelet 19.12.26 "the hard level is too easy, no crowd": the hard place (the third, HARD) is a packed street - people
+   stand closer, partly behind each other, the walkway is narrower, and most of them are already there at the start */
+let HARD = false;
+const isHard = level=>LEVELS.indexOf(level) >= 2;
+/* two people at the same depth may not stand inside each other: their centers keep this part of their half widths */
+const sameRow = ()=>CROWD_PACKED ? (HARD ? 0.32 : 0.45) : 0.6;
+/* ...and two look-alikes (the same thing in the hands, or almost the same person) never stand near each other
+   (Ayelet 19.12.26: two girls with yellow plates side by side). Groups picked by eye from the characters of the
+   shopping street; a character not listed looks like nobody else */
+const LOOK_GROUPS = [
+  ['park1-2', 'park2-2', 'park3-3', 'park4-1', 'park6-3', 'park8-3'],   // grandpas with a cane
+  ['park3-6', 'k2-4'],                       // blue shirt and a football
+  ['girl2-8', 'girl3-12'],                   // tambourine
+  ['girl2-11', 'girl3-7'],                   // gift box
+  ['girl1-4', 'park4-11'],                   // a plate (frisbee)
+  ['girl1-5', 'k2-11'],                      // ice cream
+  ['park2-13', 'park4-9', 'park8-9'],       // boy with a cap and a backpack
+  ['park2-12', 'girl3-5', 'k2-0']           // binoculars / camera
+];
+const LOOK_OF = new Map();
+LOOK_GROUPS.forEach((g, i)=>g.forEach(f=>LOOK_OF.set(f, i)));
+function lookAlike(a, b){
+  if(a === b) return true;
+  const ga = LOOK_OF.get(a.f);
+  return ga !== undefined && ga === LOOK_OF.get(b.f);
 }
 function layoutCrowd(place, level){
   const f = place.floor, people = [], pool = placeBodies(place), USE_COUNT = new Map();
@@ -551,8 +604,10 @@ function layoutCrowd(place, level){
     // nobody stands at the very far end: faces there are too small to recognize
     // with a real floor (video places, f.bx) size follows true perspective, so nobody further back is bigger than
     // someone in front; people stay out of the far part where a face would be too small to recognize
-    const back = f.bx ? Math.max(level.back, PERSP_MIN_T*(1 - f.hy)) : level.back;
-    const y = f.hy + back + (1.08 - f.hy - back) * Math.pow(Math.random(), f.bx ? 1.15 : 0.9);
+    // Ayelet 19.12.26 "very empty, fill the whole place": on a real floor the crowd now reaches far down the street
+    // (PERSP_FAR_T); the wanted copies still stand only where a face is big enough (PERSP_TARGET_T)
+    const back = f.bx ? PERSP_FAR_T*(1 - f.hy) : level.back;
+    const y = f.hy + back + (1.08 - f.hy - back) * Math.pow(Math.random(), f.bx ? 0.85 : 0.9);
     const t = (y - f.hy) / (1 - f.hy);                         // 0 at the horizon, 1 at the bottom edge
     // bx = the floor's x range at the bottom edge (a narrow alley between stalls); without it the floor fills the width
     const x0 = f.bx ? f.hx[0] + (f.bx[0] - f.hx[0]) * t : f.hx[0] + (-0.06 - f.hx[0]) * Math.min(1, t*1.6);
@@ -566,7 +621,11 @@ function layoutCrowd(place, level){
     // itself (Ayelet 17.12.26: the same grandpa three times side by side)
     const x = x0 + Math.random()*(x1 - x0);
     const from = fitting.length && Math.random() < 0.6 ? fitting : pool;
-    const near = b=>people.some(q=>q.body === b && Math.abs(q.y - y) < 0.15 && Math.abs(q.x - x) < 0.35);
+    // hard level: no look-alike near either (Ayelet 19.12.26: two girls with yellow plates side by side)
+    // (and in the packed hard street "near" reaches further: a repeat two rows away is still seen at once, and in the
+    // same row it is never allowed)
+    const hard = isHard(level), ny = hard ? 0.25 : 0.15, nx = hard ? 0.45 : 0.35;
+    const near = b=>people.some(q=>(q.body === b || (hard && lookAlike(q.body, b))) && Math.abs(q.y - y) < ny && Math.abs(q.x - x) < (hard && Math.abs(q.y - y) < 0.1 ? 1 : nx));
     let cands = from.filter(b=>!near(b));
     if(!cands.length) cands = from;
     const fewest = Math.min(...cands.map(b=>USE_COUNT.get(b) || 0));
@@ -593,7 +652,16 @@ function layoutCrowd(place, level){
   // every copy is a different character, and never one the wanted person already was in an earlier place
   const want = rnd(...level.target), round = new Set();
   // (on a real floor only where a face is big enough to recognize)
-  people.filter(p=>p.y < 1.04 && (!f.bx || (p.y - f.hy)/(1 - f.hy) >= PERSP_TARGET_T)).sort(()=>Math.random() - .5).slice(0, want).forEach(p=>{
+  // copies in different rows (Ayelet 19.12.26: when several copies stood in one row, one of them ended up in the walkway)
+  const spread = [];
+  const candT = people.filter(p=>p.y < 1.04 && (!f.bx || (p.y - f.hy)/(1 - f.hy) >= PERSP_TARGET_T)).sort(()=>Math.random() - .5);
+  for(const gap of [0.06, 0.035, 0]){
+    for(const p of candT){
+      if(spread.length >= want) break;
+      if(!spread.includes(p) && spread.every(q=>Math.abs(q.y - p.y) >= gap)) spread.push(p);
+    }
+  }
+  spread.forEach(p=>{
     p.target = true;
     let free = pool.filter(b=>fitsMain(b) && !round.has(b.f) && !USED_AS_WANTED.has(b.f));
     if(!free.length) free = pool.filter(b=>fitsMain(b) && !round.has(b.f));
@@ -601,6 +669,9 @@ function layoutCrowd(place, level){
     // mixed on purpose: alternate between girls and men/boys, so every kind of figure must be checked (Ayelet 15/12/2026)
     const wantGirl = round.size % 2 === 1, mix = free.filter(b=>(b.place === 'girls') === wantGirl);
     if(mix.length) free = mix;
+    // hard level: no two copies that look alike (two boys in blue with a ball, Ayelet 19.12.26)
+    const unlike = isHard(level) ? free.filter(b=>![...round].some(f2=>lookAlike(b, pool.find(c=>c.f === f2) || b))) : [];
+    if(unlike.length) free = unlike;
     if(!free.some(b=>b===p.body) && free.length){
       p.body = pick(free);
       p.vi = Math.floor(Math.random()*(p.body.vars ? p.body.vars.length : 1));
@@ -610,6 +681,21 @@ function layoutCrowd(place, level){
     round.add(p.body.f);
   });
   round.forEach(f=>USED_AS_WANTED.add(f));
+  // hard level: the copies got their characters only now, so an extra near a copy that is the same character or looks
+  // like it takes another character (one that looks like nobody near him)
+  if(isHard(level)) people.forEach(q=>{
+    if(q.target) return;
+    // (a bit wider than between extras: a look-alike of a copy confuses the counting most)
+    const close = (a, b)=>Math.abs(a.y - b.y) < 0.3 && Math.abs(a.x - b.x) < (Math.abs(a.y - b.y) < 0.1 ? 1 : 0.6);
+    const clash = b=>people.some(o=>o !== q && (o.body === b || lookAlike(o.body, b)) && close(o, q) && (o.target || b !== q.body));
+    if(!people.some(o=>o.target && close(o, q) && (o.body === q.body || lookAlike(o.body, q.body)))) return;
+    const other = pool.filter(b=>!clash(b) && Math.abs(realHeight(b) - realHeight(q.body)) < 0.25);
+    if(!other.length){ q.drop = true; return; }
+    q.body = pick(other);
+    q.vi = 0;
+    q.look = (q.body.vars || [q.body.img])[0];
+  });
+  for(let i = people.length - 1; i >= 0; i--) if(people[i].drop) people.splice(i, 1);
   // on a real floor the size comes from the person's real height and depth, not from the head width (a child's head
   // is almost as wide as a grown-up's, and a hat makes it wider), so a grown-up is never shorter than a child next to him
   if(f.bx) people.forEach(p=>{
@@ -621,12 +707,19 @@ function layoutCrowd(place, level){
   // the copies are spread over the whole arrival time: the first one comes in right at the start
   // (among the first few people), then one every so often, and the last one close to the end
   const copies = people.filter(p=>p.target).sort(()=>Math.random() - .5);
-  const firstAt = 5 + Math.random()*4;              // a few people are already there when she first shows up
+  // (hard level: only after half a minute, when the street is already busy - Ayelet 19.12.26 "3 copies and nobody around")
+  const firstAt = LEVELS.indexOf(level) >= 2 ? level.fill*0.36 + Math.random()*6 : 5 + Math.random()*4;
   const lastAt = level.fill - (8 + Math.random()*12) - 6;
   copies.forEach((p, i)=>{
     const step = copies.length > 1 ? (lastAt - firstAt)/(copies.length - 1) : 0;
     const jitter = (i === 0 || i === copies.length - 1) ? 0 : (Math.random() - .5)*step*0.6;
     p.arrive = firstAt + i*step + jitter;
+  });
+  // hard level: most people (never a wanted copy) already stand in the street when the round begins, at every depth,
+  // so the street is full from the first second; they do not walk in, so they need no free way in (planEntries)
+  if(isHard(level)) people.forEach(p=>{
+    p.pre = !p.target && Math.random() < 0.8;
+    if(p.pre) p.arrive = -100 + Math.random();
   });
   people.sort((a,b)=>a.y - b.y);                               // far people first, near people drawn over them
   return people;
@@ -675,8 +768,42 @@ function coversFace(q, m){
 /* a place with a real floor (video) is a packed crowd: only the wanted person's faces are kept free (Ayelet 17.12.26) */
 let CROWD_PACKED = false;
 /* move people sideways until nobody hides anybody's face; people that cannot fit are left out */
+/* Ayelet 19.12.26 ("people who pass and go out") - on a real floor a walkway stays open along the street, as in a real
+   market: nobody stands in it, and the passers-by walk there all the time. AISLE (set in startRound) = the line from
+   the vanishing point through the middle of the street's bottom edge, xn = (x - vx)/(y - hy), and its half width in
+   the same units (an adult passer's half width, so one passes between the people on both sides) */
+let AISLE = null;
+function setAisle(place, W, H){
+  const f = place.floor;
+  if(!f.bx){ AISLE = null; return; }
+  const F = floorOf(place, W, H), y0 = H*1.04, xb = (f.bx[0] + f.bx[1])/2*W;
+  // a bit wider than an adult, for bags and backpacks (also in the packed hard street: narrower, the passers-by found
+  // no free line and hardly came, 19.12.26)
+  AISLE = {hy: F.hy, vx: F.vx, xn: (xb - F.vx)/(y0 - F.hy), half: 0.105*W/(H - F.hy)};
+}
+/* does a person standing at m (measure) reach into the walkway? */
+function inAisle(m, W){
+  if(!AISLE) return false;
+  const G = m.y - AISLE.hy;
+  if(G <= 0) return false;
+  return Math.abs(m.x - (AISLE.vx + AISLE.xn*G)) < AISLE.half*G + m.halfW*0.8;
+}
 function unhide(people, W, H){
   const keep = new Array(people.length).fill(true);
+  // debug only (window._uhDbg = []): why the last try of a dropped person failed
+  const whyInside = (p, i)=>{
+    const m = measure(p, W, H), front = [];
+    for(let j = i + 1; j < people.length; j++){
+      if(!keep[j]) continue;
+      const n = measure(people[j], W, H);
+      if(Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*0.7 && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*0.45) return 'overlap';
+      if(n.y > m.y && coversFace(n, m)) return 'face';
+      if(people[j].body === p.body && Math.abs(m.y - n.y) < H*0.1 && Math.abs(m.x - n.x) < W*0.22) return 'samebody';
+      if(n.y > m.y) front.push(n);
+    }
+    if(inAisle(m, W)) return 'aisle';
+    return 'half';
+  };
   // front people first: they stay put, people behind them look for a free spot
   for(let i = people.length - 1; i >= 0; i--){
     const p = people[i];
@@ -699,31 +826,40 @@ function unhide(people, W, H){
         for(let j = i + 1; j < people.length; j++){
           if(!keep[j]) continue;
           const n = measure(people[j], W, H);
-          if(Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*0.7 && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*0.45) return true;
-          if(n.y > m.y && coversFace(n, m)) return true;
-          if(people[j].body === p.body && Math.abs(m.y - n.y) < H*0.15 && Math.abs(m.x - n.x) < W*0.35) return true;
+          if(Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*0.7 && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*sameRow()) return true;
+          // Ayelet 19.12.26 "fill the whole place": the face of somebody further back may be partly behind a person in
+          // front, as in a real crowd (only the wanted copies always show the whole face); half the body still shows
+          if((people[j].body === p.body || (HARD && lookAlike(people[j].body, p.body))) && Math.abs(m.y - n.y) < H*(HARD ? 0.25 : 0.15) && Math.abs(m.x - n.x) < W*(HARD ? (Math.abs(m.y - n.y) < H*0.1 ? 1 : 0.45) : 0.35)) return true;
           if(n.y > m.y) front.push(n);
         }
+        if(inAisle(m, W)) return true;
         let seen = 0, all = 0;
         for(let a = 0; a < 5; a++) for(let c = 0; c < 8; c++){
           const px = m.x + (a/4 - 0.5)*m.halfW*1.1, py = m.top + (c + 0.5)/8*m.bodyH;
           all++;
           if(!front.some(n=>Math.abs(px - n.x) < n.halfW*0.55 && py > n.top)) seen++;
         }
-        return seen < all*0.4;
+        // (hard level: a fifth of the body is enough, as in a packed crowd - Ayelet 19.12.26)
+        return seen < all*(HARD ? 0.2 : 0.4);
       };
       // a free spot in the same row, if there is one
       let tries = 0;
-      while(inside() && tries++ < 40) p.x = p.x0 + Math.random()*(p.x1 - p.x0);
-      keep[i] = tries <= 40 && measure(p, W, H).fy > H*0.02;
+      while(inside() && tries++ < 80) p.x = p.x0 + Math.random()*(p.x1 - p.x0);
+      keep[i] = tries <= 80 && measure(p, W, H).fy > H*0.02;
+      if(window._uhDbg && !keep[i]) window._uhDbg.push(whyInside(p, i));
       continue;
     }
     for(let tries = 0; tries < 40 && !free; tries++){
       if(tries) p.x = lo + Math.random()*(hi - lo);
       const m = measure(p, W, H);
-      free = m.fy - m.fry > H*0.02;
+      free = m.fy - m.fry > H*0.02 && !inAisle(m, W);
       for(let j = i + 1; j < people.length && free; j++){
-        if(keep[j] && coversFace(measure(people[j], W, H), m)) free = false;
+        if(!keep[j]) continue;
+        const n = measure(people[j], W, H);
+        if(coversFace(n, m)) free = false;
+        // two wanted copies never stand inside each other at the same depth
+        else if(CROWD_PACKED && p.target && people[j].target && Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*0.7 &&
+                Math.abs(m.x - n.x) < (m.halfW + n.halfW)*sameRow()) free = false;
       }
     }
     if(!free && p.target){
@@ -732,11 +868,29 @@ function unhide(people, W, H){
       const blockedByCopy = ()=>{
         const m = measure(p, W, H);
         for(let j = i + 1; j < people.length; j++){
-          if(keep[j] && people[j].target && coversFace(measure(people[j], W, H), m)) return true;
+          if(!keep[j] || !people[j].target) continue;
+          const n = measure(people[j], W, H);
+          if(coversFace(n, m)) return true;
+          // ...nor stands inside another copy at the same depth
+          if(CROWD_PACKED && Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*0.7 && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*sameRow()) return true;
         }
         return false;
       };
-      for(let tries = 0; tries < 80 && blockedByCopy(); tries++) p.x = lo + Math.random()*(hi - lo);
+      // ...and out of the walkway, so the passers-by never walk through a wanted copy
+      for(let tries = 0; tries < 120 && (blockedByCopy() || inAisle(measure(p, W, H), W)); tries++) p.x = lo + Math.random()*(hi - lo);
+      // still in the walkway: step just out of it, to the side with more room (if that side is free of other copies)
+      if(AISLE && inAisle(measure(p, W, H), W)){
+        const m = measure(p, W, H), G2 = m.y - AISLE.hy, cx = AISLE.vx + AISLE.xn*G2;
+        const off = (AISLE.half*G2 + m.halfW*0.8 + 2)/W, x00 = p.x;
+        for(const nx of (p.x*W < cx ? [cx/W - off, cx/W + off] : [cx/W + off, cx/W - off])){
+          if(nx < lo || nx > hi) continue;
+          p.x = nx;
+          if(!blockedByCopy()) break;
+          p.x = x00;
+        }
+      }
+      // a visible face matters more than the walkway
+      for(let tries = 0; tries < 120 && blockedByCopy(); tries++) p.x = lo + Math.random()*(hi - lo);
       const m = measure(p, W, H);
       for(let j = i + 1; j < people.length; j++){
         if(keep[j] && !people[j].target && coversFace(measure(people[j], W, H), m)) keep[j] = false;
@@ -744,8 +898,99 @@ function unhide(people, W, H){
       free = true;
     }
     keep[i] = free;
+    // a wanted copy and an extra just in front of it at the same depth would stand inside each other: the extra is
+    // not there (the copies are checked only for their face above; seen in the packed hard street, 19.12.26)
+    if(free && p.target && CROWD_PACKED){
+      const m = measure(p, W, H);
+      for(let j = i + 1; j < people.length; j++){
+        if(!keep[j] || people[j].target) continue;
+        const n = measure(people[j], W, H);
+        if(Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*0.7 && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*sameRow()) keep[j] = false;
+      }
+    }
   }
   return people.filter((p, i)=>keep[i]);
+}
+/* Ayelet 19.12.26 "why is the middle empty": a wanted copy that still touches the walkway (its photo can make it a
+   little wider than the character was in unhide) steps just out of it, so the passers-by can keep walking all round.
+   It then stands still, and anybody else who would now hide its face or stand inside it leaves the picture. */
+function copiesOutOfAisle(people, W, H){
+  if(!AISLE) return people;
+  const gone = new Set();
+  for(const p of people){
+    if(!p.target || !inAisle(measure(p, W, H), W)) continue;
+    const x00 = p.x, m = measure(p, W, H), G2 = m.y - AISLE.hy, cx = (AISLE.vx + AISLE.xn*G2)/W;
+    const off = (AISLE.half*G2 + m.halfW*0.8)/W + 0.004;
+    // (two copies may not stand inside each other either)
+    const copyHides = ()=>people.some(q=>{
+      if(q === p || !q.target) return false;
+      const mq = measure(q, W, H), mp = measure(p, W, H);
+      return (q.y > p.y && coversFace(mq, mp)) || (p.y > q.y && coversFace(mp, mq)) ||
+             (Math.abs(mq.y - mp.y) < Math.min(mq.hw, mp.hw)*0.7 && Math.abs(mq.x - mp.x) < (mq.halfW + mp.halfW)*sameRow());
+    });
+    let ok = false;
+    const sgn = p.x < cx ? -1 : 1, tries = [];
+    // (the packed hard street needs room further away: there a copy in the walkway stopped all the passers-by)
+    for(const extra of HARD ? [0, 0.03, 0.06, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35] : [0, 0.03, 0.06, 0.1, 0.15]) tries.push(cx + sgn*(off + extra), cx - sgn*(off + extra));
+    for(const nx of tries){
+      if(nx < Math.max(p.x0, 0.06) || nx > Math.min(p.x1, 0.94)) continue;
+      p.x = nx;
+      if(!copyHides() && !inAisle(measure(p, W, H), W)){ ok = true; break; }
+    }
+    if(!ok){
+      p.x = x00;
+      // hard level: no room out of the walkway (other copies in front on both sides) - an extra who stands well out
+      // of it, with a free face, becomes the copy instead, and this one leaves; the number of copies stays the same
+      // (nobody fits: the stuck copy just leaves, one copy less - the answer is counted after this, in startRound)
+      if(HARD && !swapCopy(people, p, gone, W, H)) gone.add(p);
+      continue;
+    }
+    p.stroll = 0;
+    p.r0 = p.r1 = undefined;
+    const mp = measure(p, W, H);
+    for(const q of people){
+      if(q === p || q.target) continue;
+      const mq = measure(q, W, H);
+      if((q.y > p.y && coversFace(mq, mp)) || (Math.abs(mq.y - mp.y) < Math.min(mq.hw, mp.hw)*0.7 && Math.abs(mq.x - mp.x) < (mq.halfW + mp.halfW)*sameRow())) gone.add(q);
+    }
+  }
+  return people.filter(q=>!gone.has(q));
+}
+/* (copiesOutOfAisle, hard level) the copy p is stuck in the walkway: an extra q takes its place as the copy. q stands
+   out of the walkway where a face is big enough, fits the photo face, looks like no other copy, and nobody in front of
+   it hides its face, not even while strolling. q then stands still; p leaves the picture (into `gone`). */
+function swapCopy(people, p, gone, W, H){
+  const posOf = q=>q.stroll && q.r0 !== undefined ? [q.r0, (q.r0 + q.r1)/2, q.r1] : [q.x];
+  const hidesFace = (q, mq)=>people.some(o=>{
+    if(o === q || o === p || gone.has(o) || o.y <= q.y) return false;
+    const x0 = o.x;
+    let hit = false;
+    for(const xx of posOf(o)){
+      o.x = xx;
+      if(coversFace(measure(o, W, H), mq)) hit = true;
+    }
+    o.x = x0;
+    return hit;
+  });
+  const cands = people.filter(q=>{
+    if(q.target || gone.has(q) || !fitsMain(q.body) || q.x < 0.1 || q.x > 0.9) return false;
+    // (depth = 0.22 + 0.78*t, layoutCrowd)
+    if((q.depth - 0.22)/0.78 < PERSP_TARGET_T) return false;
+    if(people.some(o=>o.target && o !== p && (o.body === q.body || lookAlike(o.body, q.body)))) return false;
+    const mq = measure(q, W, H);
+    return !inAisle(mq, W) && !hidesFace(q, mq);
+  });
+  if(!cands.length) return false;
+  const q = pick(cands);
+  q.target = true;
+  q.pre = p.pre;
+  q.arrive = p.arrive;
+  q.stroll = 0;
+  q.r0 = q.r1 = undefined;
+  q.face = IMGS.mainOval;
+  q.sprite = IMGS.mainFF ? fittedSprite(q, 'main', IMGS.mainFF) : null;
+  gone.add(p);
+  return true;
 }
 /* can p stand at x without hiding a face or being hidden? walkers are checked along their whole path */
 function spotFree(people, i, x, W, H){
@@ -753,6 +998,8 @@ function spotFree(people, i, x, W, H){
   p.x = x;
   const m = measure(p, W, H);
   p.x = x00;
+  // strollers never step into the walkway
+  if(inAisle(m, W)) return false;
   for(let j = 0; j < people.length; j++){
     if(j === i) continue;
     const q = people[j], xs = q.stroll ? [q.r0, (q.r0 + q.r1)/2, q.r1] : [q.x];
@@ -764,7 +1011,7 @@ function spotFree(people, i, x, W, H){
       if(j > i && (!CROWD_PACKED || p.target) && coversFace(n, m)) return false;
       if(j < i && (!CROWD_PACKED || q.target) && coversFace(m, n)) return false;
       // two people standing at about the same depth cannot pass through each other's bodies
-      const band = CROWD_PACKED ? 0.7 : 1.6, wide = CROWD_PACKED ? 0.45 : 0.6;
+      const band = CROWD_PACKED ? 0.7 : 1.6, wide = sameRow();
       if(Math.abs(m.y - n.y) < Math.min(m.hw, n.hw)*band && Math.abs(m.x - n.x) < (m.halfW + n.halfW)*wide) return false;
     }
   }
@@ -860,7 +1107,8 @@ function assignFaces(people, level, W, H){
    (perspective) and move along the lines of the street. At the spot a last short step brings the feet together.
    Walkers that stroll take side steps (still facing the camera, as people do in a crowd), and everybody else
    shifts weight from foot to foot. Pictures with no legs to move (a bike, a scooter, a long dress) glide as before. */
-const PERSP_MIN_T = 0.22;         // on a real floor nobody stands further back than this (0 = horizon, 1 = bottom edge)
+const PERSP_MIN_T = 0.22;         // size scale: at the horizon a person is 0.22 of his size at the bottom edge
+const PERSP_FAR_T = 0.06;          // on a real floor the crowd starts this far back (0 = horizon, 1 = bottom edge)
 const PERSP_BODY = 0.48;           // a grown-up's height at the bottom edge, in picture widths (before PERSP_SCALE)
 /* real height of a character (grown-up = 1), from how many head-widths tall the picture is: small children are
    about 5-6 heads, boys about 7.5, men 8.4 and more (measured on all the walking characters, 17.12.26) */
@@ -876,7 +1124,7 @@ const PERSP_SCALE = 1.3;          // ...and everybody a bit bigger, so the far r
 const PERSP_TARGET_T = 0.4;       // ...and the wanted person's copies stand at least this close (face big enough)
 const FOCAL = 1.1;                // camera focal length in picture widths: how fast people grow as they come closer
 const STRIDE = 0.78;               // stride (two steps) in body heights
-const CADENCE = 0.95;              // strides per second
+const CADENCE = 1.12;              // strides per second (a brisk step, Ayelet 19.12.26: "slow is boring")
 function floorOf(place, W, H){
   const f = place.floor;
   // on a real floor sizes go as (0.22 + 0.78t) (see layoutCrowd): that is a straight line in y that reaches zero
@@ -903,19 +1151,43 @@ function planEntries(people, W, H, place){
   const F = floorOf(place, W, H), M = people.map(q=>measure(q, W, H));
   // the x range a standing person may take up (strollers: their whole stretch)
   const span = (q, m)=>q.stroll ? [q.r0*W - m.halfW, q.r1*W + m.halfW] : [m.x - m.halfW, m.x + m.halfW];
+  // is q (further back) on the way of p, who walks in down the street toward the camera?
+  const onWay = (p, m, q, n)=>{
+    if(n.y >= m.y - m.hw*0.5) return false;                   // nearer than the spot: never reached
+    const k2 = (n.y - F.hy)/(m.y - F.hy), x = F.vx + (m.x - F.vx)*k2, hw = m.halfW*k2;
+    const [a, b] = span(q, n);
+    return x + hw*0.6 > a + (b - a)*0.2 && x - hw*0.6 < b - (b - a)*0.2;
+  };
+  // hard level: in the packed street a wanted copy whose way down the street crosses somebody already standing (p.pre)
+  // cannot walk in without walking through him; it then stands in its place from the start, like the extras
+  // (only the copies with a free way walk in). Settled before anybody else is planned, so every walker sees it.
+  // (again until nothing changes: a copy that now stands can be in the way of another copy)
+  for(let changed = true; changed;){
+    changed = false;
+    people.forEach((c, ci)=>{
+      if(!c.target || c.pre !== false) return;
+      if(people.some((q, qi)=>q.pre && onWay(c, M[ci], q, M[qi]))){
+        c.pre = true;
+        c.arrive = -100 + Math.random();
+        changed = true;
+      }
+    });
+  }
   const order = people.map((q, i)=>i).sort((a, b)=>people[a].arrive - people[b].arrive);
   order.forEach((i, k)=>{
     const p = people[i], m = M[i];
     p.side = 0;
-    const earlier = order.slice(0, k).filter(j=>!people[j].skip && people[j].arrive + people[j].walk < p.arrive + p.walk);
+    p.skip = false;
+    // planned again after turnover times are set: start from the walk length the person got in layoutCrowd
+    if(p.walkBase === undefined) p.walkBase = p.walk;
+    p.walk = p.walkBase;
+    // already standing when the round begins (hard level): never walks in, so never blocked
+    if(p.pre) return;
+    // somebody who has already stepped out (addTurnover) is no longer in the way
+    const earlier = order.slice(0, k).filter(j=>!people[j].skip && people[j].arrive + people[j].walk < p.arrive + p.walk
+                                              && !(people[j].leave !== undefined && people[j].leave < p.arrive));
     // 1. down the street: at the depth of every person in between, the walker is on the line to the vanishing point
-    const streetBlocked = earlier.some(j=>{
-      const q = people[j], n = M[j];
-      if(n.y >= m.y - m.hw*0.5) return false;                 // nearer than the spot: never reached
-      const k2 = (n.y - F.hy)/(m.y - F.hy), x = F.vx + (m.x - F.vx)*k2, hw = m.halfW*k2;
-      const [a, b] = span(q, n);
-      return x + hw*0.6 > a + (b - a)*0.2 && x - hw*0.6 < b - (b - a)*0.2;
-    });
+    const streetBlocked = earlier.some(j=>onWay(p, m, people[j], M[j]));
     // 2. from a side: everybody in about the same row, between the edge of the street and the spot, is in the way
     const edgeL = (p.x0 - 0.04)*W, edgeR = (p.x1 + 0.04)*W;
     const sideBlocked = dir=>earlier.some(j=>{
@@ -931,11 +1203,172 @@ function planEntries(people, W, H, place){
       const from = (p.side < 0 ? edgeL : edgeR), stepPx = m.bodyH*0.2;
       p.sideFrom = from/W;
       p.sideN = Math.max(2, Math.round(Math.abs(m.x - from)/stepPx));
-      p.sidePer = 0.42;
+      p.sidePer = 0.34;
       p.walk = p.sideN*p.sidePer + 0.1;
     } else if(streetBlocked && !p.target) p.skip = true;   // no free way in: this person does not come at all
   });
   return people.filter(p=>!p.skip);
+}
+/* Ayelet 19.12.26 - "the number of people by the time: 100 seconds and 20 people is one every 100/20 seconds".
+   The people who really come (after planEntries dropped the ones with no way in) arrive one by one at an even pace
+   over the arrival time, in the order that was planned, so the wanted person's copies stay spread as before */
+function spreadArrivals(people, level){
+  // hard level: the people already standing (layoutCrowd p.pre) are there from the start; only the rest walk in
+  if(people.some(q=>q.pre)){
+    people.forEach(q=>{ if(q.pre) q.arrive = -(q.walk + 1); });
+    const rest = people.filter(q=>!q.pre);
+    if(rest.length > 1){
+      const o = rest.slice().sort((a, b)=>a.arrive - b.arrive);
+      const span = level.fill - 1 - Math.max(...o.slice(-3).map(q=>q.walk)), step = span/(o.length - 1);
+      o.forEach((q, k)=>{ q.arrive = 1 + k*step; });
+    }
+    return;
+  }
+  const order = people.slice().sort((a, b)=>a.arrive - b.arrive), n = order.length;
+  if(n < 2) return;
+  // the last one must be standing before arrivals end (level.fill: 10 seconds before the clock runs out)
+  const lastWalk = Math.max(...order.slice(-3).map(q=>q.walk)), span = level.fill - 1 - lastWalk;
+  const step = span/(n - 1);
+  order.forEach((q, k)=>{ q.arrive = 1 + k*step; });
+  // hard level: the first third (up to the first wanted copy) already stands in the street when the round begins,
+  // so the street is busy from the start. They are the earliest anyway, so every later walk-in was checked against them
+  if(LEVELS.indexOf(level) >= 2){
+    const k0 = Math.round(n*0.35);
+    for(let k = 0; k < k0 && !order[k].target; k++) order[k].arrive = -(order[k].walk + 1);
+  }
+}
+/* Ayelet 19.12.26 - "30 / 50 / 70 people" and "someone new should keep coming in, so you must keep looking".
+   The street holds only about 20 at once, so people who are not the wanted one step out between the stalls (side
+   steps to the edge of their row, fading out) and somebody new walks in to that spot. The wanted person never
+   leaves, so the count is the same. A newcomer is a different character no taller and no wider than the one he
+   replaces, so he hides nobody's face. Every way in and out is checked like the first arrivals (planEntries). */
+const LEAVE_STEP = 0.34;                 // seconds per side step when stepping out
+function exitPlan(p, people, W, H, place){
+  // who stands in this row while p steps out (arrived and not gone yet)
+  const m = measure(p, W, H), t = p.leave, F = floorOf(place, W, H);
+  const span = (q, n)=>q.stroll ? [q.r0*W - n.halfW, q.r1*W + n.halfW] : [n.x - n.halfW, n.x + n.halfW];
+  const edgeL = (p.x0 - 0.04)*W, edgeR = (p.x1 + 0.04)*W;
+  // everybody on the floor while he goes (arrived, and not gone yet)
+  const there = people.filter(q=>q !== p && q.arrive <= t + 4 && !(q.leave !== undefined && q.leave + 2 < t))
+    .map(q=>({q, n: measure(q, W, H)}));
+  const blocked = dir=>there.some(({q, n})=>{
+    // only somebody really in the same row is in the way of a side step
+    if(Math.abs(n.y - m.y) > Math.max(n.hw, m.hw)*1.1) return false;
+    const [a, b] = span(q, n), lo = dir < 0 ? edgeL : m.x, hi = dir < 0 ? m.x : edgeR;
+    return b > lo - m.halfW*0.4 && a < hi + m.halfW*0.4;
+  });
+  const sides = [-1, 1].filter(d=>!blocked(d));
+  if(sides.length){
+    const dir = sides.length === 2 ? (m.x < F.vx ? -1 : 1) : sides[0], to = dir < 0 ? edgeL : edgeR;
+    const n = Math.max(2, Math.round(Math.abs(m.x - to)/(m.bodyH*0.2)));
+    return {to: to/W, n, dur: n*LEAVE_STEP};
+  }
+  // otherwise he turns to the camera and walks out of the picture through the gap in front of him (the same check as
+  // walking in down the street, for everybody nearer than him)
+  const fwdBlocked = there.some(({q, n})=>{
+    if(n.y <= m.y + m.hw*0.5) return false;
+    const k2 = (n.y - F.hy)/(m.y - F.hy), x = F.vx + (m.x - F.vx)*k2, hw = m.halfW*k2;
+    const [a, b] = span(q, n);
+    return x + hw*0.6 > a + (b - a)*0.2 && x - hw*0.6 < b - (b - a)*0.2;
+  });
+  if(fwdBlocked) return null;
+  const P = WALK.person(F, m.x, m.y, m.bodyH), zOut = F.f/(P.c*(H*1.12 - F.hy));
+  return {fwd: true, dur: (P.z - zOut)/(STRIDE*CADENCE)};
+}
+function addTurnover(people, place, level, W, H){
+  const want = level.arrivals || people.length;
+  const pool = placeBodies(place), all = people.slice();
+  const free = ()=>all.filter(p=>!p.target && !p.next);
+  // 1. newcomers: each replaces somebody who came earlier (a newcomer may later be replaced too)
+  let guard = 0;
+  while(all.length < want && guard++ < want*4){
+    const cands = free().filter(a=>a.arrive < level.fill - 30);
+    if(!cands.length) break;
+    const a = pick(cands), ra = realHeight(a.body), wa = a.body.w/a.body.h;
+    const near = b=>all.some(q=>q.body === b && Math.abs(q.y - a.y) < 0.15 && Math.abs(q.x - a.x) < 0.35);
+    let bodies = pool.filter(b=>b !== a.body && realHeight(b) <= ra + 0.03 && b.w/b.h <= wa*1.08 && !near(b));
+    if(!bodies.length) { a.next = 'none'; continue; }
+    const body = pick(bodies);
+    const n = Object.assign({}, a, {body, vi: 0, look: (body.vars || [body.img])[0], flip: Math.random() < .5,
+      light: 0.88 + Math.random()*0.2, target: false, face: null, sprite: null, sp: null, wk: null, side: 0,
+      skip: false, leave: undefined, next: null, prev: a, walkBase: 3 + Math.random()*3, ph: Math.random()*6.28,
+      arrive: Math.min(level.fill - 8, a.arrive + 25 + Math.random()*35)});
+    n.walk = n.walkBase;
+    n.h = PERSP_BODY*PERSP_SCALE*n.depth*realHeight(body)*body.headW/body.h;
+    a.next = n;
+    all.push(n);
+  }
+  all.forEach(p=>{ if(p.next === 'none') p.next = null; });
+  // 2. even pace over the arrival time, then times for stepping out; a pair whose times do not fit is dropped
+  for(let pass = 0; pass < 4; pass++){
+    spreadArrivals(all, level);
+    let dropped = false;
+    all.slice().forEach(a=>{
+      const n = a.next;
+      if(!n) return;
+      const m = measure(a, W, H), est = Math.max(2, Math.round(Math.abs((a.x - (a.x0 + a.x1)/2))*W/(m.bodyH*0.2)) + 3);
+      a.leave = n.arrive - est*LEAVE_STEP - 0.3;
+      if(a.leave < a.arrive + a.walk + 6){ dropPair(all, a); dropped = true; }
+    });
+    if(!dropped) break;
+  }
+  // 3. ways in (newcomers may not find one), then ways out (somebody with no free side stays, and his newcomer goes)
+  let out = planEntries(all, W, H, place);
+  all.forEach(a=>{ if(a.next && !out.includes(a.next)) a.next = null; });
+  out.forEach(a=>{
+    if(!a.next){ a.leave = undefined; return; }
+    a.exit = exitPlan(a, out, W, H, place);
+    if(!a.exit){ out = out.filter(q=>q !== a.next); a.next = null; a.leave = undefined; return; }
+    // now the real number of steps is known: he is gone just before the newcomer starts walking in
+    a.leave = Math.max(a.arrive + a.walk + 3, a.next.arrive - a.exit.dur - 0.3);
+  });
+  out.sort((a, b)=>a.y - b.y);
+  return out;
+}
+/* the whole round is played through once in advance (every quarter second): two people at the same depth whose
+   bodies overlap = one walks through the other. The later one of such a pair (never a wanted copy) does not come;
+   if he was going to replace somebody, that person simply stays. Repeated until nobody collides. */
+function resolveCollisions(people, W, H, place, secs){
+  for(let pass = 0; pass < 8; pass++){
+    const drop = new Set();
+    for(let t = 0; t < secs; t += 0.25){
+      const on = [];
+      people.forEach(p=>{
+        if(t < p.arrive || drop.has(p)) return;
+        const m = motionOf(p, W, H, t, t, place);
+        if(!m.gone) on.push({p, m});
+      });
+      for(let i = 0; i < on.length; i++) for(let j = i + 1; j < on.length; j++){
+        const A = on[i].m, B = on[j].m;
+        if(Math.abs(A.y - B.y) >= Math.min(A.hw, B.hw)*0.5 || Math.abs(A.x - B.x) >= (A.halfW + B.halfW)*0.45) continue;
+        const a = on[i].p, b = on[j].p;
+        if(a.target && b.target) continue;
+        drop.add(a.target ? b : b.target ? a : (a.arrive > b.arrive ? a : b));
+      }
+    }
+    if(!drop.size) return people;
+    drop.forEach(x=>{
+      // the one he would have replaced stays; the one who would have replaced him comes to an empty spot
+      if(x.prev && x.prev.next === x){ x.prev.next = null; x.prev.leave = undefined; x.prev.exit = null; }
+      if(x.next && x.next !== 'none') x.next.prev = null;
+    });
+    people = people.filter(p=>!drop.has(p));
+    // cached walks and stroll plans start fresh
+    people.forEach(p=>{ p.sp = null; p.wk = null; p.lxW = null; });
+  }
+  return people;
+}
+/* take a newcomer out of the plan (and the ones that would have replaced him) */
+function dropPair(all, a){
+  let n = a.next;
+  a.next = null;
+  a.leave = undefined;
+  while(n){
+    all.splice(all.indexOf(n), 1);
+    const nn = n.next;
+    n.next = null;
+    n = nn;
+  }
 }
 /* side steps of a strolling person: a list of moves (to the end of the stretch and back) and pauses, made as time goes on */
 function sidePlan(p, W, m0, t){
@@ -946,8 +1379,8 @@ function sidePlan(p, W, m0, t){
     if(fast) to = sp.dir > 0 ? p.r1 : p.r0;
     else to = Math.max(p.r0, Math.min(p.r1, sp.x + sp.dir*(0.4 + Math.random()*0.6)*(p.r1 - p.r0)));
     const stepPx = m0.bodyH*(fast ? 0.13 : 0.08), n = Math.max(1, Math.round(Math.abs(to - sp.x)*W/stepPx));
-    const per = (fast ? 0.46 : 0.62)/Math.sqrt(Math.max(0.5, Math.abs(p.stroll)/0.03));
-    sp.segs.push({t0: sp.end, x0: sp.x, x1: to, n, per: Math.min(0.75, Math.max(0.36, per))});
+    const per = (fast ? 0.38 : 0.5)/Math.sqrt(Math.max(0.5, Math.abs(p.stroll)/0.03));
+    sp.segs.push({t0: sp.end, x0: sp.x, x1: to, n, per: Math.min(0.6, Math.max(0.3, per))});
     sp.end += n*sp.segs[sp.segs.length - 1].per;
     sp.x = to;
     sp.dir = -sp.dir;
@@ -1018,6 +1451,40 @@ function motionOf(p, W, H, t, clock, place){
     return from(b, s, B.x, B.y, {bx: 0, by: -Math.sin(Math.PI*w)*R.h*0.006, roll: 0,
                 legs: [foot(zf0, Math.sin(Math.PI*w)*R.h*0.03, 0), foot(zf1, 0, 1)], arms: g.arms.map(a=>a*(1 - w))}, alpha);
   }
+  /* 3. stepping out between the stalls to make room for somebody new (addTurnover), fading out on the last step */
+  if(p.leave !== undefined && p.exit && clock >= p.leave){
+    const m0 = measure(p, W, H), s = m0.s, per = LEAVE_STEP, u = clock - p.leave;
+    if(p.lxW !== W){
+      // where he stands when he starts (strollers are somewhere along their stretch)
+      const L = p.leave;
+      p.leave = undefined;
+      p.lx = motionOf(p, W, H, L, L, place).x;
+      p.leave = L;
+      p.lxW = W;
+    }
+    if(p.exit.fwd){
+      // toward the camera and out at the bottom edge, fading as he passes it
+      const F = floorOf(place, W, H), P = WALK.person(F, p.lx, m0.y, m0.bodyH), z = P.z - STRIDE*CADENCE*u;
+      if(u >= p.exit.dur || z <= 0.05) return Object.assign(from(b, s, p.lx, m0.y, {}, 0), {gone: true});
+      const alpha = Math.max(0, Math.min(1, 1 - (WALK.at(F, P, z).y - H*1.0)/(H*0.1)));
+      if(!R.walk){
+        const a = WALK.at(F, P, z);
+        return Object.assign(from(b, a.Hs/R.h, a.x, a.y, {by: -Math.abs(Math.sin(u*6))*R.h*0.008}, alpha), {gone: alpha <= 0});
+      }
+      const fr = WALK.walkFrame(F, P, R, z, 0.05 + CADENCE*u, STRIDE, 1, p.flip);
+      return Object.assign(from(b, fr.s, fr.x, fr.y, fr.pose, alpha), {gone: alpha <= 0});
+    }
+    const n = p.exit.n, k = Math.min(n - 1, Math.floor(u/per)), w = Math.min(1, (u - k*per)/per);
+    const step = (p.exit.to*W - p.lx)/n, x = p.lx + k*step, alpha = Math.max(0, Math.min(1, (n*per - u)/per));
+    const o = !R.walk ? from(b, s, x + step*WALK.smooth(w), m0.y, {by: -Math.abs(Math.sin(u*6))*R.h*0.006}, alpha)
+      : (()=>{
+          const lead = (step > 0) === !p.flip ? 1 : 0, st = WALK.sideStep(w, lead, step/s*fl);
+          return from(b, s, x, m0.y, {bx: st.body, by: -Math.sin(Math.PI*((w*2) % 1))*R.h*0.004, roll: 0,
+                      legs: st.feet.map(f=>({dx: f.dx, dy: 0, lift: f.lift*R.h*0.03})), arms: [0, 0]}, alpha);
+        })();
+    o.gone = alpha <= 0;
+    return o;
+  }
   /* 2. at the spot */
   const m0 = measure(p, W, H), s = m0.s, ts = clock - p.arrive - p.walk;
   if(p.stroll && R.walk){
@@ -1051,7 +1518,140 @@ function idlePose(p, R, ts){
   // the lean starts from upright right after arriving or stopping, so there is no jump
   return {whole: true, bx: 0, by: 0, roll: sh*0.012*Math.min(1, Math.max(0, ts)), legs: [{}, {}], arms: [0, 0]};
 }
-/* ---------- drawing ---------- */
+/* ---------- passers-by (Ayelet 19.12.26) ----------
+   So there is always something moving, and "30 / 50 / 70 people" per place (LEVELS.arrivals) although the street
+   holds about 20 standing: the rest pass through. Two kinds, both on a straight line along the street:
+   - toward the camera (front view, the character's own face): comes from the far end, fading in, and walks out past
+     the camera at the bottom edge;
+   - away from the camera (back view, BACK_BODIES): comes in under the bottom edge, head first, and walks off down the
+     street until he is far away, fading out.
+   Passers-by are never the wanted person and never counted. One goes only when his whole way is free at the moment he
+   is there: every 0.1 s everybody standing, strolling or walking in, and every passer-by already planned, is checked
+   at his depth with both widths. If no lane is free he waits and tries a moment later. */
+function passersFor(place, people, level, W, H){
+  if(!HAS_WALK || !place.floor.bx) return [];
+  const f = place.floor, F = floorOf(place, W, H), out = [];
+  // Ayelet 19.12.26 "why is the middle empty": the walkway always has people in it, at least a few per level
+  const rank0 = Math.max(0, LEVELS.indexOf(level));
+  const extra = Math.max([20, 28, 35][Math.min(2, rank0)], (level.arrivals || 0) - people.length);
+  if(!extra) return [];
+  const every = (level.secs - 12)/extra;
+  // front walkers: characters of this place that really walk, never a wanted copy's character, never a kept one
+  const wanted = new Set(people.filter(p=>p.target).map(p=>p.body.f));
+  const fronts = placeBodies(place).filter(b=>b.rig && b.rig.walk && !wanted.has(b.f));
+  let backs = BACK_BODIES.filter(b=>!people.some(q=>q.body.f === b.back));
+  let t = 2 + Math.random()*2, bagF = [], bagB = [];
+  // Ayelet 19.12.26: one appearance of the wanted person is a passer-by: walks down the middle of the walkway toward
+  // the camera, a bit slower, while the street is still fairly empty (and counted in the answer)
+  // (only in the hard level, the third place - Ayelet 19.12.26)
+  let wantedWalk = IMGS.mainFF && rank0 >= 2 ? 1 : 0, wtT = 8 + Math.random()*10;
+  const wfronts = fronts.filter(b=>b.face && !b.lowres);
+  while(t < level.secs - 4 && out.length < extra + wantedWalk){
+    if(wantedWalk && t >= wtT && wfronts.length){
+      const body = pick(wfronts), rh = realHeight(body), cad = CADENCE*0.82, speed = STRIDE*cad;
+      const y0 = H*1.04, yEnd = (f.hy + PERSP_MIN_T*0.85*(1 - f.hy))*H;
+      const Hs0 = PERSP_BODY*PERSP_SCALE*rh*W*(y0 - F.hy)/(H - F.hy), wr = body.rig.w/body.rig.h;
+      const c = Hs0/(y0 - F.hy), yIn = (H + 2 - c*F.hy)/(1 - c);
+      const zIn = F.f/(c*(yIn - F.hy)), zEnd = F.f/(c*(yEnd - F.hy)), dur = (zEnd - zIn)/speed;
+      const P = AISLE ? WALK.person(F, AISLE.vx + AISLE.xn*(y0 - F.hy), y0, Hs0) : WALK.person(F, W/2, y0, Hs0);
+      let free = true;
+      for(let u = 0; u < dur && free; u += 0.1){
+        const tt = wtT + u, Gp = F.f/(c*(zEnd - speed*u)), half = wr*c*Gp/2*0.75, y = F.hy + Gp, x = F.vx + P.xn*Gp;
+        for(const q of people){
+          if(tt < q.arrive) continue;
+          const m = motionOf(q, W, H, tt, tt, place);
+          if(!m.gone && Math.abs(m.y - y) < m.hw*1.2 && Math.abs(m.x - x) < m.halfW*0.8 + half){ free = false; break; }
+        }
+        for(const q of out){
+          const m = free && passerMotion(q, W, H, tt, place);
+          if(m && Math.abs(m.y - y) < m.s*q.body.rig.h*0.15 && Math.abs(m.x - x) < m.s*q.body.rig.w/2 + half) free = false;
+        }
+      }
+      if(free){
+        const look = (body.vars || [body.img])[0];
+        const q = {body, look, vi: 0, flip: Math.random() < .5, P, zIn, zEnd, dir: 1, cad, dur, t0: wtT, passer: true,
+                   ph: Math.random(), target: true};
+        q.sprite = fittedSprite(q, 'main', IMGS.mainFF);
+        out.push(q);
+        wantedWalk = 0;
+        // nobody else passes in the same character
+        fronts.splice(fronts.indexOf(body), 1);
+        bagF = bagF.filter(b=>b !== body);
+      } else wtT += 0.5;
+      if(wtT > level.secs*0.6) wantedWalk = 0;   // no free way at all: everybody stands, as before
+      continue;
+    }
+    // about one in three walks away (as many back views as there are)
+    const away = backs.length && Math.random() < 0.35;
+    if(away && !bagB.length) bagB = backs.slice().sort(()=>Math.random() - .5);
+    if(!away && !bagF.length) bagF = fronts.slice().sort(()=>Math.random() - .5);
+    const bag = away ? bagB : bagF;
+    if(!bag.length){ t += 1; continue; }
+    const body = bag.pop(), rh = realHeight(body), dir = away ? -1 : 1;
+    const cad = CADENCE*(0.9 + Math.random()*0.15), speed = STRIDE*cad;      // body heights per second
+    // the far end: where the crowd ends; the near end: the head just under the bottom edge
+    const y0 = H*1.04, yEnd = (f.hy + PERSP_MIN_T*0.85*(1 - f.hy))*H;
+    const Hs0 = PERSP_BODY*PERSP_SCALE*rh*W*(y0 - F.hy)/(H - F.hy), wr = body.rig.w/body.rig.h;
+    const c = Hs0/(y0 - F.hy), yIn = (H + 2 - c*F.hy)/(1 - c);
+    const zIn = F.f/(c*(yIn - F.hy)), zEnd = F.f/(c*(yEnd - F.hy)), dur = (zEnd - zIn)/speed;
+    const zAt = u=>dir < 0 ? zIn + speed*u : zEnd - speed*u;
+    // lanes (sideways lines along the street, xn) taken by somebody at the moment the passer is at his depth
+    const bad = [];
+    for(let u = 0; u < dur; u += 0.1){
+      const tt = t + u, Gp = F.f/(c*zAt(u)), half = wr*c*Gp/2*0.75, y = F.hy + Gp;
+      const block = (x, hw, halfW)=>{
+        if(Math.abs(hw.y - y) > hw.hw*1.2) return;
+        bad.push([(x - halfW*0.8 - half - F.vx)/Gp, (x + halfW*0.8 + half - F.vx)/Gp]);
+      };
+      people.forEach(q=>{
+        if(tt < q.arrive) return;
+        const m = motionOf(q, W, H, tt, tt, place);
+        if(!m.gone) block(m.x, m, m.halfW);
+      });
+      out.forEach(q=>{
+        const m = passerMotion(q, W, H, tt, place);
+        if(!m) return;
+        const hs = m.s*q.body.rig.h;
+        block(m.x, {y: m.y, hw: hs*0.12}, m.s*q.body.rig.w/2);
+      });
+    }
+    const lanes = [];
+    // 25 lines across the street, plus 3 in the middle of the walkway
+    const xs = [];
+    for(let i = 0; i < 25; i++) xs.push((f.bx[0] + (f.bx[1] - f.bx[0])*(0.06 + 0.88*i/24))*W);
+    if(AISLE) [-0.3, 0, 0.3].forEach(k=>xs.push(AISLE.vx + (AISLE.xn + k*AISLE.half)*(y0 - F.hy)));
+    for(const x0 of xs){
+      const P = WALK.person(F, x0, y0, Hs0);
+      if(!bad.some(r=>P.xn > r[0] && P.xn < r[1])) lanes.push(P);
+    }
+    if(!lanes.length){
+      // no free way right now: try again a moment later
+      bag.push(body);
+      t += 0.5;
+      continue;
+    }
+    // the walkway first (that is where people walk), and coming / going keep to their own side of it
+    const inWay = AISLE ? lanes.filter(P=>Math.abs(P.xn - AISLE.xn) < AISLE.half*0.6) : [];
+    const own = inWay.filter(P=>(P.xn - AISLE.xn)*dir >= 0);
+    const P = pick(own.length ? own : inWay.length ? inWay : lanes);
+    out.push({body, look: (body.vars || [body.img])[0], flip: Math.random() < .5, P, zIn, zEnd, dir,
+              cad, dur, t0: t, passer: true, ph: Math.random()});
+    t += every*(0.6 + Math.random()*0.8);
+  }
+  return out;
+}
+/* where a passer-by is now (motionOf-like), or null when he is not on the floor */
+function passerMotion(q, W, H, t, place){
+  const u = t - q.t0;
+  if(u < 0 || u > q.dur) return null;
+  const F = floorOf(place, W, H), R = q.body.rig, phi = q.ph + q.cad*u, speed = STRIDE*q.cad;
+  // away: deeper all the time, a negative stride puts the leading foot further away; toward: the usual walk
+  const fr = q.dir < 0 ? WALK.walkFrame(F, q.P, R, q.zIn + speed*u, phi, -STRIDE, 1, q.flip)
+                       : WALK.walkFrame(F, q.P, R, q.zEnd - speed*u, phi, STRIDE, 1, q.flip);
+  // the far end fades (out when going away, in when coming); the near end is the bottom edge itself
+  const alpha = q.dir < 0 ? Math.min(1, (q.dur - u)/0.9) : Math.min(1, u/0.9);
+  return {s: fr.s, x: fr.x, y: fr.y, pose: fr.pose, alpha};
+}/* ---------- drawing ---------- */
 function drawPerson(c, p, W, H, t, clock, mo){
   if(t !== undefined && t < p.arrive) return;
   const b = p.body;
@@ -1116,10 +1716,15 @@ function drawScene(cv, place, people, W, H, dpr, mark, t, clock, view){
   } else if(IMGS[place.key]) c.drawImage(IMGS[place.key], 0, 0, W, H);
   if(HAS_WALK && t !== undefined){
     // while people move, whoever is closer to the camera right now is drawn over the others
-    people.filter(p=>t >= p.arrive).map(p=>({p, mo: motionOf(p, W, H, t, clock, place)}))
-      .sort((a, b)=>a.mo.y - b.mo.y)
+    const all = people.filter(p=>t >= p.arrive).map(p=>({p, mo: motionOf(p, W, H, t, clock, place)})).filter(o=>!o.mo.gone);
+    // passers-by of the running round (not in the solution or the close-up pictures)
+    if(!mark && G && G.people === people && G.passers) G.passers.forEach(q=>{
+      const mo = passerMotion(q, W, H, clock, place);
+      if(mo) all.push({p: q, mo});
+    });
+    all.sort((a, b)=>a.mo.y - b.mo.y)
       .forEach(o=>drawPerson(c, o.p, W, H, t, clock, o.mo));
-  } else people.forEach(p=>drawPerson(c, p, W, H, t, clock));
+  } else people.filter(p=>p.leave === undefined || !p.exit).forEach(p=>drawPerson(c, p, W, H, t, clock));   // who stepped out is not in the end picture
   if(mark){
     // solution view: circle every copy of the wanted person
     people.filter(p=>p.target).forEach(p=>{
@@ -1355,10 +1960,21 @@ async function startRound(){
   VIEW = {z: 1, ox: 0, oy: 0};
   // nobody may hide anybody: people are spread out until every face is visible
   CROWD_PACKED = !!p.floor.bx;
+  HARD = CROWD_PACKED && R >= 2;
+  BACK_ONLY = new Set(p.floor.bx ? BACK_BODIES.slice().sort(()=>Math.random() - .5).slice(0, BACK_ONLY_COUNT).map(b=>b.back) : []);
+  setAisle(p, W, H);
   let people = unhide(layoutCrowd(p, L), W, H);
   const truth = assignFaces(people, L, W, H);
-  if(p.floor.bx) people = planEntries(people, W, H, p);
-  G = {round: R, people, truth, W, H, dpr, running:false};
+  if(p.floor.bx) people = copiesOutOfAisle(people, W, H);
+  if(p.floor.bx){
+    people = planEntries(people, W, H, p);
+    spreadArrivals(people, L);
+    // turnover (addTurnover + resolveCollisions) is written but OFF: in the packed street most newcomers found no way
+    // in (15-21 arrivals instead of 30/50/70) and some still crossed people (19.12.26). Kept for the next design.
+  } else spreadArrivals(people, L);
+  const passers = passersFor(p, people, L, W, H);
+  // the copies are counted again here: in the hard street a copy stuck in the walkway may have left (copiesOutOfAisle)
+  G = {round: R, people, truth: Math.min(truth, people.filter(q=>q.target).length) + passers.filter(q=>q.target).length, W, H, dpr, running:false, passers};
   // hide the picture during the countdown so nobody gets a head start
   const cv = $('cv'); cv.width = cv.height = 1;
   startAmbience(p.key);
@@ -1486,6 +2102,23 @@ function showCloseups(){
       fig.appendChild(cap);
       box.appendChild(fig);
     });
+  // the wanted person who walked through the street (not in the picture any more): his head from the fitted picture
+  (G.passers || []).filter(q=>q.target).forEach(q=>{
+    // the fitted picture may be bigger than the character's own units: k = its pixels per unit
+    const b = q.body, img = q.sprite, k = (img.width || b.w)/b.w, c = document.createElement('canvas'), side = b.headW*2.6*k;
+    c.width = c.height = 300;
+    const cx = c.getContext('2d');
+    cx.fillStyle = '#2a1a22';
+    cx.fillRect(0, 0, 300, 300);
+    if(q.flip){ cx.translate(300, 0); cx.scale(-1, 1); }
+    cx.drawImage(img, b.headCx*k - side/2, b.neckY*k - side*0.62, side, side, 0, 0, 300, 300);
+    const fig = document.createElement('figure');
+    fig.appendChild(c);
+    const cap = document.createElement('figcaption');
+    cap.textContent = (box.children.length + 1) + ' 🚶 ' + g('עבר','עברה') + ' ברחוב';
+    fig.appendChild(cap);
+    box.appendChild(fig);
+  });
   box.hidden = false;
 }
 $('nextRoundBtn').addEventListener('click', ()=>{
