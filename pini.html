@@ -223,6 +223,9 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 .order .copy{font:inherit;font-size:14px;border:0;border-radius:10px;padding:3px 10px;background:#e8b45a;color:#1a2340;cursor:pointer}
 .nettip{max-width:620px;margin:22px auto 0;background:#13284f;border:2px dashed #6f8fcf;border-radius:18px;padding:14px 16px;text-align:center;line-height:1.7}
 .wa{display:inline-block;margin-top:10px;background:#25d366;color:#fff;text-decoration:none;font:700 18px Rubik,Arial,sans-serif;padding:10px 22px;border-radius:999px}
+/* 20.12.26 (Ayelet "the site should be fast"): pages cross-fade instead of flashing white between clicks */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
 </style>
 </head>
 <body>
@@ -243,8 +246,8 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
     <span class="lamp d" style="--x:94.6%;--y:25.8%;--dl:1.3s" aria-hidden="true"></span>
     <span class="lamp m" style="--x:5.9%;--y:36.3%" aria-hidden="true"></span>
     <span class="lamp m" style="--x:89.3%;--y:11%;--dl:1.3s" aria-hidden="true"></span>
-    <img class="hatfx d" src="pini-hat.webp" alt="" aria-hidden="true">
-    <img class="hatfx m" src="pini-hat.webp" alt="" aria-hidden="true">
+    <img class="hatfx d" src="pini-hat-120.webp" width="120" height="62" decoding="async" alt="" aria-hidden="true">
+    <img class="hatfx m" src="pini-hat-120.webp" width="120" height="62" decoding="async" alt="" aria-hidden="true">
     <span class="glassfx d" aria-hidden="true"><img src="pini-glass.webp" alt=""></span>
     <span class="glassfx m" aria-hidden="true"><img src="pini-glass-phone.webp" alt=""></span>
     <span class="tw" style="--x:50%;--y:5%;--d:0s" aria-hidden="true"></span>
@@ -281,7 +284,7 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
       <p>יש לנו נעדר, ופיני רוצה לראות שאתם בלשים אמיתיים לפני שיוצאים לחפש את המבוקש. שלושה מבחנים, והוא מסביר הכל בעצמו.</p>
       <p>כל קבוצה משחקת מהטלפון שלה. מתאים לילדים ולמבוגרים ביחד.</p>
     </div>
-    <div class="vid" id="siteVid"><video src="pini-video.mp4" controls playsinline preload="metadata" poster="pini-poster.webp"></video><p class="soon" hidden>הסרטון של פיני בהכנה</p></div>
+    <div class="vid" id="siteVid"><video src="pini-video.mp4" controls playsinline preload="none" poster="pini-poster.webp"></video><p class="soon" hidden>הסרטון של פיני בהכנה</p></div>
   </div>
 </section>
 
@@ -478,6 +481,22 @@ siteVideo.addEventListener('error', () => {
 });
 document.querySelectorAll('.ehat').forEach(a => a.addEventListener('click', () => { const s = document.getElementById('pe'); if (s) s.value = a.dataset.ev; }));
 </script>
-<script type="module" src="pini-buy.js"></script>
+<script>
+/* 20.12.26 (Ayelet "the site should be fast"): the order form and its server code (Firebase, ~150KB) load after the page
+   has painted, or at once when somebody starts typing in it; the price shows "in a moment" until then */
+(function(){
+  let done = false;
+  const go = ()=>{
+    if(done) return;
+    done = true;
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'pini-buy.js';
+    document.body.appendChild(s);
+  };
+  addEventListener('load', ()=>setTimeout(go, 300));
+  document.addEventListener('focusin', e=>{ if(e.target.closest && e.target.closest('input,select,textarea')) go(); });
+})();
+</script>
 </body>
 </html>

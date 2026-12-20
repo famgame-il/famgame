@@ -35,6 +35,9 @@ h1{margin:0 0 4px;font-size:clamp(26px,6vw,36px);font-weight:900}
 .card.saba b{color:#ffd98a}
 .card.saba .go{background:linear-gradient(#f5c95c,#c98a1b);color:#2a1606}
 .card.saba .tag{background:#c0592b}
+/* 20.12.26 (Ayelet "the site should be fast"): pages cross-fade instead of flashing white between clicks */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
 </style>
 </head>
 <body>
@@ -45,7 +48,7 @@ h1{margin:0 0 4px;font-size:clamp(26px,6vw,36px);font-weight:900}
   <div class="cards">
     <a class="card saba" href="/simcha.html">
       <span class="tag">בהרצה</span>
-      <img class="pic" src="/saba-card.webp" width="900" height="600" alt="סבא שמחה פותח ידיים לשלום">
+      <img class="pic" src="/saba-card-640.webp" width="640" height="426" fetchpriority="high" decoding="async" alt="סבא שמחה פותח ידיים לשלום">
       <b>סבא שמחה</b>
       <span class="d">משחק משפחתי לכל השנה: שאלות, תמונות וצחוקים לכל הדורות.</span>
       <span class="d"><b style="font-size:inherit">👥 מינימום 10 משתתפים, לפחות 3 קבוצות</b></span>
@@ -53,7 +56,7 @@ h1{margin:0 0 4px;font-size:clamp(26px,6vw,36px);font-weight:900}
     </a>
     <a class="card pini" href="/pini.html">
       <span class="tag">בהרצה</span>
-      <img class="pic" style="object-fit:contain" src="/pini-hero.webp" width="900" height="600" alt="פיני הבלש">
+      <img class="pic" style="object-fit:contain" src="/pini-hero-640.webp" width="640" height="326" loading="lazy" decoding="async" alt="פיני הבלש">
       <b>פיני הבלש 🕵️</b>
       <span class="d">הדמות המרכזית של האירוע נעלמה, ופיני מגייס את כולם לחקירה.</span>
       <span class="go">לפרטים ולהזמנה</span>

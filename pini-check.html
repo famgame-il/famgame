@@ -119,7 +119,7 @@ async function run() {
   const fatal = blocked.length > 0;
   out.innerHTML = 'מכינים את רשימת הדמויות של המשחק… ⏳';
   let crowd = null;
-  try { crowd = (await withTimeout(fetch(G + 'חומרים/גופים/bodies.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))), 15000)).filter(b => !b.off)   /* Ayelet 19.12.26: only the figures of the religious game - the women of the secular option are not checked (no filter there) */.map(b => G + 'חומרים/גופים/' + b.f + '.png'); }
+  try { crowd = (await withTimeout(fetch(G + 'חומרים/גופים/bodies.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))), 15000)).filter(b => !b.off)   /* Ayelet 19.12.26: only the figures of the religious game - the women of the secular option are not checked (no filter there) */.map(b => G + 'חומרים/גופים/' + b.f + '.webp'); }   /* 19.12.26: the game now loads the WebP copies (PNG only as a fallback) */
   catch (e) { console.warn('bodies', e); }
   if (!crowd) { bad.push(`❌ ${CROWD}: הרשימה שלהן לא נטענה`); badFiles.push(G + 'חומרים/גופים/bodies.json'); screenOnly = false; }
   const ALL = GROUPS.concat(crowd ? [[CROWD, crowd, 'img']] : [], GAME);
