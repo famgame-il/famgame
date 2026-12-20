@@ -4251,7 +4251,13 @@ function nextText(st) {
   if (now >= nextAt) return '⏭️ עוברים לשלב הבא…';
   return `⏭️ אלקנה עובר לשלב הבא בעוד <strong>${fmtClock(nextAt - now)}</strong>`;
 }
-window.groupStartVote = function () { const c = groupCtx; if (elkGate()) return; if (c) updateGroupDoc(c, { startVoteAt: serverTimestamp() }).catch(e => console.warn(e)); };
+window.groupStartVote = function () {
+  const c = groupCtx; if (elkGate()) return;
+  /* Ayelet 20.12.26 ("after 'כולנו כאן' - a message 'are you sure?', because it starts: check that no group is missing") */
+  const n = (c && c.allGroups || []).length;
+  if (!confirm(`בטוחים שכולם כאן? המשחק יתחיל, וקבוצה שעוד לא הצטרפה לא תוכל להיכנס.\nבדקו שאין קבוצה שחסרה${n ? ` (הצטרפו ${n} קבוצות)` : ''}.`)) return;
+  if (c) updateGroupDoc(c, { startVoteAt: serverTimestamp() }).catch(e => console.warn(e));
+};
 window.groupHold = function () { const c = groupCtx; if (c) updateGroupDoc(c, { holdAt: serverTimestamp() }).catch(e => console.warn(e)); };
 window.groupShort = function (n) {
   if (elkGate()) return;
