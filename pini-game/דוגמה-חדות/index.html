@@ -108,6 +108,9 @@ PARTS.forEach(p => { p.el = new Image(); p.el.src = SCENES[p.scene].dir + p.img;
 let W = SCENES[0].W, H = SCENES[0].H, sceneNow = 0;
 /* each detail: a ping, 2 seconds to look at it, then 20 seconds to search; between the pictures a short break */
 const PREP = 2, SECONDS = 20, SHOW = 4, CLOSE_PX = 22, BETWEEN = 3;
+/* Ayelet 20.12.26: a spot tapped before the time ran out may still be confirmed for up to 3 more seconds */
+const GRACE = 3;
+let revealEl = SECONDS;
 if (PINI_EMBED.on) document.body.classList.add('embed');
 PINI_EMBED.current = () => score;
 const $ = id => document.getElementById(id);
@@ -287,8 +290,11 @@ function onTick() {
   $('timer').classList.toggle('low', left <= 5);
   $('barIn').style.transform = 'scaleX(' + Math.max(0, 1 - el / SECONDS) + ')';
   if (!revealed && left <= 5 && left >= 1 && left !== lastBeep) { lastBeep = left; beep(880, 160); }
-  if (!revealed && el >= SECONDS) reveal();
-  if (el >= SECONDS + SHOW) next();
+  /* time is up, but a spot tapped in time still waits for "yes" (at most GRACE seconds) */
+  const waiting = pending && !tapped && el < SECONDS + GRACE;
+  if (!revealed && el >= SECONDS && waiting) $('msg').textContent = '⏳ הזמן נגמר, אבל הספקתם ללחוץ! מאשרים?';
+  if (!revealed && el >= SECONDS && !waiting) { revealEl = el; reveal(); }
+  if (revealed && el >= revealEl + SHOW) next();
 }
 /* light up where the detail really was */
 function reveal() {
@@ -355,6 +361,8 @@ function nextScene() {
 let pending = null;
 $('scene').addEventListener('click', e => {
   if (tapped || revealed || Date.now() < t0 || document.body.classList.contains('screen')) return;
+  /* after the time is up only a spot already marked may be moved, no new first tap */
+  if (!pending && (Date.now() - t0) / 1000 >= SECONDS) return;
   const r = $('scene').getBoundingClientRect();
   pending = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, near: Math.max(CLOSE_PX * W / r.width, 14) };
   let m = document.querySelector('.pend');
