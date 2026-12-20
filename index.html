@@ -3300,7 +3300,7 @@ function certBtnHtml(rows, tops, myId, winAt, after /* (25.11.26) the "מה בא
   const place = tops.indexOf(r.total); certData = { name: String(r.name || ''), total: r.total, place };
   /* Ayelet 18.11.26 - "at the end Elkana says: friends, want a picture? - and the picture goes in together with Elkana", with the group's place on top */
   const selfie = myId ? `<div class="selfie-box"><img src="./how-elkana-heart.webp" class="selfie-elk" alt="" width="120" height="119"><div><p class="selfie-q">חברים, רוצים תמונה איתי? 📸</p><p class="smallnote" style="margin:2px 0 8px">כולם נכנסים לתמונה, ואני מצטרף! התמונה נשארת רק בטלפון שלכם.</p><label class="buy selfie-btn">📸 מצטלמים עם אלקנה<input type="file" accept="image/*" capture="user" hidden onchange="window.selfieTaken(this)"></label></div></div><div id="selfieOut"></div>` : '';
-  /* Ayelet 18.11.26 - first place wins a (joking) family vacation + a real 50% voucher: they send the photo on WhatsApp and get a personal one-time code */
+  /* Ayelet 18.11.26 - first place wins a (joking) family vacation + a real 15% voucher (was 50% until 20.12.26): they send the photo on WhatsApp and get a personal one-time code */
   /* (18.11.26, Ayelet: "do not show the text of what he says - only while he says it") - Elkana says it in his voice (elkana-prize.mp3)
      a moment after the winners are revealed, the words appear one line at a time as he speaks, and the prize box opens only after he finishes */
   /* Ayelet 29.11.26 ("the win comes only to the winners - 'הפרס שלכם'. I want everyone to see it - all the phones, all the groups see the
@@ -3310,8 +3310,8 @@ function certBtnHtml(rows, tops, myId, winAt, after /* (25.11.26) the "מה בא
   const win = place === 0;
   const winNames = rows.filter(x => tops.indexOf(x.total) === 0).map(w => 'קבוצת ' + esc(w.name)).join(' ו');
   const talk = myId ? `<div class="prize-talk" id="prizeTalk" style="animation-delay:${(winAt || 0) + 3}s" data-cue="prize" data-k="g" data-win="${win ? 1 : 0}" data-who="${winNames}"><img src="./how-elkana-cheer.webp" class="prize-elk" alt="" width="96" height="94"><div class="prize-bubble" id="prizeCap">${win ? '🎁 כשאלקנה מסיים — יש לו משהו מיוחד בשבילכם!' : `🎁 כשאלקנה מסיים — הוא מכריז על הפרס של ${winNames}!`}</div><button class="game-btn" id="prizePlay" type="button" onclick="window.prizePlay()" hidden>▶ לשמוע את אלקנה</button></div>` : '';
-  const prize = myId && win ? talk + `<div class="prize-box" id="prizeBox"${window.__prizeDone ? '' : ' hidden'}><p class="prize-h">🎁 הפרס שלכם!</p><p>🏖️ <strong>זכיתם בחופשה משפחתית!</strong> עכשיו רק תגידו לאבא שייקח אתכם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 50% הנחה למשחק הבא — בחנוכה או בכל משחק אחר, עלינו!</strong></p><div id="prizeCodeBox">${prizeCodeHtml(r.name)}</div><p class="prize-more"><a class="buy" href="./#purchase" target="_blank" rel="noopener">🎟️ להזמנת המשחק הבא ב־50% הנחה</a></p><p class="prize-more">💍 <strong>יש לנו גם משחק לשבע ברכות — אולי מתאים לכם!</strong><br><a class="buy" href="https://getfamgame.com/sheva.html" target="_blank" rel="noopener">💍 למשחק לשבע ברכות</a></p></div>`
-    : myId ? talk + `<div class="prize-box" id="prizeBox"${window.__prizeDone ? '' : ' hidden'}><p class="prize-h">🎁 הפרס של ${winNames}!</p><p>🏖️ <strong>חופשה משפחתית!</strong> רק צריך לשכנע את אבא שייקח אותם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 50% הנחה למשחק הבא!</strong></p><p><strong>כל הכבוד למנצחים! 👏</strong></p><p class="prize-more">💍 <strong>יש לנו גם משחק לשבע ברכות — אולי מתאים לכם!</strong><br><a class="buy" href="https://getfamgame.com/sheva.html" target="_blank" rel="noopener">💍 למשחק לשבע ברכות</a></p></div>` : '';
+  const prize = myId && win ? talk + `<div class="prize-box" id="prizeBox"${window.__prizeDone ? '' : ' hidden'}><p class="prize-h">🎁 הפרס שלכם!</p><p>🏖️ <strong>זכיתם בחופשה משפחתית!</strong> עכשיו רק תגידו לאבא שייקח אתכם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 15% הנחה למשחק הבא — בחנוכה או בכל משחק אחר, עלינו!</strong></p><div id="prizeCodeBox">${prizeCodeHtml(r.name)}</div><p class="prize-more"><a class="buy" href="./#purchase" target="_blank" rel="noopener">🎟️ להזמנת המשחק הבא ב־15% הנחה</a></p><p class="prize-more">💍 <strong>יש לנו גם משחק לשבע ברכות — אולי מתאים לכם!</strong><br><a class="buy" href="https://getfamgame.com/sheva.html" target="_blank" rel="noopener">💍 למשחק לשבע ברכות</a></p></div>`
+    : myId ? talk + `<div class="prize-box" id="prizeBox"${window.__prizeDone ? '' : ' hidden'}><p class="prize-h">🎁 הפרס של ${winNames}!</p><p>🏖️ <strong>חופשה משפחתית!</strong> רק צריך לשכנע את אבא שייקח אותם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 15% הנחה למשחק הבא!</strong></p><p><strong>כל הכבוד למנצחים! 👏</strong></p><p class="prize-more">💍 <strong>יש לנו גם משחק לשבע ברכות — אולי מתאים לכם!</strong><br><a class="buy" href="https://getfamgame.com/sheva.html" target="_blank" rel="noopener">💍 למשחק לשבע ברכות</a></p></div>` : '';
   if (myId && place === 0) setTimeout(() => window.loadPrizeCode(r.name), 0);
   return `${prize}${selfie}${after || ''}<div class="cert-box"><button class="${myId ? 'game-btn' : 'buy'}" type="button" onclick="window.shareCert(this)">🏅 ${place === 0 ? 'תעודת ניצחון' : 'תעודה'} לשיתוף בוואטסאפ</button>${myId ? '' : `<p class="smallnote">התעודה של הקבוצה המנצחת — אפשר לשלוח לה.</p>`}<div id="certOut"></div></div>`;
 }
@@ -3319,8 +3319,8 @@ function certBtnHtml(rows, tops, myId, winAt, after /* (25.11.26) the "מה בא
    Only this group can read it. Until it arrives - "מכינים לכם קוד"; if it never comes (a test game / no connection) - WhatsApp to us. */
 function prizeCodeHtml(name) {
   const code = window.__prizeCode;
-  if (code) return `<p class="prize-code-label">הקוד האישי שלכם:</p><p class="prize-code" dir="ltr">${esc(code)}</p><button class="game-btn" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}');this.textContent='הועתק ✓'">📋 העתקת הקוד</button><p class="smallnote" style="margin-top:6px">50% הנחה על משחק אחד. כותבים את הקוד בטופס הרכישה, בשדה ”קוד קופון”. כדאי לצלם את המסך עכשיו — אחרי המשחק הקוד לא יופיע כאן שוב.</p>`;
-  if (window.__prizeCode === '') return `<p class="smallnote">הקוד שלכם יגיע אלינו — שלחו לנו הודעה, ונשלח לכם אותו:</p><a class="buy" href="#" data-wa data-wa-text="${esc(`היי! 🏆 ניצחנו במשחק המשפחה (קבוצת ${name}) — נשמח לקוד ה־50% למשחק הבא 🎁`)}" target="_blank" rel="noopener">📤 שליחת הודעה בוואטסאפ</a>`;
+  if (code) return `<p class="prize-code-label">הקוד האישי שלכם:</p><p class="prize-code" dir="ltr">${esc(code)}</p><button class="game-btn" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}');this.textContent='הועתק ✓'">📋 העתקת הקוד</button><p class="smallnote" style="margin-top:6px">15% הנחה על משחק אחד. כותבים את הקוד בטופס הרכישה, בשדה ”קוד קופון”. כדאי לצלם את המסך עכשיו — אחרי המשחק הקוד לא יופיע כאן שוב.</p>`;
+  if (window.__prizeCode === '') return `<p class="smallnote">הקוד שלכם יגיע אלינו — שלחו לנו הודעה, ונשלח לכם אותו:</p><a class="buy" href="#" data-wa data-wa-text="${esc(`היי! 🏆 ניצחנו במשחק המשפחה (קבוצת ${name}) — נשמח לקוד ה־15% למשחק הבא 🎁`)}" target="_blank" rel="noopener">📤 שליחת הודעה בוואטסאפ</a>`;
   return '<p class="prize-code-wait">⏳ מכינים לכם קוד הנחה אישי…</p>';
 }
 window.loadPrizeCode = async function (name) {
@@ -3337,14 +3337,14 @@ window.loadPrizeCode = async function (name) {
 };
 /* the words Elkana says, by the second in elkana-prize.mp3 (17.75 s since 18.11.26) - shown only when he gets to them */
 /* (18.11.26, Ayelet: "the text comes a little before he says it") - each line starts exactly when he starts saying it (measured from the pauses in the file) */
-const PRIZE_CAPS = [[0.4, 'וואו! זכיתם!!! 🎉'], [2.4, 'והפרס הגדול הוא…'], [4.1, '🏖️ חופשה משפחתית!'], [6.5, 'אה…'], [7.3, 'רגע. עכשיו רק צריך לשכנע את אבא לשלם 😅'], [9.6, 'בארץ או בחוץ לארץ — אני לא מתערב.'], [12.7, 'אני חשמונאי, לא סוכן נסיעות! 😄'], [14.95, 'אבל שובר של 50% למשחק הבא? 🎟️' /* 25.11.26 Ayelet: he does not say "זה כבר עלינו" */]];
+const PRIZE_CAPS = [[0.4, 'וואו! זכיתם!!! 🎉'], [2.4, 'והפרס הגדול הוא…'], [4.1, '🏖️ חופשה משפחתית!'], [6.5, 'אה…'], [7.3, 'רגע. עכשיו רק צריך לשכנע את אבא לשלם 😅'], [9.6, 'בארץ או בחוץ לארץ — אני לא מתערב.'], [12.7, 'אני חשמונאי, לא סוכן נסיעות! 😄'], [14.95, 'ושובר של 15% הנחה למשחק הבא 🎟️' /* 25.11.26 Ayelet: he does not say "זה כבר עלינו" */]];
 /* (18.11.26, Ayelet) the end "send the photo on WhatsApp and get a code" was cut from the file (17.75 s) - the code now shows on the screen by itself */
 /* phones (mainly iPhone) block sound that was not started by a touch: the first touch in the game "opens" the sound for the drums,
    the fanfare and Elkana's prize voice, so they can play later by themselves */
 document.addEventListener('pointerdown', function unlockGameSound() {
   if (!groupCtx && !managerCtx) return;
   try { audioCtx(); } catch (e) { }
-  if (groupCtx && !window.__prizeAudio) { const a = window.__prizeAudio = new Audio('./elkana-prize.mp3?v=2'); a.preload = 'auto'; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+  if (groupCtx && !window.__prizeAudio) { const a = window.__prizeAudio = new Audio('./elkana-prize.mp3?v=3'); a.preload = 'auto'; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
 }, { passive: true });
 window.prizePlay = function () {
   /* (27.11.26) never over Elkana: while he talks a press only says why (and it plays by itself after his last line) */
@@ -3352,7 +3352,7 @@ window.prizePlay = function () {
   window.__prizeDue = false;
   const cap = document.getElementById('prizeCap'), btn = document.getElementById('prizePlay'), talk = document.getElementById('prizeTalk'); if (!cap) return;
   const showBox = () => { window.__prizeDone = true; const b = document.getElementById('prizeBox'); if (b) b.hidden = false; };
-  const a = window.__prizeAudio || (window.__prizeAudio = new Audio('./elkana-prize.mp3?v=2'));
+  const a = window.__prizeAudio || (window.__prizeAudio = new Audio('./elkana-prize.mp3?v=3'));
   try { hostAudio().pause(); } catch (e) { } /* never two of Elkana's voices together */
   /* (29.11.26) on the other groups' phones Elkana talks to the winners - the first line says to whom */
   const mineWin = talk.dataset.win !== '0', who = talk.dataset.who || 'המנצחים';
@@ -4107,7 +4107,15 @@ function startGroup(gameId) {
   if (!(history.state && history.state.screen === 'play')) history.pushState({ screen: 'play' }, '');
   const c = groupCtx, r = () => renderGroup();
   /* Ayelet 18.12.26 ("the projector and the phones are not in sync - you hear it twice"): does a projector play the videos itself? */
-  playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'screens'), s => { c.scrAudio = s.docs.map(d => d.data()); }, () => { c.scrAudio = []; }));
+  playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'screens'), s => {
+    c.scrAudio = s.docs.map(d => d.data());
+    /* Ayelet 20.12.26 ("I skipped on the projector and it did not skip on my phone"): the projector's "⏭️ דילוג" (screens vidSkip =
+       stage:enteredAt) ends the same shared video here too */
+    try {
+      const st = c.state, key = st && st.stage + ':' + tsMs(st.enteredAt), ov = document.getElementById('vidOverlay');
+      if (ov && ov._finish && !ov._replay && c.scrAudio.some(d => d.vidSkip === key)) ov._finish();
+    } catch (e) { }
+  }, () => { c.scrAudio = []; }));
   playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), s => {
     srvSample(s); /* (30.11.26) the projector mode: the server's clock */
     // המשחק נמחק (יום אחרי המשחק) — מודיעים במקום להיתקע
@@ -4414,6 +4422,7 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
     setTimeout(() => closeVideoOverlay(), 300); return;
     next.hidden = false; ov.querySelector('.vid-bar').hidden = true; try { next.focus(); } catch (e) { }
   };
+  ov._finish = () => { try { v.pause(); } catch (e) { } finish(); }; ov._replay = !!replay; /* (20.12.26) the projector's skip */
   next.onclick = () => closeVideoOverlay();
   ov.querySelector('#vidBack').onclick = () => { v.currentTime = Math.max(0, v.currentTime - 5); v.play().catch(() => { }); };
   v.onclick = () => { v.paused ? v.play().catch(() => { }) : v.pause(); };
@@ -4620,9 +4629,10 @@ function floatBarHtml(c, st, isScr) {
   if (cd) {
     /* the number itself is written by floatBarTick (data-fb-left) - the bar and its button are not redrawn every second */
     const left = Math.max(0, Math.ceil((cd.go - srvNow()) / 1000));
-    const who = cd.by === 'admin' ? 'עוברים לשלב הבא' : 'מנהל/ת המשחק העביר/ה לשלב הבא';
+    /* (20.12.26, Ayelet: "it should say: there is a majority, moving on") by 'stuck' = most groups pressed "המשחק תקוע?" */
+    const who = cd.by === 'stuck' ? 'רוב הקבוצות לחצו ”המשחק תקוע?” — יש רוב, ממשיכים' : cd.by === 'admin' ? 'עוברים לשלב הבא' : 'מנהל/ת המשחק העביר/ה לשלב הבא';
     return `<div style="${big};font-weight:bold">⏭️ ${who}</div><div style="${big}">${left > 0 ? `בעוד <strong data-fb-left="${cd.go}">${left}</strong> שניות…` : 'עוברים…'}</div>`
-      + (mgr && left > 0 ? `<button class="buy" type="button" style="margin-top:8px" onclick="window.managerCancel(this)">✋ ביטול — ממשיכים בשלב</button>` : '');
+      + (mgr && left > 0 && cd.by !== 'stuck' ? `<button class="buy" type="button" style="margin-top:8px" onclick="window.managerCancel(this)">✋ ביטול — ממשיכים בשלב</button>` : '');
   }
   /* (08.12.26, Ayelet: "a group got stuck - why can't I move on?") a press that could not start the game (fewer than 2 groups with
      photos) - the manager sees why, for 20 s (state.pushBlocked, written by the server) */
@@ -5215,6 +5225,13 @@ const LEARN_TITLE = '<h3 class="learn-title">📖 בואו נבין מה צרי�
 // תזכורת קצרה למעלה ברגע שהשלב נפתח
 function quickTip(t) { return `<div class="quick-tip">👉 ${t}</div>`; }
 function gotItHtml(c, k) {
+  /* Ayelet 20.12.26 (Saba: "after the explanation no 'הבנתי' - the time ends and the stage starts at once") - no button and no word 'הבנתי' */
+  if (GAME_KIND === 'simcha' && AUTO_LEARN[k]) {
+    if (!(c.group.gotIt && c.group.gotIt[k])) return '';
+    const n = (c.allGroups || []).length, need = Number(c.state && c.state.minGroups) || 2;
+    if (k === 's1' && n < need) return `<div class="gotit done"><strong>מחכים שיצטרפו עוד קבוצות</strong>: הצטרפו ${n}, צריך לפחות ${need}. שלחו לשאר הקבוצות את הקישור למשחק.</div>`;
+    return '<div class="gotit done">מתחילים! עוד רגע כל הקבוצות מוכנות.</div>';
+  }
   /* 11.11.26 (Ayelet waited alone and the text promised "at most 3 minutes"): stage 1 opens only when enough groups joined -
      say how many joined and how many are still missing; the 3-minute limit is only for stages 2 and 3 */
   if (c.group.gotIt && c.group.gotIt[k] && k === 's1') {
@@ -5243,15 +5260,16 @@ function gotItHtml(c, k) {
 const AUTO_LEARN_SECS = 30, AUTO_LEARN_LINE_MS = 3500;
 const AUTO_LEARN = {
   /* (19.12.26, Ayelet: "short and clear") - 4 short lines per stage */
-  s1: ['כל אחד: שם + צילום פנים 📸', 'כולם הצטלמו? ”העלינו ואנחנו מוכנים” ✅', 'מנחשים: של מי העיניים? 👀', 'בוחרים שם ← ”סיימתי”. מהר = יותר נקודות ⚡'],
-  s2: ['3 תמונות. לוחצים כדי להגדיל 🔍', 'עונים על השאלה ← ”הבא”', 'לפני האחרונה: גלגל המזל 🎡', 'נכון ומהר = יותר נקודות ⚡'],
-  s3: ['קודם: בדיקת מיקרופון 🎤', 'מקליטים תשובה בטלפון 📱', 'הקולות משתנים… 😂', 'מנחשים מי אמר: מקלידים שם ובוחרים']
+  /* (20.12.26, Ayelet: "in the explanation remove the emojis") */
+  s1: ['כל אחד: שם + צילום פנים', 'כולם הצטלמו? ”העלינו ואנחנו מוכנים”', 'מנחשים: של מי העיניים?', 'בוחרים שם ← ”סיימתי”. מהר = יותר נקודות'],
+  s2: ['3 תמונות. לוחצים כדי להגדיל', 'עונים על השאלה ← ”הבא”', 'לפני האחרונה: גלגל המזל', 'נכון ומהר = יותר נקודות'],
+  s3: ['קודם: בדיקת מיקרופון', 'מקליטים תשובה בטלפון', 'הקולות משתנים…', 'מנחשים מי אמר: מקלידים שם ובוחרים']
 };
 function autoLearnInner(inner, k) {
   /* the long "what to do" list (nowBox with <ol>) goes; the rest stays (the stage title, "you joined - group N") */
   const rest = String(inner).replace(/<div class="now-box"><strong>👉[\s\S]*?<\/ol>(?:<p[^>]*>[\s\S]*?<\/p>)?<\/div>/g, '');
-  const box = `<div class="auto-learn" data-k="${k}"><h3 class="learn-title">📖 בואו נבין שוב מה עושים</h3>`
-    + `<div class="auto-clock" role="timer" aria-live="off"><span>⏳</span><b class="auto-left">${AUTO_LEARN_SECS}</b><small>שניות ומתחילים</small></div>`
+  const box = `<div class="auto-learn" data-k="${k}"><h3 class="learn-title">בואו נבין שוב מה עושים</h3>`
+    + `<div class="auto-clock" role="timer" aria-live="off"><b class="auto-left">${AUTO_LEARN_SECS}</b><small>שניות ומתחילים</small></div>`
     + `<div class="auto-bar"><i></i></div><ol class="auto-steps">${AUTO_LEARN[k].map(s => `<li>${s}</li>`).join('')}</ol></div>`;
   return rest.includes(LEARN_TITLE) ? rest.replace(LEARN_TITLE, box) : rest + box;
 }
@@ -6928,7 +6946,14 @@ window.whoSave = async function () {
       w.msg = `⏳ האינטרנט איטי — ההקלטה של שאלה ${p.q + 1} ממשיכה לעלות לבד ברקע. אפשר להמשיך לשאלה הבאה 🙂`;
     } else w.msg = e.code === 'permission-denied' ? 'זמן ההקלטות הסתיים — אי־אפשר לשמור עוד.' : 'השמירה נכשלה — בדקו את החיבור ולחצו שוב ”✓ שמירה”.';
   }
-  w.saving = false; renderWhoRec(true);
+  w.saving = false;
+  /* Ayelet 20.12.26 ("why 'סיימנו להקליט'? after I recorded everything it means I finished"): the last answer saved = the group
+     finished recording, by itself - no button and no "are you sure?" */
+  if (!w.pend && new Set(recs.map(ridQ)).size >= WHO_SAID_QUESTIONS.length && !(c.group && c.group.whoDone)) {
+    w.msg = '✓ כל התשובות הוקלטו ונשמרו! מחכים לשאר הקבוצות';
+    updateGroupDoc(c, { whoDone: true, whoDoneAt: serverTimestamp() }).catch(e => console.warn('auto whoDone', e));
+  }
+  renderWhoRec(true);
 };
 // סבב ניחוש: בונים את המסך פעם אחת לכל שאלה — כדי לא למחוק את מה שמקלידים
 function whoItemsFor(c, q) { return ((c.whoAssign && c.whoAssign.items) || []).filter(i => i.q === q); }
@@ -7577,6 +7602,9 @@ function screenSoundCheck(c) {
     box.remove();
     /* (18.12.26) "yes" = the videos too only from the projector: the phones play them silent (audioOk); "no" = sound on the phones */
     c.soundOk = ok; c.tapped = true;
+    /* Ayelet 20.12.26 ("I pressed that the sound is heard on the projector - Saba's lines are silent there, I want them heard too"):
+       "yes" also turns on the host's voice on the projector (the same as its "🔊" button); this tap lets the browser play it */
+    if (ok && !c.sound) { try { window.screenSound(); } catch (e) { } }
     updateDoc(c.meRef, { sound: ok, audioOk: scrAudioOk(c), seenAt: serverTimestamp() }).catch(e => console.warn('sound check', e));
     screenLog(c, ok ? 'בדיקת שמע: שומעים מהמקרן ✓ (ההקלטות בשלב 3 מהמקרן)' : 'בדיקת שמע: לא שומעים מהמקרן (ההקלטות בשלב 3 בטלפונים)');
   };
@@ -7612,7 +7640,12 @@ function screenVideo(c) {
   const done = () => { if (!c.vidOn) return; c.vidOn = false; c.vidEndAt = Date.now(); ov.remove(); screenSpeak(c); renderScreen();
     /* (01.12.26) the announcement appears 2 s after the video (SCREEN_FIN_PAUSE_MS) - draw again then */
     if (st.stage === 'final') setTimeout(renderScreen, SCREEN_FIN_PAUSE_MS + 50); };
-  v.onended = done; v.onerror = done; ov.querySelector('#scrVidSkip').onclick = done;
+  v.onended = done; v.onerror = done;
+  /* (20.12.26, Ayelet: "I skipped on the projector and it did not skip on my phone") - the skip ends the video on the phones too */
+  ov.querySelector('#scrVidSkip').onclick = () => {
+    try { if (c.meRef) updateDoc(c.meRef, { seenAt: serverTimestamp(), vidSkip: st.stage + ':' + tsMs(st.enteredAt) }).catch(e => console.warn('vidSkip', e)); } catch (e) { }
+    done();
+  };
   const snd = ov.querySelector('#scrVidSound'); snd.onclick = () => { v.muted = false; snd.hidden = true; v.play().catch(() => { }); };
   /* with sound if the computer allows it; otherwise muted + a button (a browser plays sound only after one click on the page) */
   const startPlay = () => v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(done); });
@@ -7688,7 +7721,7 @@ function screenPrize(c) {
   const rows = totalRows(c.results || {}); if (!rows.length) return;
   const top = rows[0].total, who = rows.filter(r => r.total === top).map(w => 'קבוצת ' + w.name).join(' ו');
   const P = c.prize = { who, cap: '', done: false, t0: Date.now(), audio: null };
-  if (c.sound) { try { hostAudio().pause(); const a = new Audio('./elkana-prize.mp3?v=2'); a.play().then(() => { P.audio = a; }).catch(() => { }); } catch (e) { } }
+  if (c.sound) { try { hostAudio().pause(); const a = new Audio('./elkana-prize.mp3?v=3'); a.play().then(() => { P.audio = a; }).catch(() => { }); } catch (e) { } }
   const iv = setInterval(() => {
     if (screenCtx !== c) return clearInterval(iv);
     const t = P.audio && !P.audio.paused ? P.audio.currentTime : (Date.now() - P.t0) / 1000;
@@ -7702,7 +7735,7 @@ function screenPrize(c) {
 function screenPrizeHtml(c) {
   const P = c.prize; if (!P) return '';
   const talk = `<div class="prize-talk talking"><img src="./how-elkana-cheer.webp" class="prize-elk" alt="" width="96" height="94"><div class="prize-bubble" style="font-size:clamp(20px,2.6vw,36px)">${esc(P.done ? '🎁 הפרס של המנצחים:' : (P.cap || '🎁'))}</div></div>`;
-  const box = P.done ? `<div class="prize-box" style="font-size:clamp(18px,2.2vw,30px)"><p class="prize-h">🎁 הפרס של ${esc(P.who)}!</p><p>🏖️ <strong>חופשה משפחתית!</strong> רק צריך לשכנע את אבא שייקח אותם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 50% הנחה למשחק הבא!</strong></p><p><strong>כל הכבוד למנצחים! 👏</strong></p><p class="prize-more">💍 <strong>יש לנו גם משחק לשבע ברכות!</strong><br><a href="https://getfamgame.com/sheva.html" target="_blank" rel="noopener" dir="ltr">getfamgame.com/sheva.html</a></p></div>` : '';
+  const box = P.done ? `<div class="prize-box" style="font-size:clamp(18px,2.2vw,30px)"><p class="prize-h">🎁 הפרס של ${esc(P.who)}!</p><p>🏖️ <strong>חופשה משפחתית!</strong> רק צריך לשכנע את אבא שייקח אותם, בארץ או בחו״ל 😄</p><p>🎟️ <strong>ושובר 15% הנחה למשחק הבא!</strong></p><p><strong>כל הכבוד למנצחים! 👏</strong></p><p class="prize-more">💍 <strong>יש לנו גם משחק לשבע ברכות!</strong><br><a href="https://getfamgame.com/sheva.html" target="_blank" rel="noopener" dir="ltr">getfamgame.com/sheva.html</a></p></div>` : '';
   return talk + box;
 }
 /* Ayelet 30.11.26 ("in stage 2 the picture is tiny - only one person can really take part. I want the picture on the projector:
