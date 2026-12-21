@@ -155,7 +155,7 @@ async function showPay(o) {
     pay = `<p>נשאר רק לשלם <b>${t} ₪</b>:</p>${opt1 || opt2 ? opt1 + opt2 : '<p>פרטי התשלום יישלחו אליכם בוואטסאפ.</p>'}<p>בהערה לתשלום כותבים: <b>הזמנה ${esc(o.code)}</b></p>`;
   }
   $('orderDone').innerHTML = head + pay
-    + `<p>המשחק בהרצה. <b>נחזור אליכם בוואטסאפ</b> למספר <b dir="ltr">${esc(fmtPhone(o.phone))}</b> עם כל הפרטים לפני האירוע.</p>
+    + `<p><b>נחזור אליכם בוואטסאפ</b> למספר <b dir="ltr">${esc(fmtPhone(o.phone))}</b> עם כל הפרטים לפני האירוע.</p>
     <a class="wa" href="https://wa.me/972548920993?text=${encodeURIComponent('היי, שלחתי הזמנה למשחק פיני הבלש (הזמנה ' + o.code + ')')}" target="_blank" rel="noopener">💬 לכתוב לנו עכשיו</a>`;
   $('orderDone').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'הועתק ✓'; });
   $('orderForm').hidden = true; $('orderDone').hidden = false; $('buy').scrollIntoView({ behavior: 'smooth', block: 'start' });
