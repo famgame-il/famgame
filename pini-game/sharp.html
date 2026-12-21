@@ -20,6 +20,7 @@ h1,h2{font-family:'Frank Ruhl Libre',serif;font-weight:900;margin:0;line-height:
 .det{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 6px 18px #0007;margin-top:12px;background:#fff}
 .bubble{position:relative;background:#fff;color:var(--ink);border-radius:20px;padding:14px 16px;font-size:18px;line-height:1.45;width:100%;box-shadow:0 6px 18px #0006;margin-top:16px}
 .bubble b{color:#b3412f}
+#checkBtn.sent{background:#1f8a4c;color:#fff;box-shadow:0 4px 0 #11592f;pointer-events:none}
 .btn{display:block;width:100%;max-width:420px;margin-top:14px;padding:15px;font:inherit;font-size:20px;font-weight:800;border:0;border-radius:16px;background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #a9782a;cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a9782a}
 .btn.ghost{background:transparent;box-shadow:none;border:2px solid #ffffff44;font-size:16px;font-weight:600;padding:11px;color:#fff}
@@ -209,7 +210,8 @@ const AUTO = PINI_EMBED.quick ? {brief: 5, answer: 15, reveal: 8} : {brief: 10, 
 const Q0 = new URLSearchParams(location.search);
 const SEED = PINI_EMBED.on ? Q0.get('seed') || '' : '';
 const SHOW = SEED && Q0.get('show') === '1';
-const T0 = +Q0.get('t0') || 0;
+// (let: a page opened ahead, ?park=1, gets the stage's start when the stage starts - PINI_EMBED.onGo below)
+let T0 = +Q0.get('t0') || 0;
 const FIRST = PINI_EMBED.quick ? 8 : 20;   // seconds from the stage start to the first place: time to load + the first brief
 const COUNT = 3;                           // the 3-2-1 before a round
 /* Ayelet 21.12.26 "until the time is up, or everyone answered": when every team pressed "done counting" (key rNc)
@@ -257,6 +259,9 @@ let autoTimer = null, autoTick = null;
 function autoStop(){ clearTimeout(autoTimer); clearInterval(autoTick); autoTimer = autoTick = null; autoNow = null; }
 /* after secs seconds run fn; the button shows the seconds left */
 let autoNow = null;   // the screen's current wait (set again when a question ends early)
+/* Ayelet 21.12.26: "(12)" next to the chosen number looked like another number - the seconds get a clock;
+   a label with {n} puts them where it says */
+const autoLabel = (label, n)=>label.includes('{n}') ? label.replace('{n}', n) : label + ' · ⏱️ ' + n;
 function autoGo(secs, btn, label, fn){
   autoStop();
   if(!PINI_EMBED.on) return;
@@ -265,7 +270,7 @@ function autoGo(secs, btn, label, fn){
   if(SEED){
     const end = stepEnd(fn);
     if(end){
-      const draw = ()=>{ if(btn) btn.textContent = label + ' (' + Math.max(0, Math.ceil((end - Date.now())/1000)) + ')'; };
+      const draw = ()=>{ if(btn) btn.textContent = autoLabel(label, Math.max(0, Math.ceil((end - Date.now())/1000))); };
       draw();
       autoTick = setInterval(draw, 500);
       autoTimer = setTimeout(()=>{ autoStop(); fn(); }, Math.max(0, end - Date.now()));
@@ -273,7 +278,7 @@ function autoGo(secs, btn, label, fn){
     }
   }
   let left = secs;
-  const draw = ()=>{ if(btn) btn.textContent = label + ' (' + left + ')'; };
+  const draw = ()=>{ if(btn) btn.textContent = autoLabel(label, left); };
   draw();
   autoTick = setInterval(()=>{ left = Math.max(0, left - 1); draw(); }, 1000);
   autoTimer = setTimeout(()=>{ autoStop(); fn(); }, secs*1000);
@@ -2086,25 +2091,63 @@ async function startRound(){
   // market like in the video"); on a short screen it gets narrower so it still fits under the header
   setSceneShape(p);
   let W = scene.clientWidth, H = scene.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
-  /* one picture for everyone: the same picture size and the same random draw on every device (drawn sharp at the
-     screen's own size). Math.random is the seeded one only while the crowd is made */
-  const realRandom = Math.random;
-  if(SEED){
-    dpr = dpr*W/SHARED_W;
-    W = SHARED_W;
-    H = Math.round(SHARED_W/(p.aspect || 470/566));
-    Math.random = seeded(SEED + ':' + R);
-  }
   VIEW = {z: 1, ox: 0, oy: 0};
+  let built;
+  if(SEED){
+    /* one picture for everyone: the same picture size and the same random draw on every device (drawn sharp at the
+       screen's own size). The crowd was usually made already while the briefing was read (prebuild) */
+    dpr = dpr*W/SHARED_W;
+    built = await prebuild(R);
+  } else built = buildCrowd(R, W, H, null);
+  ({W, H} = built);
+  const people = built.people, truth = built.truth, passers = built.passers;
+  // the drawing reads these for the place that runs now
+  CROWD_PACKED = built.packed;
+  HARD = built.hard;
+  BACK_ONLY = built.backOnly;
+  setAisle(p, W, H);
+  // the copies are counted again here: in the hard street a copy stuck in the walkway may have left (copiesOutOfAisle)
+  G = {round: R, people, truth: Math.min(truth, people.filter(q=>q.target).length) + passers.filter(q=>q.target).length, W, H, dpr, running:false, passers};
+  roundGo(p);
+}
+/* Ayelet 21.12.26 "prepare everything ahead, so nobody waits": with the shared seed the three crowds are made right
+   after the faces are found, while the briefing is read - one after the other, with breaks so the page stays smooth.
+   The result is exactly the crowd the round would have made (same seed, same order). */
+const PRE = [];
+function prebuild(r){
+  if(!PRE[r]) PRE[r] = (r > 0 ? prebuild(r - 1) : facesReady).then(()=>new Promise(res=>setTimeout(()=>{
+    const p = PLACES[r];
+    res(buildCrowd(r, SHARED_W, Math.round(SHARED_W/(p.aspect || 470/566)), seeded(SEED + ':' + r)));
+  }, 60)));
+  return PRE[r];
+}
+if(SEED) ready.then(()=>Promise.race([facesReady, new Promise(r=>setTimeout(r, 20000))])).then(()=>prebuild(2));
+/* the crowd of place r: who stands where, the copies of the wanted person, the passers-by and the players */
+function buildCrowd(r, W, H, rnd){
+  const p = PLACES[r], L = LEVELS[r];
+  // Math.random is the seeded one only while the crowd is made; R is the place being made (addPlayers, levels)
+  // (a place made ahead must not change the place that runs now: its settings are put back after)
+  const realRandom = Math.random, realR = R, keep = [CROWD_PACKED, HARD, BACK_ONLY, AISLE];
+  if(rnd) Math.random = rnd;
+  R = r;
+  try{
+    return buildCrowdNow(r, p, L, W, H);
+  } finally {
+    Math.random = realRandom;
+    R = realR;
+    [CROWD_PACKED, HARD, BACK_ONLY, AISLE] = keep;
+  }
+}
+function buildCrowdNow(r, p, L, W, H){
   // nobody may hide anybody: people are spread out until every face is visible
   CROWD_PACKED = !!p.floor.bx;
-  HARD = CROWD_PACKED && R >= 2;
+  HARD = CROWD_PACKED && r >= 2;
   BACK_ONLY = new Set(p.floor.bx ? BACK_BODIES.slice().sort(()=>Math.random() - .5).slice(0, BACK_ONLY_COUNT).map(b=>b.back) : []);
   setAisle(p, W, H);
   /* Ayelet 21.12.26: the wanted person walks out 1 / 2 / 3 times (easy / medium / hard). In some drawn crowds the
      walkway is blocked and he finds no way: then the crowd is drawn again (at most 6 times, the best one is kept).
      With the shared seed every phone draws the same tries, so they all keep the same crowd. */
-  const wantWalks = IMGS.mainFF && p.floor.bx ? [1, 2, 3][Math.min(2, R)] : 0;
+  const wantWalks = IMGS.mainFF && p.floor.bx ? [1, 2, 3][Math.min(2, r)] : 0;
   let people, truth, passers, best = null;
   for(let tryN = 0; tryN < 6; tryN++){
     people = unhide(layoutCrowd(p, L), W, H);
@@ -2124,10 +2167,11 @@ async function startRound(){
   ({people, truth, passers} = best);
   addPlayers(people, W, H);
   // the side steps are made while the round runs: each person gets his own seeded numbers for them
-  if(SEED) people.forEach((q, k)=>{ q.rng = seeded(SEED + ':' + R + ':' + k); });
-  Math.random = realRandom;
-  // the copies are counted again here: in the hard street a copy stuck in the walkway may have left (copiesOutOfAisle)
-  G = {round: R, people, truth: Math.min(truth, people.filter(q=>q.target).length) + passers.filter(q=>q.target).length, W, H, dpr, running:false, passers};
+  if(SEED) people.forEach((q, k)=>{ q.rng = seeded(SEED + ':' + r + ':' + k); });
+  return {people, truth, passers, W, H, packed: CROWD_PACKED, hard: HARD, backOnly: BACK_ONLY};
+}
+/* the round's picture is ready: the countdown, then the round (on the shared clock when there is one) */
+function roundGo(p){
   // hide the picture during the countdown so nobody gets a head start
   const cv = $('cv'); cv.width = cv.height = 1;
   startAmbience(p.key);
@@ -2227,6 +2271,7 @@ function openAnswer(){
   $('ansQ').hidden = false;
   $('ansQ').innerHTML = `נו, בלשים... <b>כמה פעמים ${S.name} ${g('הופיע','הופיעה')} בצילום של מצלמת האבטחה</b>? תתייעצו בקבוצה ותבחרו מספר.`;
   $('counter').style.display = ''; $('checkBtn').hidden = false;
+  $('checkBtn').classList.remove('sent');
   $('reveal').hidden = true; $('solution').hidden = true; $('closeups').hidden = true; $('nextRoundBtn').hidden = true;
   show('answer');
   /* the projector: the teams answer on their phones; the screen only counts down */
@@ -2248,10 +2293,17 @@ $('checkBtn').addEventListener('click', ()=>{
   /* one picture for everyone: an answer sent early is kept, and the solution shows for everyone together */
   if(SEED && !G.timeUp){
     if(SHOW) return;
+    if(G.locked) return;
     G.locked = true;
     $('plus').disabled = $('minus').disabled = true;
     $('ansQ').innerHTML = `✔ התשובה שלכם נשמרה: <b>${guess}</b>. מחכים שכל הקבוצות יענו, ואז הפתרון.`;
     PINI_EMBED.ans('r' + R + 'a');
+    /* Ayelet 21.12.26 "it looks stuck": the button turns green, says it was sent, and keeps counting down */
+    $('checkBtn').classList.add('sent');
+    if(autoNow){
+      autoNow[2] = '✔ נשלח! הפתרון בעוד {n}';
+      autoGo(...autoNow);
+    }
     return;
   }
   autoStop();
@@ -2393,7 +2445,12 @@ if(SEED){
 $('againBtn').addEventListener('click', restart);
 $('backBtn').addEventListener('click', ()=>location.href = 'index.html');
 $('toRunner').addEventListener('click', ()=>location.href = 'runner.html');
-openBrief();
+/* Ayelet 21.12.26: opened ahead by the game (?park=1) - the pictures, the faces and the three crowds are made now, while
+   Pini explains; the briefing opens when the stage starts */
+if(PINI_EMBED.on && Q0.get('park') === '1' && !T0){
+  const go = ()=>{ T0 = PINI_EMBED.goAt; openBrief(); };
+  if(PINI_EMBED.goAt) go(); else PINI_EMBED.onGo = go;
+} else openBrief();
 </script>
 </body>
 </html>

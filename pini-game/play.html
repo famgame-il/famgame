@@ -245,6 +245,8 @@ function refresh(s){
     [0, 1, 2].forEach(st=>{ const d = doneScore(s.gameId, st); if(d != null && s.teams[me.id].scores[st] == null) client.send({t: 'done', id: me.id, stage: st, score: d}); });
   }
   stageFrame(s);
+  prepareBalloons(s);
+  parkNext(s);
   // the next stage's files are loaded ahead (Ayelet 20.12.26)
   if(joined()) PG.prefetch(s, (PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? 'secular' : '');
   // only a team that joined sees the videos
@@ -257,22 +259,89 @@ function refresh(s){
   $('pauseCover').classList.toggle('on', !!(s.paused && joined() && !iframe && s.phase !== 'lobby'));
   if(ctlUpdate) ctlUpdate();
 }
+/* the faces this phone puts in the balloons: its own team, then 2 of every other team */
+function balloonFaces(s){
+  const mine = PG.photos(me.id);
+  const others = Object.keys(s.teams).filter(id=>id !== me.id).flatMap(id=>PG.photos(id).slice(0, 2));
+  return {mine, others};
+}
+/* Ayelet 21.12.26 "while they take photos and the explanation runs, prepare the balloons": before the balloons begin,
+   every face is cut to the balloon's circle once (facefit.js keeps it), so the balloons open at once on every phone */
+let fitKey = '', fitBusy = false;
+function prepareBalloons(s){
+  if(fitBusy || !joined() || !window.ffFaceCircle) return;
+  if(!(s.phase === 'lobby' || ((s.phase === 'video' || s.phase === 'recap') && s.stage === 0))) return;
+  const {mine, others} = balloonFaces(s);
+  const list = [PG.wantedPhoto(), ...mine, ...others].filter(Boolean).slice(0, 9);
+  const key = list.map(x=>x.length).join(',');
+  if(!list.length || key === fitKey) return;
+  fitBusy = true;
+  // one after the other, so the phone stays smooth
+  list.reduce((p, src)=>p.then(()=>ffFaceCircle(src)), Promise.resolve())
+    .then(()=>{ fitKey = key; }).catch(()=>{}).then(()=>{ fitBusy = false; });
+}
+/* what the stage page reads from this tab: the wanted person, the faces in the balloons / the crowd */
+function stageSetup(s, stage, players){
+  const {mine, others} = balloonFaces(s);
+  /* Ayelet 20.12.26 "one picture for everyone": in stage 2 every phone gets the same faces in the same order */
+  const shared = Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2));
+  saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
+    group: (stage === 1 ? shared : mine.concat(others)).slice(0, 8), team: s.teams[me.id].name, players: s.teams[me.id].players,
+    /* Ayelet 21.12.26: in stage 2 one player of every team is in the crowd (another player in every place);
+       every phone gets the teams in the same order */
+    teams: stage === 1 ? PG.stageTeams(Object.assign({}, s, {players})).map(id=>PG.photos(id).slice(0, 5)) : []});
+}
+/* Ayelet 21.12.26 "while Pini explains, prepare the stage, so nobody waits": stage 2 (the crowds) is heavy - before it
+   starts (its video, its explanation) this phone already opens it out of sight; it loads the pictures, finds the faces
+   and makes the three crowds, and starts the moment the stage starts (stageFrame) */
+// (var: render may run before this line is reached)
+var parked = null;
+function parkNext(s){
+  const next = PG.FLOW.findIndex((f, i)=>i > s.step && f.k === 'stage');
+  const ok = joined() && s.phase !== 'stage' && s.phase !== 'lobby' && next >= 0 && PG.FLOW[next].stage === 1;
+  // the teams that will play it: the teams that are ready now (as the game takes them when the stage starts)
+  const players = Object.keys(s.teams).filter(id=>s.teams[id].ready);
+  const pk = ok ? s.gameId + ':' + next + ':' + players.sort().map(id=>id + PG.photos(id).length).join(',') + ':' + PG.wantedPhoto().length : '';
+  if(parked && parked.dataset.pk === pk) return;
+  if(parked){ parked.remove(); parked = null; }
+  if(!ok) return;
+  stageSetup(s, 1, players);
+  parked = document.createElement('iframe');
+  parked.dataset.pk = pk;
+  parked.dataset.k = s.gameId + ':' + next;
+  parked.dataset.stage = 1;
+  parked.dataset.game = s.gameId;
+  parked.dataset.parked = '1';
+  parked.allow = 'autoplay';
+  // out of sight in the stage box (the box itself stays invisible while nothing is shown - stageFrame)
+  parked.setAttribute('style', 'position:absolute;inset:0;visibility:hidden;pointer-events:none');
+  parked.src = PG.STAGES[1].url + '?embed=1&park=1' + (s.quick ? '&quick=1' : '') + '&seed=' + encodeURIComponent(s.gameId + '-' + next) +
+    ((PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? '&aud=secular' : '');
+  $('stageBox').appendChild(parked);
+}
 /* ---------- the stage page, inside a frame ---------- */
 function stageFrame(s){
   const want = joined() && s.phase === 'stage' && stageView(s) === 'play';
   const k = s.gameId + ':' + s.step;
+  /* the stage that was opened ahead (parkNext) starts now: it is shown and hears the stage's start */
+  if(want && parked && parked.dataset.k === k && (!iframe || iframe.dataset.k !== k)){
+    if(iframe) iframe.remove();
+    iframe = parked;
+    parked = null;
+    // (it already stands in its place: moving a frame would load it again)
+    iframe.removeAttribute('style');
+    sentPause = null;
+    iframe.dataset.intro = '';
+    iframe.dataset.cuts = '';
+  }
+  if(iframe && iframe.dataset.parked === '1' && s.phase === 'stage' && s.timer){
+    // (sent every time: a page still loading misses it; the page takes the first one only)
+    iframe.contentWindow.postMessage({pini: 'go', t0: s.timer.at}, '*');
+  }
   if(want && (!iframe || iframe.dataset.k !== k)){
     if(iframe) iframe.remove();
     // the stage reads the wanted person and the faces from this tab's storage (like the prototypes)
-    const mine = PG.photos(me.id);
-    const others = Object.keys(s.teams).filter(id=>id !== me.id).flatMap(id=>PG.photos(id).slice(0, 2));
-    /* Ayelet 20.12.26 "one picture for everyone": in stage 2 every phone gets the same faces in the same order */
-    const shared = Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2));
-    saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
-      group: (s.stage === 1 ? shared : mine.concat(others)).slice(0, 8), team: s.teams[me.id].name, players: s.teams[me.id].players,
-      /* Ayelet 21.12.26: in stage 2 one player of every team is in the crowd (another player in every place);
-         every phone gets the teams in the same order */
-      teams: s.stage === 1 ? PG.stageTeams(s).map(id=>PG.photos(id).slice(0, 5)) : []});
+    stageSetup(s, s.stage, s.players);
     iframe = document.createElement('iframe');
     iframe.dataset.k = k;
     iframe.dataset.stage = s.stage;
@@ -306,7 +375,11 @@ function stageFrame(s){
     iframe.dataset.cuts = cuts;
     iframe.contentWindow.postMessage({pini: 'cuts', cuts: s.cuts || {}}, '*');
   }
-  $('stageBox').hidden = !iframe || !!iframe.dataset.ending;
+  // (a stage opened ahead needs its box laid out, but unseen and not in the way)
+  const shown = !!iframe && !iframe.dataset.ending;
+  $('stageBox').hidden = !shown && !parked;
+  $('stageBox').style.visibility = shown ? '' : 'hidden';
+  $('stageBox').style.pointerEvents = shown ? '' : 'none';
 }
 /* Ayelet 16.12.26 - like Elkana's "המשחק תקוע?": a team that finished and waits can say the game is stuck; when most of the
    teams say it, the game moves on (the engine counts) */

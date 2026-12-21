@@ -111,13 +111,19 @@ function build(s){
     $('openPhone').onclick = ()=>window.open(PININET.link('play.html') + (PININET.link('play.html').includes('?') ? '&' : '?') + 'new=1', '_blank', 'width=420,height=860');
   } else if(s.phase === 'recap'){
     m.innerHTML = PG.recapHTML(s);
-  } else if(s.phase === 'stage' && PG.sharedArgs(s)){
+  } else if(s.phase === 'stage' && s.stage === 1 && parked && parked.dataset.k === s.gameId + ':' + s.step){
+    /* the crowds were made while Pini explained (parkShow): the frame that is ready takes the place of the picture */
+    m.innerHTML = `<div class="stagefull"><div class="chips small" id="chips"></div><div class="auto" id="autoNote" hidden></div>
+      <div id="showSlot" style="flex:1"></div></div>`;
+    parked.id = 'showFrame';
+    parked.dataset.paused = parked.dataset.intro = parked.dataset.cuts = '';
+    parked.removeAttribute('data-parked');
+    parked = null;
+    placeShow();
+  } else if(s.phase === 'stage' && s.stage !== 0 && PG.sharedArgs(s)){
     /* Ayelet 20.12.26 "why can't we see stage 2 on the projector": the same picture as on the phones, big, on the same
        clock (the projector only watches; the teams answer on their phones) */
-    saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
-      group: Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2)).slice(0, 8),
-      // the same players in the crowd as on the phones (Ayelet 21.12.26)
-      teams: PG.stageTeams(s).map(id=>PG.photos(id).slice(0, 5))});
+    showSetup(s, s.players);
     const st = PG.STAGES[s.stage];
     m.innerHTML = `<div class="stagefull"><div class="chips small" id="chips"></div><div class="auto" id="autoNote" hidden></div>
       <iframe id="showFrame" allow="autoplay" src="${st.url}?embed=1&show=1${s.quick ? '&quick=1' : ''}${PG.sharedArgs(s)}"></iframe></div>`;
@@ -136,6 +142,46 @@ function build(s){
   } else m.innerHTML = '';
 }
 const scoresKey = s=>JSON.stringify(Object.values(s.teams).map(t=>t.scores));
+/* what the stage page reads on the projector: the wanted person, the faces, the players in the crowd */
+function showSetup(s, players){
+  saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
+    group: Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2)).slice(0, 8),
+    // the same players in the crowd as on the phones (Ayelet 21.12.26)
+    teams: PG.stageTeams(Object.assign({}, s, {players})).map(id=>PG.photos(id).slice(0, 5))});
+}
+/* Ayelet 21.12.26 "while Pini explains, prepare the stage, so nobody waits": before stage 2 the projector opens it out
+   of sight (the pictures, the faces and the three crowds are made then); when the stage starts the same frame is
+   laid over its place (moving a frame would load it again, so it stays where it is and only its place changes) */
+// (var: the engine calls render before this line is reached)
+var parked = null;
+function parkShow(s){
+  const next = PG.FLOW.findIndex((f, i)=>i > s.step && f.k === 'stage');
+  const ok = s.phase !== 'stage' && s.phase !== 'lobby' && s.phase !== 'winners' && next >= 0 && PG.FLOW[next].stage === 1;
+  const players = Object.keys(s.teams).filter(id=>s.teams[id].ready);
+  const pk = ok ? s.gameId + ':' + next + ':' + players.sort().map(id=>id + PG.photos(id).length).join(',') + ':' + PG.wantedPhoto().length : '';
+  if(parked && parked.dataset.pk === pk) return;
+  if(parked){ parked.remove(); parked = null; }
+  if(!ok) return;
+  showSetup(s, players);
+  parked = document.createElement('iframe');
+  parked.dataset.pk = pk;
+  parked.dataset.k = s.gameId + ':' + next;
+  parked.dataset.parked = '1';
+  parked.allow = 'autoplay';
+  parked.className = 'parkedShow';
+  parked.setAttribute('style', 'position:fixed;left:0;top:0;width:100vw;height:100vh;border:0;background:#0f1a3a;visibility:hidden;pointer-events:none;z-index:-1');
+  parked.src = PG.STAGES[1].url + '?embed=1&show=1&park=1' + (s.quick ? '&quick=1' : '') + '&seed=' + encodeURIComponent(s.gameId + '-' + next);
+  document.body.appendChild(parked);
+}
+/* the frame made ahead stands over its place in the stage screen (and goes away with it) */
+function placeShow(){
+  const f = document.querySelector('iframe.parkedShow'), slot = $('showSlot');
+  if(!f) return;
+  if(!slot){ if(f !== parked) f.remove(); return; }
+  const r = slot.getBoundingClientRect();
+  f.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border:0;background:#0f1a3a;z-index:5`;
+}
+addEventListener('resize', placeShow);
 /* Pini's song during the balloons (PG.songSync, pini-game.js) */
 function songSync(s){ PG.songSync(s, true); }
 function refresh(s){
@@ -186,6 +232,13 @@ function refresh(s){
   if(s.phase === 'score' && $('main').dataset.scores !== scoresKey(s)){ $('main').innerHTML = PG.scoreHTML(s); $('main').dataset.scores = scoresKey(s); }
   // the next stage's files are loaded ahead (Ayelet 20.12.26)
   PG.prefetch(s, PININET.audience === 'secular' ? 'secular' : '');
+  parkShow(s);
+  placeShow();
+  const sfr = $('showFrame');
+  if(sfr && sfr.classList.contains('parkedShow') && s.phase === 'stage' && s.timer){
+    // (sent every time: a page still loading misses it; the page takes the first one only)
+    sfr.contentWindow.postMessage({pini: 'go', t0: s.timer.at}, '*');
+  }
   PG.syncVideo(video, s, {host: true, sound: true, tapBtn: $('tapSound'), onEnded: f=>engine.videoEnded(f)});
   songSync(s);
   $('pauseCover').classList.toggle('on', !!s.paused && s.phase !== 'video');

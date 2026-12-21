@@ -112,6 +112,12 @@
       if(E.onCuts) try{ E.onCuts(); }catch(err){ console.error(err); }
     }
     if(m.pini === 'intro-go'){ if(m.at) E.introAt = +m.at; if(E.introGo) E.introGo(); else E.introPending = true; }
+    /* Ayelet 21.12.26 "prepare the stage while Pini explains": a stage page opened ahead (?park=1) loads and prepares
+       everything, and starts only when the stage starts: E.goAt = the stage's start, E.onGo() is called once */
+    if(m.pini === 'go' && !E.goAt){
+      E.goAt = +m.t0 || Date.now();
+      if(E.onGo) try{ E.onGo(); }catch(err){ console.error(err); }
+    }
     // the game ends the stage now: send what was scored so far
     if(m.pini === 'end'){
       let s = 0;

@@ -22,8 +22,9 @@ PG.STAGES = [
 /* Ayelet 20.12.26 "one picture for everyone": stage 2 gets the same seed and the stage's start time on every phone and on
    the projector, so they all draw the same crowd on the same clock */
 PG.sharedArgs = s=>s && s.stage === 1 && s.timer ? '&seed=' + encodeURIComponent(s.gameId + '-' + s.step) + '&t0=' + s.timer.at :
-  /* stage 3: the stage's start, so the explanation, every close-up and its solution come at the same second everywhere */
-  s && s.stage === 2 && s.timer ? '&t0=' + s.timer.at : '';
+  /* stage 3: the stage's start, so the explanation, every close-up and its solution come at the same second everywhere;
+     the balloons (Ayelet 21.12.26): they start and end at the same second everywhere */
+  s && (s.stage === 2 || s.stage === 0) && s.timer ? '&t0=' + s.timer.at : '';
 /* Ayelet 20.12.26 "before every stage load everything the next stage needs": while the step before it runs (video,
    explanation, score), each phone and the projector bring the next stage's files into the browser, a few at a time,
    so the stage opens at once and no picture comes up empty */
@@ -339,10 +340,11 @@ class PiniEngine {
       /* Ayelet 21.12.26 "everybody finished, why 'waiting for the other teams'": stages 2 and 3 run on one clock for
          everyone, so when one team finished, the stage is over for all - a phone that is behind (asleep, cut off)
          is not waited for; its score is added to the table when it comes */
-      if(s.phase === 'stage' && s.stage === m.stage && (m.stage === 1 || m.stage === 2) && !s.overAt) s.overAt = Date.now();
-      /* Pini: the first team that finished (3+ teams) - to everyone; the last team still playing - only to its phone */
-      // (not in stages 2 and 3: there everybody ends together, "finished first" means nothing - Ayelet 21.12.26)
-      if(s.phase === 'stage' && s.stage === m.stage && m.stage === 0){
+      // (21.12.26: the balloons too now run on one clock, so this is true for every stage)
+      if(s.phase === 'stage' && s.stage === m.stage && !s.overAt) s.overAt = Date.now();
+      /* Pini: the first team that finished (3+ teams) - to everyone; the last team still playing - only to its phone.
+         Off since 21.12.26: every stage ends together for everyone, "finished first" means nothing */
+      if(PG.FIRST_LAST_LINES && s.phase === 'stage' && s.stage === m.stage){
         const done = s.players.filter(id=>s.teams[id] && s.teams[id].scores[m.stage] != null);
         const left = s.players.filter(id=>s.teams[id] && s.teams[id].scores[m.stage] == null);
         if(done.length === 1 && left.length >= 2) PG.talk(s, 'first-' + m.stage, 'firstDone', `סיימה ראשונה: ${PG.tname(t)}. עוד משחקות: ${PG.facts.list(s, left)}.`);

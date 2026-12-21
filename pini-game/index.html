@@ -436,13 +436,18 @@ $('goBrief').addEventListener('click', ()=>{
 const field = $('field');
 let G = null;
 const DEMO_OTHERS = demoFaces().group;   // used when nobody in the group took a photo
+/* inside the game: the stage's start on the game's clock (?t0=), and the countdown begins LEAD ms after it */
+const T0 = PINI_EMBED.on ? +new URLSearchParams(location.search).get('t0') || 0 : 0;
+const LEAD = 2500, STEP_MS = 750;
+const GO_AT = T0 ? T0 + LEAD + 4*STEP_MS : 0;      // the moment the balloons start, the same on every phone
 function startCountdown(){
   ac(); // unlock audio on the user's tap
   if('speechSynthesis' in window) speechSynthesis.cancel();
   show('play'); resetField();
   const el = $('count'); el.classList.add('on');
   const steps = ['3','2','1','צאו!'];
-  let i = 0;
+  // (a phone that came late skips the part of the countdown the others already saw)
+  let i = T0 ? Math.max(0, Math.min(4, Math.floor((Date.now() - (T0 + LEAD))/STEP_MS))) : 0;
   const step = ()=>{
     if(i < steps.length){ el.innerHTML = `<span>${steps[i]}</span>`; sndBeep(i===3); i++; setTimeout(step, 750); }
     else { el.classList.remove('on'); startGame(); }
@@ -462,7 +467,9 @@ function resetField(){
   $('hudScore').textContent = '0'; $('hudTime').textContent = GAME_SECONDS; $('timeFill').style.transform = 'scaleX(1)';
 }
 function startGame(){
-  G = {score:0, good:0, bad:0, miss:0, balloons:[], t0:performance.now(), last:performance.now(), nextSpawn:0, sinceTarget:0, running:true};
+  // on the game's clock the 2 minutes count from GO_AT, so every phone ends at the same second
+  const late = GO_AT ? Math.max(0, Date.now() - GO_AT) : 0;
+  G = {score:0, good:0, bad:0, miss:0, balloons:[], t0:performance.now() - late, last:performance.now(), nextSpawn:0, sinceTarget:0, running:true};
   requestAnimationFrame(loop);
 }
 /* difficulty 0..1 over the stage, in three parts that flow into each other:
@@ -620,9 +627,16 @@ if(PINI_EMBED.on && S.main){
   S.group = ((saved && saved.group) || S.group || []).filter(Boolean);
   $('hudImg').src = S.main;
   document.querySelector('.hud .who span').innerHTML = 'רק<br>' + g('אותו!','אותה!');
-  /* every face centered exactly on the balloon's round print (at most 6 s, then the photos as they are) */
+  /* every face centered exactly on the balloon's round print (prepared on the phone during the explanation, so it is
+     usually ready at once; at most 6 s, then the photos as they are) */
   const fit = Promise.all([ffFaceCircle(S.main), ...S.group.map(p=>ffFaceCircle(p))]).then(([m, ...gr])=>{ S.main = m; S.group = gr; });
-  Promise.race([fit, new Promise(r=>setTimeout(r, 6000))]).then(startCountdown);
+  if(T0){
+    /* Ayelet 21.12.26 "everyone sees it together": one clock for all the phones - "3, 2, 1" starts LEAD ms after the
+       stage started and the 2 minutes end at the same second everywhere. A phone that was late joins the countdown
+       where it is, or the balloons in the middle */
+    const wait = Math.max(0, T0 + LEAD - Date.now());
+    Promise.race([fit, new Promise(r=>setTimeout(r, wait))]).then(()=>setTimeout(startCountdown, Math.max(0, T0 + LEAD - Date.now())));
+  } else Promise.race([fit, new Promise(r=>setTimeout(r, 6000))]).then(startCountdown);
 }
 </script>
 </body>

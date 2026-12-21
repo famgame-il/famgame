@@ -186,8 +186,22 @@ function ffCompose(body, bf, face, ff){
 
 /* Ayelet 15.12.26 ("the faces inside the balloons exactly on the balloon's edge"): a square crop centered on the face,
    so the face outline touches the round print edge to edge. Without a detected face the photo is returned as it was */
+/* Ayelet 21.12.26 "prepare the balloons while the explanation runs, so everyone starts together": a face made once is
+   kept in this tab (sessionStorage, shared with the stage frame), so the balloons find it ready */
+function ffKey(src, size){
+  let h = 5381;
+  for(let i = 0; i < src.length; i += 7) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
+  return 'ff-circle:' + size + ':' + src.length + ':' + h;
+}
 async function ffFaceCircle(src, size){
   size = size || 320;
+  const key = ffKey(String(src || ''), size);
+  try{ const got = sessionStorage.getItem(key); if(got) return got; }catch(e){}
+  const out = await ffFaceCircleMake(src, size);
+  try{ if(out !== src) sessionStorage.setItem(key, out); }catch(e){}
+  return out;
+}
+async function ffFaceCircleMake(src, size){
   try{
     const im = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
     const cv = ffCanvas(im, 1);
