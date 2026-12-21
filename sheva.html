@@ -363,6 +363,9 @@
       <h3>🛒 רכישת המשחק</h3>
       <label for="d">תאריך השבע ברכות</label>
       <input id="d" type="date">
+      <!-- Ayelet 21.12.26 ("a customer abroad, like Hanukkah") - the game hours by the clock where the Sheva Brachot is -->
+      <label for="abroadOk" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="abroadOk" style="width:22px;height:22px;flex:none" onchange="abroadShow()"> <span>🌍 השבע ברכות <strong>בחו״ל</strong> (לא בישראל)</span></label>
+      <div id="abroadBox" hidden><p id="abroadMsg" aria-live="polite" style="margin:4px 0 8px;font-size:16px"></p><label for="abroadShift" style="font-weight:400;font-size:16px;margin:6px 0">לא נכון? בחרו את ההפרש מישראל במקום השבע ברכות:</label><select id="abroadShift" onchange="abroadShow(true)" style="width:100%;font:inherit;font-size:17px;padding:10px;border-radius:12px;border:2px solid #d9cfb5;background:#fff"></select></div>
       <label for="nm">שם המזמין/ה</label>
       <input id="nm" type="text" autocomplete="name">
       <label for="ph">טלפון נייד</label>
@@ -420,6 +423,27 @@ const israelToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jer
 const heDate = s => { const [y, m, d] = s.split('-'); return `${d}/${m}/${y.slice(2)}`; };
 const fmtPhone = p => p && p.length === 10 ? p.slice(0, 3) + '-' + p.slice(3) : (p || '');
 $('d').min = israelToday();
+/* Ayelet 21.12.26 ("a customer abroad, like Hanukkah") - the phone knows its own clock, so the difference from Israel is found by itself
+   (positive = behind Israel, e.g. Brazil; negative = ahead, e.g. Australia); a list below to fix it (ordering from Israel for abroad) */
+const israelOffsetH = t => {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(t);
+  const g = k => +p.find(x => x.type === k).value;
+  return (Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(t.getTime() / 60000) * 60000) / 3600000;
+};
+function abroadDetect() { const d = $('d').value, t = /^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00:00') : new Date(); return Math.max(-12, Math.min(12, Math.round(israelOffsetH(t) + t.getTimezoneOffset() / 60))); }
+const abroadLabel = s => s > 0 ? `${s} שעות אחרי ישראל` : s < 0 ? `${-s} שעות לפני ישראל` : 'אותה שעה כמו בישראל';
+function abroadShiftNow() { const c = $('abroadOk'), sel = $('abroadShift'); if (!c || !c.checked || !sel) return 0; const n = parseInt(sel.value, 10); return n >= -12 && n <= 12 ? n : 0; }
+window.abroadShow = function (picked) {
+  const c = $('abroadOk'), box = $('abroadBox'), sel = $('abroadShift'), msg = $('abroadMsg'); if (!c || !box) return;
+  box.hidden = !c.checked; if (!c.checked) return;
+  if (!sel.options.length) { let h = ''; for (let s = 12; s >= -12; s--) h += `<option value="${s}">${abroadLabel(s)}</option>`; sel.innerHTML = h; }
+  if (!picked) sel.value = String(abroadDetect());
+  const s = parseInt(sel.value, 10);
+  msg.innerHTML = s ? `✓ ${picked ? '' : 'זיהינו מהטלפון: '}השעון במקום השבע ברכות <strong>${abroadLabel(s)}</strong> — המשחק ייפתח מ־6:00 בבוקר עד 1:00 בלילה <strong>לפי השעון אצלכם</strong>.`
+    : 'השעון בטלפון הזה כמו בישראל. אם השבע ברכות יהיה במקום אחר — בחרו כאן את ההפרש:';
+};
+$('d').addEventListener('change', () => { if ($('abroadOk').checked && !$('abroadShift').dataset.picked) abroadShow(); });
+$('abroadShift').addEventListener('change', () => { $('abroadShift').dataset.picked = '1'; });
 
 /* ---- קופון: כמו במשחק המשפחה — גם עם רווחים / סימנים נסתרים / כשהמקלדת בעברית ---- */
 const norm = s => String(s || '').trim().toUpperCase();
@@ -477,6 +501,7 @@ $('send').onclick = async () => {
   if (!pending) { const n = new Uint32Array(1); crypto.getRandomValues(n); pending = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), code: String(100000 + n[0] % 900000), tried: false }; }
   const order = { code: pending.code, buyerName: nm.slice(0, 60), email: em, phone: ph, gameDate: d, total: total(), status: 'pending', createdAt: serverTimestamp() };
   if (couponCode) order.coupon = couponCode.slice(0, 30);
+  const abShift = abroadShiftNow(); if (abShift) order.shiftHours = abShift;   /* 21.12.26 - a Sheva Brachot abroad */
   $('send').disabled = true; $('send').textContent = 'שולחים… ⏳';
   try { await withTimeout(setDoc(doc(db, 'shevaOrders', pending.id), order), 15000); }
   catch (e) {
@@ -499,7 +524,7 @@ async function showPay(o) {
     box.innerHTML = `<h3>✅ ההזמנה נקלטה — בחינם! 🎁 מספר הזמנה: ${esc(o.code)}</h3><p><b>אין צורך לשלם.</b></p>
       <p>💬 נשלח אליכם בוואטסאפ את קוד המשחק, הקישור לטלפונים והקישור למקרן (וגם במייל ל־<b dir="ltr">${esc(o.email)}</b>).</p>
       <div class="note">📩 <b>לא רואים את המייל? חפשו גם בספאם ובקידומי מכירות</b>, ואם הוא שם — סמנו "לא ספאם".</div>
-      <p>המשחק יהיה פתוח ביום <b>${heDate(o.gameDate)}</b>, מ־6:00 בבוקר עד 1:00 בלילה.</p>`;
+      <p>המשחק יהיה פתוח ביום <b>${heDate(o.gameDate)}</b>, מ־6:00 בבוקר עד 1:00 בלילה${o.shiftHours ? ' <b>לפי השעון אצלכם</b>' : ''}.</p>`;
   } else {
     const opt1 = bitLink ? `<div class="opt"><b>${bitPhone ? 'אפשרות 1 — ' : ''}בקישור (פייבוקס)</b><p><a class="btn gold" href="${esc(bitLink)}" target="_blank" rel="noopener">💳 לתשלום — ${t} ₪</a></p></div>` : '';
     const opt2 = bitPhone ? `<div class="opt"><b>${bitLink ? 'אפשרות 2 — ' : ''}בביט</b><p>פותחים את אפליקציית ביט ומעבירים <b>${t} ₪</b> למספר <b dir="ltr">${esc(fmtPhone(bitPhone))}</b> <button class="copy" type="button" data-copy="${esc(bitPhone)}">העתקת המספר</button></p></div>` : '';
@@ -508,7 +533,7 @@ async function showPay(o) {
       <p>בהערה לתשלום כותבים: <b>הזמנה ${esc(o.code)}</b></p>
       <p>📧 שלחנו לכם מייל עם פרטי ההזמנה והתשלום.</p>
       <div class="note"><b>⚠️ אחרי שהתשלום מאושר, נשלח אליכם מייל עם קוד המשחק, הקישור לטלפונים והקישור למקרן</b> לכתובת <b dir="ltr">${esc(o.email)}</b> (עד 24 שעות מהתשלום, בדרך כלל הרבה יותר מהר).<br>📩 <b>המייל עלול להיכנס לספאם — חפשו גם שם!</b></div>
-      <p>המשחק יהיה פתוח ביום <b>${heDate(o.gameDate)}</b>, מ־6:00 בבוקר עד 1:00 בלילה.</p>`;
+      <p>המשחק יהיה פתוח ביום <b>${heDate(o.gameDate)}</b>, מ־6:00 בבוקר עד 1:00 בלילה${o.shiftHours ? ' <b>לפי השעון אצלכם</b>' : ''}.</p>`;
   }
   box.insertAdjacentHTML('beforeend', `<p>💬 יש שאלה? כתבו לנו 😊</p><a class="btn wa" href="https://wa.me/972548920993?text=${encodeURIComponent(`היי, הזמנתי את המשחק לשבע ברכות (הזמנה ${o.code}) ויש לי שאלה`)}" target="_blank" rel="noopener">💬 וואטסאפ</a>`);
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'הועתק ✓'; });
