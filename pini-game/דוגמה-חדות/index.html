@@ -62,7 +62,7 @@ body.shown .info{font-size:24px}
 body.shown .info b{font-size:30px}
 body.shown #timer{font-size:56px}
 body.shown #msg{font-size:30px}
-body.shown #look{font-size:40px!important}
+body.shown #look{line-height:1.2}
 </style>
 <!-- Ayelet 16.12.26: the same font as the site (Rubik) --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <script src="../stage-embed.js"></script>
@@ -144,6 +144,16 @@ const Q0 = new URLSearchParams(location.search);
 const T0 = PINI_EMBED.on ? +Q0.get('t0') || 0 : 0;
 const SHOWN = T0 && Q0.get('show') === '1';
 if (SHOWN) document.body.classList.add('screen', 'shown');
+/* Ayelet 21.12.26 "the box goes over the picture": on the projector the corner box (the close-up and its numbers)
+   stays in the empty strip beside the big picture - the close-up gets smaller when the strip is narrow */
+if (SHOWN) setInterval(() => {
+  const top = document.querySelector('#game .top'), sc = document.getElementById('scene'), crop = document.getElementById('crop');
+  if (!top || !sc || !sc.getBoundingClientRect().width) return;
+  const room = Math.max(180, sc.getBoundingClientRect().left - 28);
+  top.style.maxWidth = room + 'px';
+  top.style.boxSizing = 'border-box';
+  if (crop) { const c = Math.max(110, Math.min(300, room - 170)) + 'px'; crop.style.width = crop.style.height = c; }
+}, 400);
 /* inside the game the dog example is shown in the explanation before the stage (pini-game.js dogDemo), so here only a
    short reminder (8 seconds) */
 const INTRO = T0 ? 8 : 50, COUNT = 2.7;
@@ -297,19 +307,29 @@ function lookFirst(fn) {
   $('barIn').style.transform = 'scaleX(1)';
   /* no empty close-up box while looking (Ayelet 16.12.26): the box and its numbers hide, a text line with the countdown shows in their place */
   const top = document.querySelector('#game .top');
+  /* Ayelet 21.12.26 "the box goes over the picture": on the projector the box stays in the empty strip beside the
+     picture - as wide as that strip, the text smaller to fit */
+  const fitTop = () => {
+    if (!document.body.classList.contains('screen')) return;
+    const sc = $('scene').getBoundingClientRect(), room = Math.max(180, sc.left - 28);
+    top.style.maxWidth = room + 'px';
+    top.style.boxSizing = 'border-box';
+    tag.style.fontSize = Math.max(18, Math.min(40, room / 11)) + 'px';
+  };
   [...top.children].forEach(c => { c.dataset.lookHide = c.style.display; c.style.display = 'none'; });
   const tag = document.createElement('div');
   tag.id = 'look';
   tag.style.cssText = 'font:900 26px Rubik,Arial,sans-serif;color:#ffd77a;text-align:center;padding:10px 6px';
   top.appendChild(tag);
-  const back = () => { tag.remove(); [...top.children].forEach(c => { c.style.display = c.dataset.lookHide || ''; }); };
+  const back = () => { tag.remove(); top.style.maxWidth = ''; [...top.children].forEach(c => { c.style.display = c.dataset.lookHide || ''; }); };
   whenLoaded([$('scene')], () => {
     let left = LOOK;
     /* on the shared clock: the look ends when this picture's first close-up starts */
     const lookEnd = T0 ? partStart(i) : 0;
     if (lookEnd) left = Math.max(1, Math.ceil((lookEnd - Date.now()) / 1000));
     const draw = () => {
-      tag.innerHTML = '🖼️ זאת התמונה הגדולה. תסתכלו היטב!<div style="font-size:20px;color:#fff6dc;margin-top:4px">עוד רגע יופיעו החלקים שצריך לחפש בה</div><div style="font-size:44px;color:#fff;margin-top:4px">' + left + '</div>';
+      fitTop();
+      tag.innerHTML ='🖼️ זאת התמונה הגדולה. תסתכלו היטב!<div style="font-size:20px;color:#fff6dc;margin-top:4px">עוד רגע יופיעו החלקים שצריך לחפש בה</div><div style="font-size:44px;color:#fff;margin-top:4px">' + left + '</div>';
       $('timer').textContent = left;
       $('msg').textContent = '';
     };
