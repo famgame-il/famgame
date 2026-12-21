@@ -149,15 +149,25 @@ if (SHOWN) document.body.classList.add('screen', 'shown');
 const INTRO = T0 ? 8 : 50, COUNT = 2.7;
 /* when the explanation ends: when the host pressed "everyone understood", or by itself after INTRO seconds */
 const introEnd = () => PINI_EMBED.introAt || T0 + INTRO * 1000;
+/* Ayelet 21.12.26 "until the time is up, or everyone answered": when every team answered close-up k (key pK), the
+   game sets when its answering ends for everyone (PINI_EMBED.cuts, ms from T0) */
+const cutAt = key => T0 && PINI_EMBED.cuts && PINI_EMBED.cuts[key] != null ? T0 + +PINI_EMBED.cuts[key] : null;
+/* when the answering of a close-up that starts at s (its ping) ends: SECONDS after its clock, or at its cut */
+function ansEndFrom(s, k) {
+  const go = s + PREP * 1000, plan = go + SECONDS * 1000, c = cutAt('p' + k);
+  return c == null ? plan : Math.max(go, Math.min(plan, c));
+}
 /* when close-up k starts (its ping), on the shared clock */
 function partStart(k) {
   let t = introEnd() + COUNT * 1000, sc = -1;
   for (let j = 0; j <= k; j++) {
     if (PARTS[j].scene !== sc) { t += (sc < 0 ? 0 : BETWEEN * 1000) + LOOK * 1000; sc = PARTS[j].scene; }
-    if (j < k) t += (PREP + SECONDS + GRACE + SHOW) * 1000;
+    if (j < k) t = ansEndFrom(t, j) + (GRACE + SHOW) * 1000;
   }
   return t;
 }
+/* when close-up k's answering ends, on the shared clock */
+const partAnsEnd = k => ansEndFrom(partStart(k), k);
 const $ = id => document.getElementById(id);
 /* beeps for the last 5 seconds (5,4,3,2,1) and a higher one at the end */
 let ac = null, lastBeep = -1;
@@ -340,10 +350,13 @@ function onTick() {
   if (!revealed && left <= 5 && left >= 1 && left !== lastBeep) { lastBeep = left; beep(880, 160); }
   /* time is up, but a spot tapped in time still waits for "yes" (at most GRACE seconds) */
   const waiting = pending && !tapped && el < SECONDS + GRACE;
-  if (!revealed && el >= SECONDS && waiting) $('msg').textContent = '⏳ הזמן נגמר, אבל הספקתם ללחוץ! מאשרים?';
-  if (!revealed && el >= SECONDS && !waiting) { revealEl = el; reveal(); }
+  /* on the shared clock the answering ends at its second (earlier when every team answered) */
+  const ansEnd = T0 ? partAnsEnd(i) : 0, over = T0 ? Date.now() >= ansEnd : el >= SECONDS;
+  if (T0 && !revealed && cutAt('p' + i) != null) $('say').textContent = '✅ כל הקבוצות ענו! עוד רגע רואים איפה זה היה.';
+  if (!revealed && over && waiting) $('msg').textContent = '⏳ הזמן נגמר, אבל הספקתם ללחוץ! מאשרים?';
+  if (!revealed && over && !waiting) { revealEl = el; reveal(); }
   /* on the shared clock every close-up ends at the same second everywhere (the solution stays a little longer) */
-  if (revealed && (T0 ? el >= SECONDS + GRACE + SHOW : el >= revealEl + SHOW)) next();
+  if (revealed && (T0 ? Date.now() >= ansEnd + (GRACE + SHOW) * 1000 : el >= revealEl + SHOW)) next();
 }
 /* light up where the detail really was */
 function reveal() {
@@ -442,6 +455,7 @@ $('yes').addEventListener('click', () => {
   // a part already answered before the page opened again cannot be answered twice
   if (results.some(r => r.name === PARTS[i].name)) { pending = null; $('ask').hidden = true; document.querySelectorAll('.pend').forEach(m => m.remove()); return; }
   tapped = true;
+  PINI_EMBED.ans('p' + i);
   $('ask').hidden = true;
   document.querySelectorAll('.pend').forEach(m => m.remove());
   const { x, y, near } = pending, p = PARTS[i];
