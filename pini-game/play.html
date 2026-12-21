@@ -600,8 +600,18 @@ function ready(){
      waits and joins by itself as soon as there is a manager */
   if(!engine && !PG.screenAlive() && !PG.phoneHost()){
     waitHost = true;
-    mgrNote = '⏳ עוד אין מנהל משחק. אם אתם מנהלים את המשחק, לחצו למעלה על "🎛️ אני מנהל/ת המשחק". אם לא, חכו כאן: תצטרפו לבד ברגע שיהיה מנהל.';
-    if($('mgrMsg')){ $('mgrMsg').textContent = mgrNote; $('mgrMsg').hidden = false; $('mgrMsg').scrollIntoView({block: 'center', behavior: 'smooth'}); }
+    /* Ayelet 21.12.26 "it said there is no manager, then it went away": the projector's beat may simply not have
+       arrived yet (it comes every few seconds). First "connecting"; only if no manager shows up within 10 seconds
+       the team is told there is no manager */
+    const show = note=>{
+      mgrNote = note;
+      if($('mgrMsg')){ $('mgrMsg').textContent = mgrNote; $('mgrMsg').hidden = false; $('mgrMsg').scrollIntoView({block: 'center', behavior: 'smooth'}); }
+    };
+    show('⏳ מתחברים למשחק...');
+    setTimeout(()=>{
+      if(waitHost && !joined() && !PG.screenAlive() && !PG.phoneHost())
+        show('⏳ עוד אין מנהל משחק. אם אתם מנהלים את המשחק, לחצו למעלה על "🎛️ אני מנהל/ת המשחק". אם לא, חכו כאן: תצטרפו לבד ברגע שיהיה מנהל.');
+    }, 10000);
     return;
   }
   waitHost = false;
