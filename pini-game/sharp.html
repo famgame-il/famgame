@@ -608,31 +608,58 @@ const facesReady = ready.then(async ()=>{
     b.straight = ffFrontal(b.face);
   });
   IMGS.mainFF = await photoFace(IMGS.main);
-  // the players' own faces (Ayelet 21.12.26): TEAM_FF[team][player] = the found face, or null
-  for(const t of TEAMS){
-    const row = [];
-    for(const src of t){
-      const im = await loadImg(src);
-      row.push(im ? await photoFace(im) : null);
-    }
-    TEAM_FF.push(row);
+  // the players' own faces (Ayelet 21.12.26): TEAM_FF[team][player] = the found face, or null.
+  // Only the photos that will be in one of the three places are looked at (with many teams that saves seconds)
+  TEAMS.forEach(()=>TEAM_FF.push([]));
+  const need = [0, 1, 2].flatMap(r=>playersFor(r));
+  for(const {k, p} of need){
+    if(TEAM_FF[k][p] !== undefined) continue;
+    const im = await loadImg(TEAMS[k][p]);
+    TEAM_FF[k][p] = im ? await photoFace(im) : null;
   }
   return true;
 });
 /* ---------- the players in the crowd (Ayelet 21.12.26) ----------
    "add one from every team, and if a team has 3, in every place another one of them, so everybody feels he saw
-   himself": in place R every team has one of its players in the crowd, player R % (players of the team).
+   himself": in place R the teams' players chosen by playersFor (below) stand in the crowd.
    They are extras, never counted. They get characters that face the camera, never one that a copy of the wanted
    person wears (or looks like), and never one of the walkers. The choice uses its own seeded draw, so a face that
    was not found on one phone does not change the rest of the picture on that phone. */
 const TEAMS = (S && Array.isArray(S.teams) ? S.teams : []).filter(t=>Array.isArray(t) && t.length);
 const TEAM_FF = [];
+/* Ayelet 21.12.26 "one of every team, up to a maximum; in the park another one of every team; room left - one more of a
+   random team": who of the teams stands in the crowd of place r - [{k: team, p: player}], at most MAX_IN_CROWD.
+   More teams than room: each place takes the next teams in turn, so over the three places as many teams as possible
+   are seen. Fewer teams: every team, then other players of random teams fill the room. Seeded: the same on every phone. */
+// (a crowd has room for about 2-4: characters that face the camera and do not look like a copy of the wanted person)
+const MAX_IN_CROWD = 4;
+function playersFor(r){
+  const n = TEAMS.length;
+  if(!n) return [];
+  const rnd = SEED ? seeded(SEED + ':who:' + r) : Math.random;
+  const out = [];
+  if(n >= MAX_IN_CROWD){
+    for(let j = 0; j < MAX_IN_CROWD; j++){
+      const k = (r*MAX_IN_CROWD + j) % n;
+      out.push({k, p: Math.floor((r*MAX_IN_CROWD + j)/n) % TEAMS[k].length});
+    }
+    return out;
+  }
+  TEAMS.forEach((t, k)=>out.push({k, p: r % t.length}));
+  // the room left: other players of random teams (a team with nobody else left is skipped)
+  for(let tries = 0; out.length < MAX_IN_CROWD && tries < 30; tries++){
+    const k = Math.floor(rnd()*n), t = TEAMS[k];
+    const free = t.map((_, p)=>p).filter(p=>!out.some(o=>o.k === k && o.p === p));
+    if(free.length) out.push({k, p: free[Math.floor(rnd()*free.length)]});
+  }
+  return out;
+}
 function addPlayers(people, W, H){
   if(!TEAMS.length) return;
   const rnd = SEED ? seeded(SEED + ':players:' + R) : Math.random;
   const used = new Set();
-  TEAMS.forEach((t, k)=>{
-    const ff = TEAM_FF[k] && TEAM_FF[k][R % t.length];
+  playersFor(R).forEach(({k, p})=>{
+    const ff = TEAM_FF[k] && TEAM_FF[k][p];
     const cands = people.filter(q=>{
       if(q.target || q.player || used.has(q.body.f)) return false;
       const b = q.body;
@@ -647,7 +674,7 @@ function addPlayers(people, W, H){
     if(!q || !ff) return;
     used.add(q.body.f);
     q.player = true;
-    q.sprite = fittedSprite(q, 'p' + k + '-' + (R % t.length), ff);
+    q.sprite = fittedSprite(q, 'p' + k + '-' + p, ff);
   });
 }
 /* the body with the photo's face fitted exactly onto it, cached per body + clothing color + face */

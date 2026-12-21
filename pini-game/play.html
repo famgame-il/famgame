@@ -259,10 +259,27 @@ function refresh(s){
   $('pauseCover').classList.toggle('on', !!(s.paused && joined() && !iframe && s.phase !== 'lobby'));
   if(ctlUpdate) ctlUpdate();
 }
-/* the faces this phone puts in the balloons: its own team, then 2 of every other team */
+/* the faces this phone puts in the balloons: its own team, then the other teams */
+/* Ayelet 21.12.26 "with many teams only the first teams were in the balloons": 8 faces at most - 2-3 of this team, then
+   one of every other team, starting from the team after this one (so with many teams each phone shows other teams and
+   all of them are seen somewhere), each phone its own player of that team; room left = a second round of faces */
+const BALLOON_FACES = 8;
 function balloonFaces(s){
-  const mine = PG.photos(me.id);
-  const others = Object.keys(s.teams).filter(id=>id !== me.id).flatMap(id=>PG.photos(id).slice(0, 2));
+  const ids = Object.keys(s.teams).sort(), at = Math.max(0, ids.indexOf(me.id));
+  const rest = ids.slice(at + 1).concat(ids.slice(0, at)).filter(id=>id !== me.id && PG.photos(id).length);
+  const mine = PG.photos(me.id).slice(0, rest.length >= 6 ? 2 : 3);
+  const others = [];
+  for(let round = 0; others.length < BALLOON_FACES - mine.length && round < 5; round++){
+    let added = false;
+    for(const id of rest){
+      if(others.length >= BALLOON_FACES - mine.length) break;
+      const ph = PG.photos(id);
+      if(round >= ph.length) continue;
+      others.push(ph[(at + round) % ph.length]);
+      added = true;
+    }
+    if(!added) break;
+  }
   return {mine, others};
 }
 /* Ayelet 21.12.26 "while they take photos and the explanation runs, prepare the balloons": before the balloons begin,
