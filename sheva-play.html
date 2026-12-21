@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="sheva-style.css">
 <!-- Ayelet 13.12.26 - the blue accessibility button on every page -->
 <script src="nagish.js" defer data-statement="accessibility.html"></script>
+<!-- Ayelet 21.12.26 - the one entry card: the code field (big digits, a short placeholder) -->
+<style>.join-card .lbl{text-align:right;margin-top:10px}#cd{text-align:center;font-size:26px;letter-spacing:6px}#cd::placeholder{letter-spacing:1px;font-size:18px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -125,26 +127,51 @@ function live() {
 setInterval(live, 250);
 
 /* ===================== כניסה ===================== */
-function drawJoin() {
-  $app.innerHTML = `<div class="card">
+/* (21.12.26, Ayelet: "a big picture of the groom, and why not everything together?") - ONE entry card: the groom big, then the
+   code (only when the address has no code), the name and men / women, one button. Without a code in the address the name and the
+   side wait in sessionStorage while the page moves to ?c=<code>, and the join goes on by itself there */
+const joinPend = () => { try { return JSON.parse(sessionStorage.getItem('shevaJoin') || 'null'); } catch (e) { return null; } };
+function joinCardHTML(withCode, err) {
+  const pend = joinPend(), nm = me ? me.name : (pend && pend.name) || '';
+  if (pend && pend.g && !draftG) draftG = pend.g;
+  return `<div class="card join-card">
     <h1>טיפים לזוג הצעיר 🎉</h1>
-    <p class="sub">משחק לשבע ברכות</p>
-    ${host('groom','welcome','ברוכים הבאים! תכתבו שם, תבחרו לאן אתם שייכים — ופנימה! 🚪')}
-    <input type="text" id="nm" placeholder="השם שלך" maxlength="20" value="${me ? esc(me.name) : ''}">
+    ${host('groom','welcome', withCode ? 'ברוכים הבאים! קוד המשחק כתוב על המקרן 📽️ תכתבו אותו, את השם שלכם, ותבחרו לאן אתם שייכים' : 'ברוכים הבאים! תכתבו שם, תבחרו לאן אתם שייכים — ופנימה! 🚪', 'big')}
+    ${withCode ? `<div class="lbl">קוד המשחק</div><input type="text" id="cd" inputmode="numeric" maxlength="6" placeholder="קוד בן 6 ספרות" dir="auto">` : ''}
+    <div class="lbl">השם שלך</div>
+    <input type="text" id="nm" placeholder="השם שלך" maxlength="20" value="${esc(nm)}">
     <div class="lbl">לאן את/ה שייך/ת?</div>
     <div class="row">
       <button class="gbtn ${draftG==='m'?'on':''}" data-g="m">עזרת גברים</button>
       <button class="gbtn ${draftG==='f'?'on':''}" data-g="f">עזרת נשים</button>
     </div>
     <button class="btn goldb" id="in">תכניסו אותי! 🚪</button>
-    <div class="err" id="err"></div>
+    <div class="err" id="err">${esc(err || '')}</div>
   </div>`;
+}
+function drawJoin() {
+  $app.innerHTML = joinCardHTML(false, '');
+  wireJoin(false);
+  /* came here from the entry card with a code - joins by itself */
+  const pend = joinPend();
+  if (pend && pend.name && pend.g && !me) $('in').click();
+}
+function wireJoin(withCode) {
   document.querySelectorAll('.gbtn').forEach(b => b.onclick = () => {
     draftG = b.dataset.g; document.querySelectorAll('.gbtn').forEach(x => x.classList.toggle('on', x === b)); });
   $('in').onclick = () => {
     const name = $('nm').value.trim(), err = $('err');
+    const c = withCode ? $('cd').value.replace(/\D/g, '') : '';
+    if (withCode && c.length !== 6) { err.textContent = 'צריך לכתוב את קוד המשחק — 6 ספרות (הוא כתוב על המקרן)'; $('cd').focus(); return; }
     if (!name) { err.textContent = 'צריך לכתוב שם'; return; }
     if (!draftG) { err.textContent = 'צריך לבחור עזרת גברים או עזרת נשים'; return; }
+    if (withCode) {
+      try { sessionStorage.setItem('shevaJoin', JSON.stringify({name, g: draftG})); } catch (e) { }
+      $('in').disabled = true; $('in').textContent = 'נכנסים... ⏳';
+      location.search = '?c=' + c + location.search.replace(/^\?/, '&').replace(/&c=\d*/g, '');
+      return;
+    }
+    try { sessionStorage.removeItem('shevaJoin'); } catch (e) { }
     me = {id: myId, name, g: draftG}; joining = true;
     Net.send({t:'join', id: myId, name, g: draftG});
     $('in').disabled = true; $('in').textContent = 'נכנסים... ⏳';
@@ -363,12 +390,10 @@ function mineHTML() {
 const msgCard = (pose, html) => $app.innerHTML = `<div class="card" style="text-align:center"><h1>טיפים לזוג הצעיר 🎉</h1>${host('groom', pose, html, 'big')}</div>`;
 const heTime = t => new Date(t).toLocaleString('he-IL', {timeZone:'Asia/Jerusalem', weekday:'long', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
 function askCode(err) {
-  $app.innerHTML = `<div class="card" style="text-align:center"><h1>טיפים לזוג הצעיר 🎉</h1>
-    ${host('groom','welcome','ברוכים הבאים! מה קוד המשחק? הוא כתוב על המקרן 📽️')}
-    <input id="cd" inputmode="numeric" maxlength="6" placeholder="קוד המשחק — 6 ספרות" style="text-align:center;font-size:26px;letter-spacing:6px" dir="ltr">
-    <button class="btn goldb" id="cgo">כניסה 🚪</button><div class="err">${esc(err || '')}</div></div>`;
-  $('cgo').onclick = () => { const c = $('cd').value.replace(/\D/g, ''); if (c.length !== 6) { $('cd').focus(); return; } location.search = '?c=' + c + location.search.replace(/^\?/, '&').replace(/&c=\d*/g, ''); };
-  $('cd').onkeydown = e => { if (e.key === 'Enter') $('cgo').click(); };
+  /* (21.12.26) the same entry card as drawJoin, with the code field on top */
+  $app.innerHTML = joinCardHTML(true, err);
+  wireJoin(true);
+  $('cd').onkeydown = e => { if (e.key === 'Enter') $('nm').focus(); };
 }
 async function bootOnline() {
   msgCard('welcome', 'מתחברים למשחק... ⏳');
