@@ -79,6 +79,10 @@ let full = '';   // 'retry' = the team saw "the game is full" and is changing it
 // a game from the site: the name from the order, and a photo the manager already took
 if(PININET.on){ J.wantedName = PININET.missingName || ''; J.wantedPhoto = PG.wantedPhoto() || ''; }
 let S = null, engine = null, ctlUpdate = null, built = '', canHost = false, iframe = null, sentPause = null;
+/* Ayelet 21.12.26 - like the other games: a team becomes the game manager only when it presses "I manage the game"
+   (claimHost), never just by being the first. waitHost = the team pressed "ready" while nobody manages yet: it joins by
+   itself once a manager (or a projector) is there. mgrNote = a message under the manager button */
+let claimHost = false, waitHost = false, mgrNote = '';
 const client = new PiniClient(s=>{ S = s; render(); });
 S = client.s;
 PG.hostUI({team: ()=>me.id, state: ()=>S});   // Pini talks live: lines to my team, and to everyone when there is no projector
@@ -105,7 +109,32 @@ setInterval(()=>{
       client.send({t: 'hello'});
     }
   }
+  /* this phone said "I manage the game" and is still filling its details: keep the claim alive, unless a projector or
+     another team took it first (two teams pressed together - the server keeps one) */
+  else if(claimHost && !joined()){
+    const h = PG.phoneHost();
+    if(PG.screenAlive() || (h && h !== me.id)){
+      claimHost = false;
+      mgrNote = hostTaken() || '';
+      built = '';
+      render();
+    }
+    else localStorage.setItem('pini-phone-host', JSON.stringify({id: me.id, beat: Date.now()}));
+  }
+  /* a team that waited for a manager: join now (a moment after the manager is there, so its game is already sent) */
+  if(waitHost && !joined() && S && (PG.screenAlive() || PG.phoneHost())){
+    waitHost = 'soon' === waitHost ? false : 'soon';
+    if(!waitHost){ mgrNote = ''; ready(); }
+  }
 }, 1000);
+/* who already manages the game (a message for a team that presses "I manage the game"), or '' when nobody does */
+function hostTaken(){
+  if(PG.screenAlive()) return '📺 המקרן הוא מנהל המשחק. אין צורך במנהל מהטלפון. ממלאים את הפרטים ולוחצים "מוכנים".';
+  const h = PG.phoneHost();
+  if(!h || h === me.id) return '';
+  const t = S && S.teams && S.teams[h];
+  return `${t && t.name ? `קבוצת "${t.name}"` : 'קבוצה אחרת'} כבר נבחרה כמנהלת המשחק. ממלאים את הפרטים ולוחצים "מוכנים".`;
+}
 
 /* ---------- the screens ---------- */
 const joined = ()=>S && me.gameId === S.gameId && S.teams[me.id];
@@ -213,8 +242,8 @@ function refresh(s){
   // the next stage's files are loaded ahead (Ayelet 20.12.26)
   if(joined()) PG.prefetch(s, (PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? 'secular' : '');
   // only a team that joined sees the videos
-  PG.syncVideo(video, joined() ? s : {phase: 'none'}, {host: amHost(), sound: amHost(), onEnded: f=>engine && engine.videoEnded(f)});
-  $('muteBtn').hidden = amHost() || !video.muted;
+  PG.syncVideo(video, joined() ? s : {phase: 'none'}, {host: amHost(), sound: amHost(), onEnded: f=>engine && engine.videoEnded(f), onBlocked: muteShow});
+  muteShow();
   $('pauseCover').classList.toggle('on', !!(s.paused && joined() && !iframe && s.phase !== 'lobby'));
   if(ctlUpdate) ctlUpdate();
 }
@@ -289,14 +318,35 @@ setInterval(()=>{
   if(s.phase === 'score') PG.scoreUpdate(s);
   if(s.phase === 'winners') PG.winnersUpdate(s, amHost());
 }, 200);
-$('muteBtn').onclick = ()=>{ video.muted = false; $('muteBtn').hidden = true; };
+/* the button on the video: sound here, or (Ayelet 21.12.26) play a video the phone blocked, at the game's point */
+function muteShow(){
+  const b = $('muteBtn'), blocked = video.dataset.blocked === '1';
+  b.hidden = !blocked && (amHost() || !video.muted);
+  b.textContent = blocked ? '▶️ לחצו להפעלת הסרטון' : PG.screenAlive() ? '🔇 הקול במקרן · להפעיל כאן' : '🔇 להפעלת הקול';
+}
+$('muteBtn').onclick = ()=>{
+  video.muted = false;
+  const s = S;
+  if(s && s.phase === 'video' && s.video && s.video.playing){
+    const target = s.video.t + (Date.now() - s.video.at)/1000;
+    if(video.readyState > 0 && Math.abs(video.currentTime - target) > 1.5) video.currentTime = target;
+    video.play().then(()=>{ video.dataset.blocked = ''; muteShow(); }).catch(()=>{ video.muted = true; video.play().then(()=>{ video.dataset.blocked = ''; muteShow(); }).catch(()=>{}); });
+  }
+  $('muteBtn').hidden = true;
+};
 
 /* ---------- joining: team name, how many players, a selfie, then "ready" ---------- */
 function buildJoin(){
-  canHost = !PG.screenAlive() && (!PG.phoneHost() || PG.phoneHost() === me.id);
+  if(claimHost && hostTaken()) claimHost = false;
+  canHost = claimHost;
   $('main').innerHTML = `<div class="wrap"><div class="top"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני הבלש"><h1>פיני הבלש 🔍</h1></div>
     <div class="card" id="backCard" hidden><h3>↩ יצאתם בטעות? חוזרים לקבוצה שלכם</h3><div id="backList" style="display:flex;flex-direction:column;gap:8px"></div></div>
-    ${canHost ? `<div class="card host"><h3>📺 אין מקרן? הטלפון הזה ינהל את המשחק</h3>
+    ${canHost ? '' : `<div class="card"><button class="btn ghost" id="mgrBtn" type="button">🎛️ אני מנהל/ת המשחק</button>
+      <p class="hint" style="margin-top:8px">רק קבוצה אחת מנהלת את המשחק (כשאין מקרן). המנהל מתחיל את המשחק, עוצר וממשיך.</p>
+      <p class="msg" id="mgrMsg" role="status" aria-live="polite"${mgrNote ? '' : ' hidden'}>${PG.esc(mgrNote)}</p></div>`}
+    ${canHost ? `<div class="card host"><h3>🎛️ אתם מנהלי המשחק</h3>
+      <p class="hint">כדי להתחיל צריך: <b>השם של הנעדר</b> ו<b>תמונה שלו</b>. אחרי "מוכנים" יופיע למעלה הכפתור "▶️ התחל". לוחצים עליו כשכל הקבוצות מוכנות.</p>
+      <button class="btn ghost" id="mgrOff" type="button" style="font-size:14px;padding:6px 12px;margin:0 0 10px">✖ לא, אנחנו לא מנהלים</button>
       <div class="poster"><div class="img" id="wImg">❓</div><div style="flex:1"><input type="text" id="wName" maxlength="20" placeholder="השם של הנעדר" value="${PG.esc(J.wantedName)}">
       <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="wPhoto" style="font-size:15px;padding:8px">📷 לצלם את הנעדר</button></div>
       <div style="display:flex;gap:6px;margin-top:6px" id="wGender"><button class="btn" data-g="m" style="font-size:15px;padding:8px">👦 נעדר</button><button class="btn" data-g="f" style="font-size:15px;padding:8px">👧 נעדרת</button></div></div></div>
@@ -330,6 +380,26 @@ function buildJoin(){
       if(!J.wantedName){ J.wantedName = 'יוסי'; $('wName').value = J.wantedName; }
     }
     drawPhotos();
+  };
+  /* "I manage the game": only one team, and not when a projector manages */
+  if($('mgrBtn')) $('mgrBtn').onclick = ()=>{
+    PG.audio();
+    const taken = hostTaken();
+    if(taken){
+      mgrNote = taken;
+      $('mgrMsg').textContent = taken;
+      $('mgrMsg').hidden = false;
+      return;
+    }
+    claimHost = true;
+    mgrNote = '';
+    localStorage.setItem('pini-phone-host', JSON.stringify({id: me.id, beat: Date.now()}));
+    buildJoin();
+  };
+  if($('mgrOff')) $('mgrOff').onclick = ()=>{
+    claimHost = false;
+    if(PG.phoneHost() === me.id) localStorage.removeItem('pini-phone-host');
+    buildJoin();
   };
   if(canHost){
     $('wName').oninput = e=>{ J.wantedName = e.target.value.trim(); joinCheck(); };
@@ -396,7 +466,16 @@ $('fileIn').onchange = async e=>{
 };
 function ready(){
   PG.audio();   // the tap also unlocks sound for later
-  if(canHost && !PG.screenAlive() && (!PG.phoneHost() || PG.phoneHost() === me.id)) becomeHost();
+  if(claimHost && !PG.screenAlive() && (!PG.phoneHost() || PG.phoneHost() === me.id)) becomeHost();
+  /* Ayelet 21.12.26: nobody manages the game yet (no projector, no team pressed "I manage the game"): this team
+     waits and joins by itself as soon as there is a manager */
+  if(!engine && !PG.screenAlive() && !PG.phoneHost()){
+    waitHost = true;
+    mgrNote = '⏳ עוד אין מנהל משחק. אם אתם מנהלים את המשחק, לחצו למעלה על "🎛️ אני מנהל/ת המשחק". אם לא, חכו כאן: תצטרפו לבד ברגע שיהיה מנהל.';
+    if($('mgrMsg')){ $('mgrMsg').textContent = mgrNote; $('mgrMsg').hidden = false; $('mgrMsg').scrollIntoView({block: 'center', behavior: 'smooth'}); }
+    return;
+  }
+  waitHost = false;
   try{ localStorage.setItem('pini-photos-' + me.id, JSON.stringify(J.photos.filter(Boolean))); }catch(e){}
   if(engine) engine.setWanted(J.wantedName, J.wantedPhoto, J.wantedGender);
   const s = engine ? engine.s : (S || PG.loadState());

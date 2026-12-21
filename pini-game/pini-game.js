@@ -1011,6 +1011,7 @@ PG.syncVideo = (v, s, o)=>{
   if(s.phase !== 'video' || !s.video){
     if(!v.paused) v.pause();
     box.hidden = true;
+    v.dataset.blocked = '';
     /* Ayelet 20.12.26 "the last video gets stuck on the phone": the next video is loaded already now, in the background,
        so it is ready when its turn comes */
     const nxt = s.step != null && PG.FLOW.slice(s.step + 1).find(f=>f.k === 'video');
@@ -1053,10 +1054,12 @@ PG.syncVideo = (v, s, o)=>{
       v.currentTime = target;
     }
     if(v.paused && !v.ended){
-      v.play().catch(()=>{
+      v.play().then(()=>{ v.dataset.blocked = ''; }).catch(()=>{
         // the browser blocked sound before a tap: play muted and offer a tap for sound
         v.muted = true;
-        v.play().catch(()=>{});
+        /* Ayelet 21.12.26 "the projector plays and the phone stands still": some phones (battery saver) block even a
+           muted video - then the phone shows a button that plays it (o.onBlocked) */
+        v.play().then(()=>{ v.dataset.blocked = ''; }).catch(()=>{ v.dataset.blocked = '1'; if(o.onBlocked) o.onBlocked(); });
         if(o.tapBtn) o.tapBtn.hidden = false;
       });
     }
