@@ -245,6 +245,8 @@ function refresh(s){
     [0, 1, 2].forEach(st=>{ const d = doneScore(s.gameId, st); if(d != null && s.teams[me.id].scores[st] == null) client.send({t: 'done', id: me.id, stage: st, score: d}); });
   }
   stageFrame(s);
+  // the example faces are for testing only (PG.demoOk)
+  if($('demoBtn')) $('demoBtn').hidden = !PG.demoOk(s);
   prepareBalloons(s);
   parkNext(s);
   // the next stage's files are loaded ahead (Ayelet 20.12.26)
@@ -487,7 +489,7 @@ function buildJoin(){
       <p class="hint">לוחצים על עיגול ומצטלמים. <b>בכל תמונה אדם אחד בלבד</b>, הפנים מקרוב, ברורות וישר למצלמה. גם קבוצה של 4 צריכה לפחות תמונה אחת כזאת. הפרצופים שלכם יופיעו במשחק.</p><p class="hint">🔒 התמונות משמשות רק למשחק הזה, <b>ונמחקות אוטומטית בסיום המשחק</b>.</p><p class="msg" id="pMsg" hidden></p></div>
     <p class="hint" id="why" style="text-align:center"></p>
     <button class="btn" id="readyBtn" style="margin-top:12px">מוכנים! ✔</button>
-    <button class="btn ghost" id="demoBtn" style="margin-top:10px">🧪 למלא עם פרצופים לדוגמה</button></div>`;
+    <button class="btn ghost" id="demoBtn" style="margin-top:10px" ${PG.demoOk(S) ? '' : 'hidden'}>🧪 למלא עם פרצופים לדוגמה</button></div>`;
   $('tName').oninput = e=>{ J.name = e.target.value.trim(); joinCheck(); };
   $('pPlus').onclick = ()=>setPlayers(J.players + 1);
   $('pMinus').onclick = ()=>setPlayers(J.players - 1);

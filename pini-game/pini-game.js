@@ -124,7 +124,10 @@ PG.hostStale = (s, l)=>{
 PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
 
 /* a game bought on the site (over the server) is one game: once it left the waiting room it cannot start again */
-PG.oneGameOnly = s=>!!(window.PININET && PININET.on && s && (s.played || (s.phase && s.phase !== 'lobby')));
+/* Ayelet 21.12.26: the "example faces" buttons are for testing only - a real family never sees them. They show on the
+   computer, with ?test=1 in the address, or when the short test version is ticked */
+PG.demoOk = s=>!(window.PININET && PININET.on) || /[?&]test=1\b/.test(location.search) || !!(s && s.quick);
+PG.oneGameOnly =s=>!!(window.PININET && PININET.on && s && (s.played || (s.phase && s.phase !== 'lobby')));
 /* the teams playing this stage, in the same order on every phone and the projector (players of stage 2 in the crowd) */
 PG.stageTeams = s=>(s.players && s.players.length ? s.players : Object.keys(s.teams)).filter(id=>s.teams[id]).sort().slice(0, 12);
 /* Ayelet 21.12.26: Pini's song (the site's music) plays during the balloons, from its start, in a loop; it stops with

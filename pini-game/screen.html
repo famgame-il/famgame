@@ -93,7 +93,7 @@ function build(s){
         <div class="card wanted-set"><div class="poster"><div class="t">מבוקש!</div><div class="img" id="wImg">❓</div><div class="n" id="wName"></div></div>
           <div class="f"><h3>🔍 מי הנעדר?</h3><input type="text" id="wInput" maxlength="20" placeholder="השם של הנעדר" value="${PG.esc(s.wanted.name)}">
             <div class="row2" id="wGender"><button class="btn ghost" data-g="m">👦 נעדר</button><button class="btn ghost" data-g="f">👧 נעדרת</button></div>
-            <div class="row2"><button class="btn" id="wPhoto">📷 לצלם / לבחור תמונה</button><button class="btn ghost" id="wDemo">פרצוף לדוגמה</button></div>
+            <div class="row2"><button class="btn" id="wPhoto">📷 לצלם / לבחור תמונה</button><button class="btn ghost" id="wDemo" ${PG.demoOk(s) ? '' : 'hidden'}>פרצוף לדוגמה</button></div>
             <p id="wMiss" style="margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#7a1f2b;font-weight:700" hidden>📷 אין עדיין תמונה של הנעדר. צריך לצלם אותו כדי להתחיל את המשחק.</p>
             <p id="wErr" style="margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#7a1f2b;font-weight:700" hidden></p>
             <p class="hint">📷 איך מצלמים את הנעדר: פנים ישר למצלמה, הטלפון בגובה העיניים, בלי משקפיים, בלי שיער או ידיים על הפנים, פה סגור ורגיל, ובאור טוב. כמה שיותר נקי. רק מי שמנהל את המשחק (המקרן) מעלה אותה.</p>
@@ -196,6 +196,7 @@ function refresh(s){
     // keep the form in step with the game (unless someone is typing in it)
     if(document.activeElement !== $('wInput')) $('wInput').value = s.wanted.name;
     $('quick').checked = !!s.quick;
+    $('wDemo').hidden = !PG.demoOk(s);
     const T = Object.values(s.teams).sort((a, b)=>a.joinedAt - b.joinedAt);
     $('tTitle').textContent = T.length ? `הקבוצות שמוכנות (${T.length})` : '';
     const html = T.length ? T.map(t=>`<div class="chip ok"><span class="ph" style="background-image:url('${PG.face(t.id)}')"></span>
