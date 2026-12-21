@@ -4600,8 +4600,12 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
   const quiet = !!syncAt && projectorSpeaks(c);
   const quietPlay = () => {
     v.muted = true;
-    const b = ov.querySelector('#vidSound'); b.hidden = false; b.textContent = '🔊 הקול מגיע מהמקרן · לשמוע גם בטלפון';
-    b.onclick = () => { v.muted = false; v.play().catch(() => { }); b.hidden = true; };
+    const b = ov.querySelector('#vidSound'); b.hidden = false;
+    /* (21.12.26, Ayelet: "I pressed to hear it on the phone, changed my mind, and there is no button to cancel") - an on/off switch */
+    const label = () => { b.textContent = v.muted ? '🔊 הקול מגיע מהמקרן · לשמוע גם בטלפון' : '🔇 להשתיק בטלפון (הקול מהמקרן)'; };
+    label();
+    b.onclick = () => { v.muted = !v.muted; if (!v.muted) v.play().catch(() => { }); label(); };
+    v.addEventListener('volumechange', label);
     return v.play().catch(() => { });
   };
   /* with sound if the phone allows it (any tap before does); otherwise silent + a big "sound" button */
@@ -4622,7 +4626,8 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
      button, a tap only turns the sound on), and if the phone stopped it by itself it goes on from the second everybody is in */
   if (syncAt) {
     ov.querySelector('#vidBack').hidden = true;
-    v.onclick = () => { if (v.muted) { v.muted = false; const b = ov.querySelector('#vidSound'); if (b) b.hidden = true; } if (v.paused) v.play().catch(() => { }); };
+    /* (21.12.26) with the projector's sound the button stays (on/off switch) - a tap on the video does not take it away */
+    v.onclick = () => { if (v.muted && !quiet) { v.muted = false; const b = ov.querySelector('#vidSound'); if (b) b.hidden = true; } if (v.paused) v.play().catch(() => { }); };
     v.addEventListener('pause', () => {
       if (finished || v.ended || !document.body.contains(v)) return;
       setTimeout(() => {
@@ -6302,6 +6307,9 @@ function closeDreidel(c) {
     const s = c.see, first = !s.spun;
     s.spun = true;
     try { if (first && s.pos < SEE_LIST.length && SEE_LIST[s.pos].pi === SEE_BONUS_PIC) { s.picAt = s.picAt || {}; s.picAt[SEE_BONUS_PIC] = Date.now(); } } catch (e) { }
+    /* (21.12.26, Ayelet: "everybody finished and the last picture waits 20 more seconds") - tell the server this group closed the
+       wheel; with a projector the last picture opens once every group did */
+    if (first && c === groupCtx) updateGroupDoc(c, { bonusAt: serverTimestamp() }).catch(e => console.warn(e));
     seeSaveLocal(c);
   }
 }
@@ -7338,7 +7346,8 @@ function renderWhoProj(main) {
    pick a name, and "▶ לשמוע שוב" works. If the phone did not let it play by itself - the button opens so they can press it */
 function whoProjPhase(c, P, it) {
   try {
-    const playing = whoProjPlaying(P), box = document.getElementById('whoGuessBox'), btn = document.getElementById('whoProjPlayBtn'), note = document.getElementById('whoPlayNote');
+    /* (21.12.26, Ayelet: "the list opens ~3 s after the recording ended") - this phone heard it to the end: the list opens now */
+    const playing = whoProjPlaying(P) && c.whoHeardK !== P.k, box = document.getElementById('whoGuessBox'), btn = document.getElementById('whoProjPlayBtn'), note = document.getElementById('whoPlayNote');
     if (!box || !btn) return;
     const scrSnd = !!c.state.whoScreenSound;
     const label = document.querySelector('#whoGuessBox .who-guess'), chips = box.querySelectorAll('input, .who-guess, .name-chips, .chips, [data-picked]');
@@ -7375,6 +7384,8 @@ function whoProjPhase(c, P, it) {
         whoStopAudio();
         const el = c.hostPlaying ? null : hostAudio();
         whoStartAudio(url, rate, btn, el, Math.max(0, -wait) / 1000 * rate);
+        const pa = c.whoPlaying && c.whoPlaying.a, k = P.k;
+        if (pa) pa.addEventListener('ended', () => { if (groupCtx === c && c.whoProjK === k) { c.whoHeardK = k; whoProjPhase(c, whoProjNow(c.state), it); } }, { once: true });
         setTimeout(() => { if (btn.isConnected && whoProjPlaying(whoProjNow(c.state)) && !c.whoPlaying) { btn.disabled = false; btn.textContent = '🔊 לחצו לשמיעה'; } }, 1500);
       }).catch(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = btn.dataset.label; } });
       if (!afterHost(c, null, '', go)) go();
@@ -7386,9 +7397,12 @@ function whoProjMark(c) {
   const inp = document.querySelector('#whoGuessBox input[data-rid]'); if (!inp) return;
   const name = nameFromList(inp.value), p = document.querySelector('#whoGuessBox [data-picked]');
   if (p) { p.classList.toggle('on', !!name); p.innerHTML = name ? `✅ בחרתם: <strong>${esc(name)}</strong>` : '👆 עוד לא בחרתם שם'; }
-  const btn = document.getElementById('whoNextBtn'), hint = document.getElementById('whoHint'), sent = c.whoProjSent === c.whoBuilt;
-  if (btn) { btn.disabled = !name || c.whoOver; btn.classList.toggle('go-pulse', !!name && !sent && !c.whoOver); btn.textContent = sent ? '✅ נשלח — אפשר עוד להחליף' : 'סיימתי ✓'; }
-  if (hint && !c.whoOver) hint.textContent = sent ? 'ההקלטה הבאה מתחילה לבד כשהשעון נגמר' : name ? 'לוחצים ”סיימתי ✓”' : 'בוחרים שם מהרשימה — ואז ”סיימתי ✓”';
+  /* (21.12.26, Ayelet: "a button 'sent - you can still change' that does nothing") - after sending the button is off and says so;
+     it comes back only when another name is picked ("שליחת השם החדש") */
+  const btn = document.getElementById('whoNextBtn'), hint = document.getElementById('whoHint'), sentAny = c.whoProjSent === c.whoBuilt;
+  const sent = sentAny && c.whoProjSentName === name, changed = sentAny && !!name && !sent;
+  if (btn) { btn.disabled = !name || sent || c.whoOver; btn.classList.toggle('go-pulse', !!name && !sent && !c.whoOver); btn.textContent = sent ? '✅ נשלח!' : changed ? 'לשלוח את השם החדש ✓' : 'סיימתי ✓'; }
+  if (hint && !c.whoOver) hint.textContent = sent ? 'ההקלטה הבאה מתחילה כשכל הקבוצות בחרו (או כשהשעון נגמר). רוצים לשנות? בוחרים שם אחר' : changed ? 'לוחצים כדי לשלוח את השם החדש' : name ? 'לוחצים ”סיימתי ✓”' : 'בוחרים שם מהרשימה — ואז ”סיימתי ✓”';
 }
 window.whoProjDone = async function () {
   const c = groupCtx, st = c && c.state; if (!st || !st.whoProj || c.whoOver) return;
@@ -7396,7 +7410,7 @@ window.whoProjDone = async function () {
   c.whoDirty = true;
   const ok = await whoSaveGuesses(false);
   if (c.whoBuilt !== bkey) return;
-  if (ok) { c.whoProjSent = bkey; groupProgress(c, 'whoGot', { r: Math.min(30, c.whoProjK), n: 1, of: 1 }); /* the board under the recording */ try { if (dzAudio()) { dzTone(988, 0, .12, 'sine', .14); dzTone(1319, .09, .18, 'sine', .12); } } catch (e) { } }
+  if (ok) { c.whoProjSent = bkey; try { c.whoProjSentName = nameFromList((document.querySelector('#whoGuessBox input[data-rid]') || {}).value || ''); } catch (e) { } groupProgress(c, 'whoGot', { r: Math.min(30, c.whoProjK), n: 1, of: 1 }); /* the board under the recording */ try { if (dzAudio()) { dzTone(988, 0, .12, 'sine', .14); dzTone(1319, .09, .18, 'sine', .12); } } catch (e) { } }
   whoProjMark(c);
   if (!ok) { const h = document.getElementById('whoHint'); if (h) h.textContent = 'השמירה נכשלה — בדקו את החיבור ולחצו שוב.'; }
 };
@@ -8167,7 +8181,9 @@ function screenSeeHtml(groups) {
 }
 /* Ayelet 21.12.26 ("everybody joins, then the manager - the projector - presses 'כולנו כאן' and the videos start on the projector"):
    the projector's waiting room - the groups that joined, big, and the manager's "כולנו כאן" button */
-function scrWaitRoom(st, groups) { return !!(st && st.stage === 'photos' && !st.photosOpen && !tsMs(st.introAt) && groups.length && !groups.some(g => g.gotIt && g.gotIt.s1)); }
+/* (21.12.26, Ayelet: "'כולנו כאן' disappeared from the projector once both groups joined" - the robot pressed stage 1's "הבנתי" before the video)
+   the waiting room ends only when EVERY group already went past it (an old game), not when one group did */
+function scrWaitRoom(st, groups) { return !!(st && st.stage === 'photos' && !st.photosOpen && !tsMs(st.introAt) && groups.length && !groups.every(g => g.gotIt && g.gotIt.s1)); }
 function scrWaitHtml(c, st, groups) {
   try { if (window.__vidWarm) window.__vidWarm(2); } catch (e) { } /* (21.12.26) the projector too */
   const mgr = isMgr(c, st), big = 'font-size:clamp(22px,2.6vw,34px)';
