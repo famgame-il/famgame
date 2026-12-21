@@ -40,7 +40,7 @@ function demoFaces(){
 /* ---------- setup kept only in this browser tab (sessionStorage), never sent anywhere ---------- */
 const SETUP_KEY = 'detective-setup';
 function saveSetup(s){
-  try{ sessionStorage.setItem(SETUP_KEY, JSON.stringify({occ:s.occ, gender:s.gender, name:s.name, main:s.main, group:s.group, team:s.team, players:s.players})); }catch(e){}
+  try{ sessionStorage.setItem(SETUP_KEY, JSON.stringify({occ:s.occ, gender:s.gender, name:s.name, main:s.main, group:s.group, team:s.team, players:s.players, teams:s.teams})); }catch(e){}
 }
 function loadSetup(){
   try{ return JSON.parse(sessionStorage.getItem(SETUP_KEY)); }catch(e){ return null; }

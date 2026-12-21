@@ -192,9 +192,11 @@ const LEVELS = [
   // Ayelet 20.12.26: more copies of the wanted person - 5 / 7 / 8 (the hard street: 7 standing + 1 walking through)
   // Ayelet 20.12.26: 120 seconds a place ("a bit too long"); the park (medium) much busier - many more people walk in and
   // out, faster, so it is confusing (passers = at least this many people walking through the street during the round)
-  {label:'קל',     people:170, arrivals:30, target:[5,5], secs:120, walkers:0.60, head:0.029, back:0.13, fill:110, speed:1, passers:20},
-  {label:'בינוני', people:230, arrivals:50, target:[7,7], secs:120, walkers:0.80, head:0.026, back:0.09, fill:110, speed:2, passers:60},
-  {label:'קשה',    people:280, arrivals:70, target:[7,7], secs:120, walkers:0.70, head:0.02, back:0.05, fill:110, speed:1.6, passers:35}
+  // Ayelet 21.12.26 "the more the character appears the more exciting": one more standing copy in every place
+  {label:'קל',     people:170, arrivals:30, target:[6,6], secs:120, walkers:0.60, head:0.029, back:0.13, fill:110, speed:1, passers:20},
+  // Ayelet 21.12.26 "medium is like easy": more people coming in and passing, and faster
+  {label:'בינוני', people:260, arrivals:75, target:[8,8], secs:120, walkers:0.85, head:0.026, back:0.09, fill:90, speed:2.4, passers:85},
+  {label:'קשה',    people:280, arrivals:70, target:[8,8], secs:120, walkers:0.70, head:0.02, back:0.05, fill:110, speed:1.6, passers:35}
 ];
 /* short test version (?quick=1): fewer people and a much shorter clock */
 if(PINI_EMBED.quick) LEVELS.forEach(L=>{ L.people = Math.round(L.people/2); L.arrivals = Math.round(L.arrivals/4); L.secs = 25; L.fill = 10; });
@@ -601,8 +603,48 @@ const facesReady = ready.then(async ()=>{
     b.straight = ffFrontal(b.face);
   });
   IMGS.mainFF = await photoFace(IMGS.main);
+  // the players' own faces (Ayelet 21.12.26): TEAM_FF[team][player] = the found face, or null
+  for(const t of TEAMS){
+    const row = [];
+    for(const src of t){
+      const im = await loadImg(src);
+      row.push(im ? await photoFace(im) : null);
+    }
+    TEAM_FF.push(row);
+  }
   return true;
 });
+/* ---------- the players in the crowd (Ayelet 21.12.26) ----------
+   "add one from every team, and if a team has 3, in every place another one of them, so everybody feels he saw
+   himself": in place R every team has one of its players in the crowd, player R % (players of the team).
+   They are extras, never counted. They get characters that face the camera, never one that a copy of the wanted
+   person wears (or looks like), and never one of the walkers. The choice uses its own seeded draw, so a face that
+   was not found on one phone does not change the rest of the picture on that phone. */
+const TEAMS = (S && Array.isArray(S.teams) ? S.teams : []).filter(t=>Array.isArray(t) && t.length);
+const TEAM_FF = [];
+function addPlayers(people, W, H){
+  if(!TEAMS.length) return;
+  const rnd = SEED ? seeded(SEED + ':players:' + R) : Math.random;
+  const used = new Set();
+  TEAMS.forEach((t, k)=>{
+    const ff = TEAM_FF[k] && TEAM_FF[k][R % t.length];
+    const cands = people.filter(q=>{
+      if(q.target || q.player || used.has(q.body.f)) return false;
+      const b = q.body;
+      if(!b.face || !b.straight || b.noWanted || b.beard || GROUP_BODIES.has(b.f)) return false;
+      // a photo with a beard only on a man (same as the wanted person)
+      if(ff && ff.beard && !MALE_BODIES.has(b.f)) return false;
+      if(people.some(o=>o.target && (o.body === b || lookAlike(o.body, b)))) return false;
+      // a face big enough to see (the same depth rule as the wanted copies)
+      return (q.depth - 0.22)/0.78 >= PERSP_TARGET_T*0.8;
+    });
+    const q = cands.length ? cands[Math.floor(rnd()*cands.length)] : null;
+    if(!q || !ff) return;
+    used.add(q.body.f);
+    q.player = true;
+    q.sprite = fittedSprite(q, 'p' + k + '-' + (R % t.length), ff);
+  });
+}
 /* the body with the photo's face fitted exactly onto it, cached per body + clothing color + face */
 const COMPOSED = {};
 function fittedSprite(p, faceKey, ff){
@@ -1621,7 +1663,10 @@ function passersFor(place, people, level, W, H){
   // Ayelet 19.12.26: one appearance of the wanted person is a passer-by: walks down the middle of the walkway toward
   // the camera, a bit slower, while the street is still fairly empty (and counted in the answer)
   // (only in the hard level, the third place - Ayelet 19.12.26)
-  let wantedWalk = IMGS.mainFF && rank0 >= 2 ? 1 : 0, wtT = 8 + Math.random()*10;
+  // Ayelet 21.12.26 "the character is always one of the walkers that go out, in every place, so you need more focus;
+  // in the hard place two of them"; then "medium 2, hard even 3": easy 1, medium 2, hard 3 (each a while after the other)
+  let wantedWalk = IMGS.mainFF ? [1, 2, 3][Math.min(2, rank0)] : 0, wtT = 8 + Math.random()*10;
+  const wantedAll = wantedWalk;
   const wfronts = fronts.filter(b=>b.face && !b.lowres);
   while(t < level.secs - 4 && out.length < extra + wantedWalk){
     if(wantedWalk && t >= wtT && wfronts.length){
@@ -1650,12 +1695,17 @@ function passersFor(place, people, level, W, H){
                    ph: Math.random(), target: true};
         q.sprite = fittedSprite(q, 'main', IMGS.mainFF);
         out.push(q);
-        wantedWalk = 0;
+        wantedWalk--;
+        // the next one (the hard place) comes a while after this one, in another character
+        wtT += dur*0.6 + 4 + Math.random()*5;
         // nobody else passes in the same character
         fronts.splice(fronts.indexOf(body), 1);
+        wfronts.splice(wfronts.indexOf(body), 1);
         bagF = bagF.filter(b=>b !== body);
       } else wtT += 0.5;
-      if(wtT > level.secs*0.6) wantedWalk = 0;   // no free way at all: everybody stands, as before
+      // no free way at all: everybody stands, as before (the second walker may start a little later)
+      // (the walkers are what this test is about now: they may look for a free way until near the end)
+      if(wtT > level.secs - 25) wantedWalk = 0;
       continue;
     }
     // about one in three walks away (as many back views as there are)
@@ -2051,16 +2101,28 @@ async function startRound(){
   HARD = CROWD_PACKED && R >= 2;
   BACK_ONLY = new Set(p.floor.bx ? BACK_BODIES.slice().sort(()=>Math.random() - .5).slice(0, BACK_ONLY_COUNT).map(b=>b.back) : []);
   setAisle(p, W, H);
-  let people = unhide(layoutCrowd(p, L), W, H);
-  const truth = assignFaces(people, L, W, H);
-  if(p.floor.bx) people = copiesOutOfAisle(people, W, H);
-  if(p.floor.bx){
-    people = planEntries(people, W, H, p);
-    spreadArrivals(people, L);
-    // turnover (addTurnover + resolveCollisions) is written but OFF: in the packed street most newcomers found no way
-    // in (15-21 arrivals instead of 30/50/70) and some still crossed people (19.12.26). Kept for the next design.
-  } else spreadArrivals(people, L);
-  const passers = passersFor(p, people, L, W, H);
+  /* Ayelet 21.12.26: the wanted person walks out 1 / 2 / 3 times (easy / medium / hard). In some drawn crowds the
+     walkway is blocked and he finds no way: then the crowd is drawn again (at most 6 times, the best one is kept).
+     With the shared seed every phone draws the same tries, so they all keep the same crowd. */
+  const wantWalks = IMGS.mainFF && p.floor.bx ? [1, 2, 3][Math.min(2, R)] : 0;
+  let people, truth, passers, best = null;
+  for(let tryN = 0; tryN < 6; tryN++){
+    people = unhide(layoutCrowd(p, L), W, H);
+    truth = assignFaces(people, L, W, H);
+    if(p.floor.bx) people = copiesOutOfAisle(people, W, H);
+    if(p.floor.bx){
+      people = planEntries(people, W, H, p);
+      spreadArrivals(people, L);
+      // turnover (addTurnover + resolveCollisions) is written but OFF: in the packed street most newcomers found no way
+      // in (15-21 arrivals instead of 30/50/70) and some still crossed people (19.12.26). Kept for the next design.
+    } else spreadArrivals(people, L);
+    passers = passersFor(p, people, L, W, H);
+    const walks = passers.filter(q=>q.target).length;
+    if(!best || walks > best.walks) best = {people, truth, passers, walks};
+    if(walks >= wantWalks) break;
+  }
+  ({people, truth, passers} = best);
+  addPlayers(people, W, H);
   // the side steps are made while the round runs: each person gets his own seeded numbers for them
   if(SEED) people.forEach((q, k)=>{ q.rng = seeded(SEED + ':' + R + ':' + k); });
   Math.random = realRandom;
@@ -2162,6 +2224,7 @@ function setGuess(v){ guess = Math.max(0, Math.min(30, v)); $('ansNum').textCont
 function openAnswer(){
   setGuess(0);
   $('ansTitle').textContent = 'מה ראיתם ב' + PLACES[R].name.replace(/^ה/, '') + '?';
+  $('ansQ').hidden = false;
   $('ansQ').innerHTML = `נו, בלשים... <b>כמה פעמים ${S.name} ${g('הופיע','הופיעה')} בצילום של מצלמת האבטחה</b>? תתייעצו בקבוצה ותבחרו מספר.`;
   $('counter').style.display = ''; $('checkBtn').hidden = false;
   $('reveal').hidden = true; $('solution').hidden = true; $('closeups').hidden = true; $('nextRoundBtn').hidden = true;
@@ -2201,6 +2264,8 @@ $('checkBtn').addEventListener('click', ()=>{
   $('reveal').innerHTML = SHOW ? `${S.name} ${g('הופיע','הופיעה')} <b style="color:var(--gold)">${G.truth}</b> פעמים!` :
     `${msg}<br>אמרתם ${guess} · ${S.name} ${g('הופיע','הופיעה')} <b style="color:var(--gold)">${G.truth}</b> פעמים<span class="pts">+${pts}</span>`;
   $('reveal').hidden = false;
+  // Ayelet 21.12.26: the question box ("answer kept, waiting for all the teams") is gone once the solution shows
+  $('ansQ').hidden = true;
   $('counter').style.display = 'none'; $('checkBtn').hidden = true;
   // show the picture again with every copy circled
   $('solution').hidden = false;
@@ -2277,6 +2342,9 @@ function openResult(){
     $('resRows').innerHTML = results.map(r=>`<div><span>${r.place}</span><span>${S.name} ${g('הופיע','הופיעה')} <b>${r.truth}</b> פעמים</span></div>`).join('');
     $('resBadge').textContent = 'הניקוד של כל קבוצה — עוד רגע על המסך';
     $('resText').innerHTML = '';
+    // (Ayelet 21.12.26: the projector shows no empty white box and no buttons of the stand-alone version)
+    $('resText').hidden = true;
+    ['toRunner', 'againBtn', 'backBtn'].forEach(id=>$(id).hidden = true);
     show('result');
     return;
   }

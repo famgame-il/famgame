@@ -115,7 +115,9 @@ function build(s){
     /* Ayelet 20.12.26 "why can't we see stage 2 on the projector": the same picture as on the phones, big, on the same
        clock (the projector only watches; the teams answer on their phones) */
     saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
-      group: Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2)).slice(0, 8)});
+      group: Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2)).slice(0, 8),
+      // the same players in the crowd as on the phones (Ayelet 21.12.26)
+      teams: PG.stageTeams(s).map(id=>PG.photos(id).slice(0, 5))});
     const st = PG.STAGES[s.stage];
     m.innerHTML = `<div class="stagefull"><div class="chips small" id="chips"></div><div class="auto" id="autoNote" hidden></div>
       <iframe id="showFrame" allow="autoplay" src="${st.url}?embed=1&show=1${s.quick ? '&quick=1' : ''}${PG.sharedArgs(s)}"></iframe></div>`;

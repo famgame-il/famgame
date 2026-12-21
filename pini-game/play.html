@@ -265,7 +265,10 @@ function stageFrame(s){
     /* Ayelet 20.12.26 "one picture for everyone": in stage 2 every phone gets the same faces in the same order */
     const shared = Object.keys(s.teams).sort().flatMap(id=>PG.photos(id).slice(0, 2));
     saveSetup({occ: 'bday', gender: s.wanted.gender || 'm', name: s.wanted.name, main: PG.wantedPhoto(),
-      group: (s.stage === 1 ? shared : mine.concat(others)).slice(0, 8), team: s.teams[me.id].name, players: s.teams[me.id].players});
+      group: (s.stage === 1 ? shared : mine.concat(others)).slice(0, 8), team: s.teams[me.id].name, players: s.teams[me.id].players,
+      /* Ayelet 21.12.26: in stage 2 one player of every team is in the crowd (another player in every place);
+         every phone gets the teams in the same order */
+      teams: s.stage === 1 ? PG.stageTeams(s).map(id=>PG.photos(id).slice(0, 5)) : []});
     iframe = document.createElement('iframe');
     iframe.dataset.k = k;
     iframe.dataset.stage = s.stage;

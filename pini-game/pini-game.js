@@ -122,6 +122,8 @@ PG.hostStale = (s, l)=>{
 };
 PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
 
+/* the teams playing this stage, in the same order on every phone and the projector (players of stage 2 in the crowd) */
+PG.stageTeams = s=>(s.players && s.players.length ? s.players : Object.keys(s.teams)).filter(id=>s.teams[id]).sort().slice(0, 12);
 /* the projector could not play Pini's voice (no click on the page yet): one big button that turns the sound on */
 PG.soundAsk = ()=>{
   if(PG.$('soundAsk')) return;
@@ -317,8 +319,13 @@ class PiniEngine {
       const t = s.teams[m.id];
       if(!t || t.scores[m.stage] != null) return;
       t.scores[m.stage] = Math.round(+m.score || 0);
+      /* Ayelet 21.12.26 "everybody finished, why 'waiting for the other teams'": stages 2 and 3 run on one clock for
+         everyone, so when one team finished, the stage is over for all - a phone that is behind (asleep, cut off)
+         is not waited for; its score is added to the table when it comes */
+      if(s.phase === 'stage' && s.stage === m.stage && (m.stage === 1 || m.stage === 2) && !s.overAt) s.overAt = Date.now();
       /* Pini: the first team that finished (3+ teams) - to everyone; the last team still playing - only to its phone */
-      if(s.phase === 'stage' && s.stage === m.stage){
+      // (not in stages 2 and 3: there everybody ends together, "finished first" means nothing - Ayelet 21.12.26)
+      if(s.phase === 'stage' && s.stage === m.stage && m.stage === 0){
         const done = s.players.filter(id=>s.teams[id] && s.teams[id].scores[m.stage] != null);
         const left = s.players.filter(id=>s.teams[id] && s.teams[id].scores[m.stage] == null);
         if(done.length === 1 && left.length >= 2) PG.talk(s, 'first-' + m.stage, 'firstDone', `סיימה ראשונה: ${PG.tname(t)}. עוד משחקות: ${PG.facts.list(s, left)}.`);
@@ -337,6 +344,7 @@ class PiniEngine {
     s.timer = null;
     s.video = null;
     s.doneAt = null;
+    s.overAt = null;
     s.introGo = null;
     s.introAt = null;
     s.cuts = {};
@@ -408,7 +416,8 @@ class PiniEngine {
     if(s.timer && PG.left(s) <= 0 && (s.phase === 'recap' || s.phase === 'score' || s.phase === 'stage')){ if(!hold) this.next(); return; }
     if(s.phase === 'stage'){
       // every team finished: a short breath, then the score
-      const all = s.players.length > 0 && s.players.every(id=>!s.teams[id] || s.teams[id].scores[s.stage] != null);
+      const all = s.players.length > 0 && (s.players.every(id=>!s.teams[id] || s.teams[id].scores[s.stage] != null) ||
+        (s.overAt && Date.now() - s.overAt > 4000));
       if(all && !s.doneAt){ s.doneAt = Date.now(); this.send(); }
       else if(all && Date.now() - s.doneAt > 2500 && !hold) this.next();
     }
@@ -458,7 +467,7 @@ PG.recapHTML = s=>{
 };
 /* Ayelet 20.12.26 "the big picture and the close-up must come with the stage-3 explanation": the dog example, on the
    projector and on the phones, beside the lines - the big picture, then the close-up, then the red circle on the tag */
-PG.dogDemo = ()=>`<style>.dogdemo{display:flex;gap:18px;align-items:center;justify-content:center;margin:10px auto 4px;direction:rtl}
+PG.dogDemo = ()=>`<style>.dogdemo{position:relative;display:flex;gap:18px;align-items:center;justify-content:center;margin:10px auto 4px;direction:rtl}
     .dogdemo .dd{opacity:0;transform:scale(.7);transition:.6s;text-align:center}.dogdemo .dd.on{opacity:1;transform:none}
     .dogdemo .cap{font-weight:900;color:var(--gold2);margin-bottom:4px;font-size:clamp(15px,2.4vh,26px)}
     .dogdemo .big{position:relative;display:inline-block}.dogdemo .big img{height:clamp(130px,24vh,340px);border-radius:14px;border:4px solid #e8b45a;display:block}
@@ -474,8 +483,32 @@ PG.recapUpdate = s=>{
   document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= 0.6 + (+li.dataset.i)*PG.LINE_GAP));
   // the dog example: the big picture with line 1, the close-up a moment later, the circle with line 2
   [['ddBig', 0.6], ['ddSmall', 2.4], ['ddRing', 0.6 + PG.LINE_GAP + 1.5], ['ddSay', 0.6 + PG.LINE_GAP + 1.5]].forEach(([id, t])=>{ const e = PG.$(id); if(e) e.classList.toggle('on', el >= t); });
+  // Ayelet 21.12.26 "the red arrow from the small picture to the big one is gone": as in the stage's own explanation
+  if(PG.$('ddRing')) PG.dogArrow(el >= 0.6 + PG.LINE_GAP + 2.2);
   const n = PG.$('autoNote');
   if(n) n.textContent = s.paused ? '⏸️ עצרנו' : `ממשיכים לבד בעוד ${Math.ceil(PG.left(s)/1000)} שניות`;
+};
+/* the red arrow from the close-up to the circle on the dog (drawn again when the screen size changes) */
+PG.dogArrow = on=>{
+  const d = document.querySelector('.dogdemo'), r = PG.$('ddRing'), im = document.querySelector('#ddSmall img');
+  if(!d || !r || !im) return;
+  let a = PG.$('ddArrow');
+  if(!on){ if(a) a.remove(); return; }
+  const D = d.getBoundingClientRect(), R = r.getBoundingClientRect(), P = im.getBoundingClientRect();
+  const key = [D.width, D.height, R.left, R.top, P.left, P.top].map(Math.round).join(',');
+  if(a && a.dataset.k === key) return;
+  if(a) a.remove();
+  // from the close-up's right side to the left edge of the circle, curving up between them
+  const x1 = P.right - D.left - 4, y1 = P.top - D.top + P.height*0.35;
+  const x2 = R.left - D.left - 4, y2 = R.top - D.top + R.height/2;
+  const mx = (x1 + x2)/2, my = Math.min(y1, y2) - 40;
+  a = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  a.id = 'ddArrow';
+  a.dataset.k = key;
+  a.setAttribute('style', 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none');
+  a.innerHTML = `<defs><marker id="ddah" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ff3b3b"/></marker></defs>
+    <path d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" fill="none" stroke="#ff3b3b" stroke-width="5" stroke-linecap="round" marker-end="url(#ddah)" style="filter:drop-shadow(0 0 4px #0009)"/>`;
+  d.appendChild(a);
 };
 /* the score after a stage. After the last stage the totals stay hidden: they are in Pini's envelope */
 PG.scoreHTML = (s, me)=>{
