@@ -88,7 +88,8 @@ S = client.s;
 PG.hostUI({team: ()=>me.id, state: ()=>S});   // Pini talks live: lines to my team, and to everyone when there is no projector
 
 /* ---------- who runs the game ---------- */
-const amHost = ()=>!!engine;
+// (an engine that stepped back for another device - PiniEngine.rival - does not run the game)
+const amHost = ()=>!!engine && !engine.yielded;
 function becomeHost(){
   if(engine) return;
   localStorage.setItem('pini-phone-host', JSON.stringify({id: me.id, beat: Date.now()}));
@@ -442,7 +443,9 @@ var soundHere = null;
 function muteShow(){
   const b = $('muteBtn'), blocked = video.dataset.blocked === '1';
   b.hidden = !blocked && !(S && S.phase === 'video');
-  b.classList.toggle('on', !blocked && !video.muted);
+  /* small in the corner while the sound plays, and also while the projector plays it (Ayelet 21.12.26: "hear on the
+     phone too" in the middle of the video was in the way); big in the middle only when nothing plays the sound */
+  b.classList.toggle('on', !blocked && (!video.muted || PG.screenAlive()));
   b.textContent = blocked ? '▶️ לחצו להפעלת הסרטון' : !video.muted ? '🔇 השתקה' :
     PG.screenAlive() ? '🔊 לשמוע גם בטלפון' : '🔊 לחצו לשמיעת הקול';
 }

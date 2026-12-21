@@ -98,7 +98,9 @@ PG.loadState = ()=>{ try{ return JSON.parse(localStorage.getItem('pini-state') |
 /* who runs the game: a projector tab, or (no projector) the first phone */
 /* over the server the beats come every few seconds, so they stay valid longer */
 PG.BEAT_MS = ()=>window.PININET && PININET.on ? 9000 : 3500;
-PG.screenAlive = ()=>Date.now() - (+localStorage.getItem('pini-screen-beat') || 0) < PG.BEAT_MS();
+PG.screenAlive = ()=>Date.now() - (+localStorage.getItem('pini-screen-beat') || 0) < PG.BEAT_MS() ||
+  // over the server: a state sent by a projector in the last 2 minutes (its beat may be slowed in a background window)
+  (!!(window.PININET && PININET.on) && Date.now() - (+localStorage.getItem('pini-screen-state') || 0) < 120000);
 PG.phoneHost = ()=>{ try{ const h = JSON.parse(localStorage.getItem('pini-phone-host') || 'null'); return h && Date.now() - h.beat < PG.BEAT_MS() ? h.id : null; }catch(e){ return null; } };
 
 /* ---------- Ayelet 15.12.26: Pini talks live, like Elkana (server pini.js) ----------
@@ -246,18 +248,47 @@ class PiniEngine {
     /* the admin page moved the game (like Elkana's admin): go there at once, out of a pause, Pini or not */
     if(window.PININET && PININET.on && PININET.onCmd) PININET.onCmd(c=>{
       if(!(c.step >= 0 && c.step < PG.FLOW.length)) return;
+      this.takeOver();
       this.s.paused = false;
       this.hostUntil = this.pendingUntil = 0;
       this.stuck = {};
       this.go(c.step);
     });
+    /* Ayelet 21.12.26 "the phone jumps every second between the score and 'you joined'": two devices ran the same
+       game (a projector left open in the lobby, and the real one) and each sent its own state. Every engine now signs
+       its state (lead = who runs it, since when); see rival() */
+    this.pid = Math.random().toString(36).slice(2);
+    this.s.lead = {pid: this.pid, at: Date.now()};
     this.ch = new BroadcastChannel('pini-game');
     this.ch.onmessage = e=>this.onMsg(e.data || {});
-    this.iv = setInterval(()=>this.tick(), 250);
-    this.beat = setInterval(()=>this.send(), 2000);
+    this.run();
     this.send();
   }
+  run(){
+    this.iv = setInterval(()=>this.tick(), 250);
+    this.beat = setInterval(()=>this.send(), 2000);
+  }
   stop(){ clearInterval(this.iv); clearInterval(this.beat); this.ch.close(); }
+  takeOver(){ if(this.yielded) this.claim = true; }
+  /* another device runs this game too (its state reached this one). Only one may run it: the one that is further
+     on (more steps), or - at the same step - the one opened or used last. The other one stops running the game and
+     only shows it (this.yielded); pressing any of its buttons makes it run the game again (send) */
+  rival(r){
+    if(!r || !r.lead || r.lead.pid === this.pid) return;
+    const s = this.s, mine = s.lead || {at: 0};
+    // (another game - "new game" was pressed somewhere: the newer one wins)
+    const wins = r.gameId !== s.gameId ? r.lead.at > mine.at :
+      (r.step | 0) > (s.step | 0) || ((r.step | 0) === (s.step | 0) && r.lead.at > mine.at);
+    if(!this.yielded && !wins) return;
+    if(!this.yielded){
+      this.yielded = true;
+      clearInterval(this.iv);
+      clearInterval(this.beat);
+    }
+    this.s = r;
+    try{ localStorage.setItem('pini-state', JSON.stringify(r)); }catch(e){}
+    if(this.o.onState) this.o.onState(r);
+  }
   /* a line of Pini arrived: the game waits until it was said (its voice length, one line after the other, + the bubble closing) */
   heard(l){
     if(!l.text || PG.hostStale(this.s, l)) return;
@@ -272,6 +303,17 @@ class PiniEngine {
   }
   talking(){ return Date.now() < Math.max(this.hostUntil + 1500, this.pendingUntil); }
   send(){
+    // a device that stepped back sends nothing (a video that ended there, a timer...), until its manager pressed one
+    // of its buttons or the admin page moved the game (takeOver): then it runs the game again, from where it is now
+    if(this.yielded){
+      if(!this.claim) return;
+      this.claim = false;
+      this.yielded = false;
+      this.s.hostKind = this.o.kind;
+      this.s.hostTeam = this.o.hostTeam || null;
+      this.run();
+    }
+    if(!this.yielded) this.s.lead = {pid: this.pid, at: (this.s.lead && this.s.lead.pid === this.pid) ? this.s.lead.at : Date.now()};
     const s = this.s;
     s.v++;
     try{ localStorage.setItem('pini-state', JSON.stringify(s)); }catch(e){}
@@ -279,6 +321,9 @@ class PiniEngine {
     if(this.o.onState) this.o.onState(s);
   }
   onMsg(m){
+    // the state of another device that runs this game (see rival); while stepped back, nothing else is handled here
+    if(m.t === 'state') return this.rival(m.s);
+    if(this.yielded) return;
     const s = this.s;
     if(m.t === 'hello') return this.send();
     /* a team joined (or updated its details) and is ready */
@@ -1119,11 +1164,28 @@ PG.attachPoster = v=>{
   };
   tick();
 };
+/* a follower's video keeps up with the game's point. Ayelet 21.12.26 "the video on the phone is full of jumps": a jump
+   (seek) makes the phone load the video again and stop for a moment, so small gaps are closed smoothly by playing a
+   little faster or slower (unheard); only a big gap (more than 4 seconds) jumps, at most once in 15 seconds, and
+   never while the video is still loading */
+PG.videoDrift = (v, s)=>{
+  const target = s.video.t + (Date.now() - s.video.at)/1000, gap = target - v.currentTime, now = Date.now();
+  if(v.readyState < 3 || v.seeking || !(target < (v.duration || 1e9) - 1)){ v.playbackRate = 1; return; }
+  if(Math.abs(gap) > 4 && now - (+v.dataset.jumped || 0) > 15000){
+    v.dataset.jumped = String(now);
+    v.playbackRate = 1;
+    v.currentTime = target;
+    return;
+  }
+  v.playbackRate = Math.abs(gap) < 0.25 ? 1 : gap > 0 ? 1.08 : 0.93;
+};
 PG.syncVideo = (v, s, o)=>{
   window.__piniState = s;
   const box = v.parentElement;
+  v._sync = s;
   if(s.phase !== 'video' || !s.video){
     if(!v.paused) v.pause();
+    v.playbackRate = 1;
     box.hidden = true;
     v.dataset.blocked = '';
     /* Ayelet 20.12.26 "the last video gets stuck on the phone": the next video is loaded already now, in the background,
@@ -1158,15 +1220,14 @@ PG.syncVideo = (v, s, o)=>{
     if(v.readyState > 0 && Math.abs(v.currentTime - target) > 0.5) v.currentTime = target;
   }
   if(s.video.playing){
-    // followers jump to where the host is when they drift too far
-    // (Ayelet 20.12.26: at most once in 5 seconds and never while still jumping: on a slow phone every jump loaded the
-    // video again, it fell behind again, jumped again - and stood still)
-    const now = Date.now();
-    if(!o.host && v.readyState > 0 && !v.seeking && Math.abs(v.currentTime - target) > 1.5 && target < (v.duration || 1e9) - 1 &&
-       now - (+v.dataset.jumped || 0) > 5000){
-      v.dataset.jumped = String(now);
-      v.currentTime = target;
-    }
+    if(!o.host) PG.videoDrift(v, s);
+    // (checked again every second, also when no new state arrives)
+    v._sync = s;
+    if(!o.host && !v._syncT) v._syncT = setInterval(()=>{
+      const st = v._sync;
+      if(st && st.phase === 'video' && st.video && st.video.playing && !v.paused) PG.videoDrift(v, st);
+      else v.playbackRate = 1;
+    }, 1000);
     if(v.paused && !v.ended){
       v.play().then(()=>{ v.dataset.blocked = ''; }).catch(()=>{
         // the browser blocked sound before a tap: play muted and offer a tap for sound
@@ -1246,6 +1307,8 @@ PG.mountControls = (engine, o)=>{
   bar.innerHTML = `<button class="stop" id="cPause">⏸️ עצור</button><button class="go" id="cGo"></button><button id="cBack" hidden>⏮️ חזור להתחלה</button>
     <button id="cNew" hidden>🔄 משחק חדש</button><span class="info" id="cInfo"></span>`;
   (o && o.parent || document.body).appendChild(bar);
+  // a device that stepped back for another one (PiniEngine.rival): its manager pressed a button, so it runs the game
+  bar.addEventListener('click', ()=>engine.takeOver && engine.takeOver(), true);
   const s = ()=>engine.s;
   /* Ayelet 16.12.26: every host button asks first ("are you sure all the teams understood? continue or stop?") */
   const NO = {t: '✖ ביטול'};

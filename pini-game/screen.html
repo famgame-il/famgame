@@ -70,6 +70,7 @@ setInterval(()=>localStorage.setItem('pini-screen-beat', String(Date.now())), 10
 localStorage.setItem('pini-screen-beat', String(Date.now()));
 let built = '', ctlUpdate = ()=>{};
 const engine = new PiniEngine({kind: 'screen', onState: s=>render(s), videoTime: ()=>video.currentTime});
+window.__piniEngine = engine;   // for checks from the console
 if(new URLSearchParams(location.search).get('quick') === '1' && !engine.s.quick) engine.setQuick(true);
 // the name from the order on the site, until the manager writes another one
 if(PININET.missingName && !engine.s.wanted.name && engine.s.phase === 'lobby') engine.setWanted(PININET.missingName);
@@ -240,7 +241,7 @@ function refresh(s){
     // (sent every time: a page still loading misses it; the page takes the first one only)
     sfr.contentWindow.postMessage({pini: 'go', t0: s.timer.at}, '*');
   }
-  PG.syncVideo(video, s, {host: true, sound: true, tapBtn: $('tapSound'), onEnded: f=>engine.videoEnded(f)});
+  PG.syncVideo(video, s, {host: !(window.__piniEngine && window.__piniEngine.yielded), sound: true, tapBtn: $('tapSound'), onEnded: f=>engine.videoEnded(f)});
   songSync(s);
   $('pauseCover').classList.toggle('on', !!s.paused && s.phase !== 'video');
   ctlUpdate();

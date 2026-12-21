@@ -178,8 +178,13 @@
       if(d.metadata.hasPendingWrites) return;
       lset('pini-state', raw);
       gameId = s.gameId;
+      // a projector runs this game: its states count as signs that it is there (PG.screenAlive), also when its window
+      // is in the background and its every-second beat is slowed down by the browser (Ayelet 21.12.26)
+      if(s.hostKind === 'screen') lset('pini-screen-state', String(Date.now()));
       s = toMyClock(s, d.data().hn);
-      buses.forEach(b=>{ if(!b.engine && b.onmessage) try{ b.onmessage({data: {t: 'state', s}}); }catch(e){ console.error(e); } });
+      // (Ayelet 21.12.26: the device that runs the game hears it too - if another device runs the same game, only one
+      // of them may go on: PiniEngine.rival)
+      buses.forEach(b=>{ if(b.onmessage) try{ b.onmessage({data: {t: 'state', s}}); }catch(e){ console.error(e); } });
     }, e=>console.warn('pini-net state', e));
     fs.onSnapshot(ref('live', 'wanted'), d=>{ if(d.exists() && !d.metadata.hasPendingWrites){ d.data().p ? lset('pini-wanted-photo', d.data().p) : ldel('pini-wanted-photo'); } });
     fs.onSnapshot(fs.collection(db, 'piniGames', G, 'photos'), snap=>snap.docChanges().forEach(c=>{ if(c.type !== 'removed') lset('pini-photos-' + c.doc.id, c.doc.data().p); }));

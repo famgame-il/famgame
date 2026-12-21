@@ -514,15 +514,17 @@ function loop(now){
   $('hudTime').textContent = Math.ceil(left);
   $('timeFill').style.transform = `scaleX(${left/GAME_SECONDS})`;
   if(left <= 0){ endGame(); return; }
-  // spawn rhythm speeds up from ~0.95s to ~0.45s between balloons
+  // spawn rhythm speeds up between balloons (see below)
   G.nextSpawn -= dt;
   if(G.nextSpawn <= 0){
     // few, single balloons at the start; later many, sometimes two or three together
     const d = difficulty(p);
     spawn(p);
-    if(Math.random() < d*0.55) spawn(p);
-    if(Math.random() < d*0.25) spawn(p);
-    G.nextSpawn = 1.9 - 1.6*d + Math.random()*0.25;
+    // (Ayelet 21.12.26 "the balloons should be many more": about twice as many - a balloon every ~0.9s at the
+    // start down to ~0.3s at the end, and more often two or three together)
+    if(Math.random() < d*0.9) spawn(p);
+    if(Math.random() < d*0.5) spawn(p);
+    G.nextSpawn = 0.9 - 0.62*d + Math.random()*0.2;
   }
   const H = field.clientHeight;
   for(const b of G.balloons){
