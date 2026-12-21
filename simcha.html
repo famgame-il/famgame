@@ -511,6 +511,23 @@ html body:has(#playScreen:not([hidden])):not(:has(#joinCode))::before{content:""
      blobs animation (body::before) moved and turned the picture - off (above); and sharp only while the video is on, the explanation is blurred */
 html body:has(#playScreen:not([hidden])):not(:has(#joinCode)):has(#vidOverlay)::before{filter:none;opacity:1;inset:0}
 html body:has(#playScreen:not([hidden])):not(:has(#joinCode)) .play-wrap>.order-head h2{color:#4a1c06;text-shadow:0 1px 0 #ffe2b8}
+/* Ayelet 21.12.26 ("Pini's join screen looks nice, Saba's is white and not nice"): the join form like Pini's - Saba's living
+   room behind a dark warm veil, his face on top, a dark brown card with gold edges, dark fields with light writing */
+html:root:root body:has(#playScreen:not([hidden])):has(#joinCode){background:transparent!important;animation:none!important}
+html:root:root body:has(#playScreen:not([hidden])):has(#joinCode)::before{content:"";display:block!important;position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(42,18,6,.50),rgba(30,12,4,.80)),url(./saba-game-bg.webp) center/cover no-repeat!important;filter:none!important;opacity:1!important;animation:none!important;transform:none!important}
+.play-wrap:has(#joinCode){max-width:560px;margin-inline:auto}
+.play-wrap:has(#joinCode)::before{content:"";display:block;width:92px;height:92px;margin:4px auto 6px;border-radius:50%;background:url(./sh-welcome.jpg) center/cover,#5a2c12;border:3px solid #e9b75a;box-shadow:0 6px 18px #0008}
+.play-wrap:has(#joinCode)>h2{text-align:center;color:#ffd27a!important;-webkit-text-fill-color:#ffd27a!important;text-shadow:0 2px 0 #3a1404,0 0 18px #ffb34a66!important;font-size:30px}
+.play-wrap:has(#joinCode)>p.smallnote{text-align:center;color:#fbe3c0!important;text-shadow:0 1px 2px #000!important}
+.play-wrap:has(#joinCode) .game-form{background:rgba(60,26,8,.80);border:2px solid #d9a04a;border-radius:22px;padding:18px 16px;box-shadow:0 12px 30px #0009;backdrop-filter:blur(4px)}
+.play-wrap:has(#joinCode) .game-form label{color:#ffe2a8!important}
+.play-wrap:has(#joinCode) .game-form .smallnote{color:#f3d2a6!important;text-shadow:none!important}
+.play-wrap:has(#joinCode) .game-form input:not([type=checkbox]){background:rgba(24,10,3,.6)!important;color:#fff3dc!important;border:2px solid #b98238!important;border-radius:14px!important}
+.play-wrap:has(#joinCode) .game-form input::placeholder{color:#c9a477!important}
+.play-wrap:has(#joinCode) .game-form input:focus{outline:3px solid #ffd27a;outline-offset:1px}
+.play-wrap:has(#joinCode) .game-btn{background:rgba(255,236,200,.10)!important;color:#ffe2a8!important;border:2px solid #b98238!important}
+.play-wrap:has(#joinCode) #joinMic>*{background:rgba(255,226,168,.10)!important;border-color:#d9a04a!important;color:#fbe3c0!important}
+.play-wrap:has(#joinCode) a{color:#ffd27a!important}
 /* Saba's AI-host card: his warm brown cardigan and cap instead of Elkana's purple night */
 html body .ai-feature{background:linear-gradient(135deg,#5a2c12,#7a3f1c 55%,#9a5a2a);box-shadow:0 10px 28px rgba(70,30,8,.35)}
 html body .ai-feature p{color:#fbe9d2}
