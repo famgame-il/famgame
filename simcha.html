@@ -4229,7 +4229,12 @@ function startGroup(gameId) {
   };
   playUnsubs.push(onSnapshot(doc(db, 'familyGames', gameId, 'answers', uid), s => { const was = c.submitted; c.submitted = s.exists(); c.savedGuesses = s.exists() ? s.data().guesses : null; if (was !== c.submitted) c.eyesBuilt = false; r(); }, playError));
   // כל הקבוצות — כדי שכל קבוצה תראה מי כבר מוכנה (כמו שמנהל המשחק רואה)
-  playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'groups'), s => { c.allGroups = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.index || 0) - (b.index || 0)); r(); }, () => { }));
+  playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'groups'), s => {
+    c.allGroups = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.index || 0) - (b.index || 0));
+    /* (21.12.26) the manager group's "⏭️ דילוג לכולם" ends the shared video on this phone too */
+    try { const ov = document.getElementById('vidOverlay'); if (ov && ov._finish && !ov._replay && mgrVidSkipped(c)) ov._finish(); } catch (e) { }
+    r();
+  }, () => { }));
   playUnsubs.push(onSnapshot(liveDoc(gameId, 'results'), s => { c.results = s.exists() ? s.data() : null; r(); }, () => { }));
   playUnsubs.push(onSnapshot(liveDoc(gameId, 'assoc'), s => { c.assoc = s.exists() ? s.data() : null; r(); }, () => { }));
   startTicker(); loadWatchdog(c, 'grpMain');
@@ -4554,6 +4559,41 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
     }).catch(() => { const b = ov.querySelector('#vidSound'); b.hidden = false; b.textContent = '▶ לחצו לנגן'; b.onclick = () => { v.muted = false; v.play().catch(() => { }); b.hidden = true; }; });
   });
   if (syncAt) syncVideoStart(v, syncAt, startPlay, finish); else startPlay();
+  /* Ayelet 21.12.26 ("on the projector it ran and on the phone it stopped - whatever the manager or the projector presses must reach
+     every phone"): a shared video is the same on every device - a tap or "⏪" on one phone does not stop it there alone (no back
+     button, a tap only turns the sound on), and if the phone stopped it by itself it goes on from the second everybody is in */
+  if (syncAt) {
+    ov.querySelector('#vidBack').hidden = true;
+    v.onclick = () => { if (v.muted) { v.muted = false; const b = ov.querySelector('#vidSound'); if (b) b.hidden = true; } if (v.paused) v.play().catch(() => { }); };
+    v.addEventListener('pause', () => {
+      if (finished || v.ended || !document.body.contains(v)) return;
+      setTimeout(() => {
+        if (finished || v.ended || !v.paused || !document.body.contains(v)) return;
+        const t = (srvNow() - syncAt) / 1000;
+        if (isFinite(v.duration) && t >= v.duration) { finish(); return; }
+        if (t > 0) { try { v.currentTime = t; } catch (e) { } }
+        v.play().catch(() => { });
+      }, 400);
+    });
+    /* (21.12.26) the game manager's phone (no projector) skips the shared video for everybody - like the projector's "⏭️ דילוג" */
+    if (isMgr(c, c.state)) {
+      const sk = document.createElement('button'); sk.type = 'button'; sk.className = 'game-btn'; sk.textContent = '⏭️ דילוג לכולם';
+      sk.onclick = () => {
+        if (!confirm('לדלג על הסרטון לכל הקבוצות?')) return;
+        const st = c.state; mgrWrite(c, { vidSkip: st.stage + ':' + tsMs(st.enteredAt) }).catch(e => console.warn('vidSkip', e));
+        ov._finish();
+      };
+      ov.querySelector('.vid-bar').appendChild(sk);
+    }
+  }
+}
+/* (21.12.26) the manager group skipped the shared video (groups/{managerGid}.vidSkip = stage:enteredAt) -> it ends here too */
+function mgrVidSkipped(c) {
+  try {
+    const st = c && c.state; if (!st || !st.managerGid || st.managerGid === SCREEN_MGR) return false;
+    const g = (c.allGroups || []).find(x => x.id === st.managerGid);
+    return !!(g && g.vidSkip && g.vidSkip === st.stage + ':' + tsMs(st.enteredAt));
+  } catch (e) { return false; }
 }
 /* (01.12.26) the shared videos: the moment they start on all screens = the stage began + 1.5 s (time for every device to load);
    0 = not a shared video, or the stage began long ago (a phone that came back later sees it from the start, alone) */
@@ -7505,7 +7545,12 @@ window.openScreen = async function (code) {
     if (location.hash !== '#screen=' + code) history.replaceState(history.state, '', '#screen=' + code);
     const r = () => { if (screenCtx === c) renderScreen(); };
     playUnsubs.push(onSnapshot(liveDoc(gameId, 'state'), { includeMetadataChanges: false }, s => { srvSample(s); screenSawState(c, s); c.state = s.exists() ? s.data() : null; screenVideo(c); if (c.hostLoaded) screenSpeak(c); r(); }, e => { console.warn('screen state', e); screenLog(c, 'העדכונים מהשרת נעצרו: ' + String((e && e.code) || e).slice(0, 40)); msg() && (msg().textContent = 'לא הצלחנו להתחבר למשחק. רעננו את הדף.'); screenErrReload(c, 'העדכונים מהשרת נעצרו (' + String((e && e.code) || e).slice(0, 30) + ')'); }));
-    playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'groups'), s => { c.allGroups = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.index || 0) - (b.index || 0)); r(); }, () => { }));
+    playUnsubs.push(onSnapshot(collection(db, 'familyGames', gameId, 'groups'), s => {
+      c.allGroups = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.index || 0) - (b.index || 0));
+      /* (21.12.26) the manager group's "⏭️ דילוג לכולם" ends the projector's video too */
+      try { const sv = document.getElementById('scrVid'); if (sv && sv._done && mgrVidSkipped(c)) sv._done(); } catch (e) { }
+      r();
+    }, () => { }));
     playUnsubs.push(onSnapshot(liveDoc(gameId, 'results'), s => { c.results = s.exists() ? s.data() : null; r(); }, () => { }));
     /* (30.11.26) the projector mode: the shared list of stage-3 recordings (ids, pitch, hint - no names), written by the server */
     c.uid = uid;
@@ -7747,7 +7792,7 @@ function screenVideo(c) {
   const done = () => { if (!c.vidOn) return; c.vidOn = false; c.vidEndAt = Date.now(); ov.remove(); screenSpeak(c); renderScreen();
     /* (01.12.26) the announcement appears 2 s after the video (SCREEN_FIN_PAUSE_MS) - draw again then */
     if (st.stage === 'final') setTimeout(renderScreen, SCREEN_FIN_PAUSE_MS + 50); };
-  v.onended = done; v.onerror = done;
+  v.onended = done; v.onerror = done; ov._done = done; /* (21.12.26) the manager group's skip */
   /* (20.12.26, Ayelet: "I skipped on the projector and it did not skip on my phone") - the skip ends the video on the phones too */
   ov.querySelector('#scrVidSkip').onclick = () => {
     try { if (c.meRef) updateDoc(c.meRef, { seenAt: serverTimestamp(), vidSkip: st.stage + ':' + tsMs(st.enteredAt) }).catch(e => console.warn('vidSkip', e)); } catch (e) { }
