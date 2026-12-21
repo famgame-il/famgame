@@ -37,7 +37,7 @@ function mount() {
     #shevaAdmin .sv-cp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
   </style>
   <div class="info"><h3>💍 שבע ברכות — "טיפים לזוג הצעיר"</h3>
-    <p class="smallnote">המשחק של שבע ברכות: הזמנות, משחקים היום, קופונים ומשחק בדיקה. המחיר: <b class="svPriceNow">${PRICE}</b> ₪. "התשלום התקבל" — המשחק מוקם, ואז הכפתור הירוק "💬 שליחת הקוד והקישורים ללקוח בוואטסאפ" שולח את קוד המשחק, הקישור למקרן עם הסיסמה והקישור לטלפונים.</p>
+    <p class="smallnote">המשחק של שבע ברכות: הזמנות, משחקים היום, קופונים ומשחק בדיקה. המחיר: <b class="svPriceNow">${PRICE}</b> ₪. "התשלום התקבל" — המשחק מוקם, ואז הכפתור הירוק "💬 שליחת הקוד והקישורים ללקוח בוואטסאפ" שולח את הקישור לכל המשתתפים, הקישור למקרן ובדיקת הטלפון.</p>
     <div id="svLive"><p class="smallnote">טוענים משחקים של היום…</p></div>
     <div id="svSum" class="smallnote"></div><div id="svTabs"></div><div id="svList"><p class="smallnote">טוענים הזמנות…</p></div>
     <details class="admin-sec"><summary>🧪 משחק בדיקה לשבע ברכות (חינם)</summary>
@@ -114,7 +114,7 @@ function row(o) {
 function waLink(o, g) {
   const p = String(o.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p;
   const t = o.status === 'paid' && g && g.joinCode
-    ? `שלום ${o.buyerName}, תודה! המשחק "טיפים לזוג הצעיר" לשבע ברכות מוכן ✅\n📅 יום המשחק: ${dateHe(o.gameDate)}\n🔢 קוד המשחק: ${g.joinCode}\n\n🖥️ למקרן / למחשב (מנהל המשחק — פותחים אותו ראשון):\n${screenUrl(g.joinCode, g.screenKey)}\n\n📱 לטלפונים של המשתתפים (או getfamgame.com ← "אני רוצה לשחק" ← הקוד):\n${phoneUrl(g.joinCode)}\n\nבהצלחה ומזל טוב! 💍`
+    ? `שלום ${o.buyerName}, תודה! המשחק "טיפים לזוג הצעיר" לשבע ברכות מוכן ✅\n📅 יום המשחק: ${dateHe(o.gameDate)}\n📱 הקישור לכל המשתתפים — שלחו אותו לכולם, כל אחד פותח בטלפון שלו:\n${phoneUrl(g.joinCode)}\n🔢 קוד המשחק: ${g.joinCode}\n\n📽️ הקישור למקרן — רק למי שמפעיל את המשחק (פותחים אותו ראשון):\n${screenUrl(g.joinCode, g.screenKey)}\n\n📶 בדיקה שהטלפונים מתאימים (חשוב בטלפון מסונן):\nhttps://getfamgame.com/sheva-check.html\n\nבהצלחה ומזל טוב! 💍`
     : `שלום ${o.buyerName}, קיבלנו את ההזמנה שלכם (${o.code}) למשחק "טיפים לזוג הצעיר" לשבע ברכות 💍`;
   return `https://wa.me/${to}?text=${encodeURIComponent(t)}`;
 }
