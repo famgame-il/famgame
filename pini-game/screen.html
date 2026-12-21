@@ -99,7 +99,7 @@ function build(s){
             <p class="hint">📷 איך מצלמים את הנעדר: פנים ישר למצלמה, הטלפון בגובה העיניים, בלי משקפיים, בלי שיער או ידיים על הפנים, פה סגור ורגיל, ובאור טוב. כמה שיותר נקי. רק מי שמנהל את המשחק (המקרן) מעלה אותה.</p>
             <label class="quick"><input type="checkbox" id="quick" ${s.quick ? 'checked' : ''}> 🧪 גרסת בדיקה קצרה (מבחנים מקוצרים)</label></div></div>
         <div class="card"><h3>📱 כל קבוצה נכנסת מהטלפון שלה</h3><div class="url" id="playUrl">${PG.esc(new URL(PININET.link('play.html'), location.href).href)}</div>
-          <p class="hint">שם הקבוצה, כמה משתתפים, מצטלמים, ולוחצים "מוכנים". כשכולם מוכנים לוחצים כאן "התחל".</p>
+          <p class="hint">שם הקבוצה, כמה משתתפים, מצטלמים, ולוחצים "מוכנים". כשכל הקבוצות כאן לוחצים "✅ כולנו כאן — מתחילים!", והמשחק מתחיל לכולם יחד.</p>
           <button class="btn ghost" id="openPhone" style="margin-top:10px">➕ לפתוח טלפון של קבוצה בחלון (לבדיקה)</button></div>
       </div>
       <h2 id="tTitle"></h2><div class="teams" id="teams"></div></div>`;

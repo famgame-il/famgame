@@ -174,9 +174,11 @@ function build(s, key){
   }
   const t = s.teams[me.id];
   if(s.phase === 'lobby'){
-    m.innerHTML = `<div class="wrap wait"><div class="big">✔️</div><h1>מוכנים!</h1>
+    /* Ayelet 21.12.26: a waiting room - the teams that joined, until the manager says "we are all here" */
+    m.innerHTML = `<div class="wrap wait"><div class="big">✅</div><h1>הצטרפתם!</h1>
       <div class="me-card"><span class="ph has" style="background-image:url('${PG.face(me.id)}')"></span>${PG.esc(t.name)}</div>
-      <p class="dots" id="lobbyNote"></p></div>`;
+      <p class="dots" id="lobbyNote"></p>
+      <div class="card" style="margin-top:14px;text-align:right"><h3 id="lobbyTitle"></h3><div id="lobbyTeams" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div></div></div>`;
   } else if(s.phase === 'recap') m.innerHTML = PG.recapHTML(s);
   else if(s.phase === 'stage'){
     const v = stageView(s), mine = t.scores[s.stage] != null ? t.scores[s.stage] : doneScore(s.gameId, s.stage);
@@ -233,7 +235,11 @@ function refresh(s){
   if(joined()){
     if(s.phase === 'lobby' && $('lobbyNote')){
       const n = Object.keys(s.teams).length;
-      $('lobbyNote').textContent = amHost() ? 'אתם מנהלים את המשחק. כשכולם מוכנים, לוחצים "התחל" למעלה' : `${n} קבוצות מוכנות. מחכים שהמנחה יתחיל`;
+      $('lobbyNote').textContent = amHost() ? 'אתם מנהלים את המשחק. כשכל הקבוצות כאן, לוחצים למעלה "✅ כולנו כאן — מתחילים!"' : '⏳ מחכים שכל הקבוצות יצטרפו. המשחק יתחיל לכולם יחד';
+      const T = Object.values(s.teams).sort((a, b)=>a.joinedAt - b.joinedAt);
+      $('lobbyTitle').textContent = `👥 הקבוצות שכבר כאן (${n})`;
+      const list = T.map(x=>`<div style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700"><span class="ph has" style="width:38px;height:38px;cursor:default;background-image:url('${PG.face(x.id)}')"></span>${PG.esc(x.name)}${x.id === me.id ? ' (אתם)' : ''} · 👥 ${x.players | 0}</div>`).join('');
+      if($('lobbyTeams').dataset.k !== list){ $('lobbyTeams').dataset.k = list; $('lobbyTeams').innerHTML = list; }
     }
     // a stage score that did not reach the game yet (the game restarted, a message was lost): send it again
     [0, 1, 2].forEach(st=>{ const d = doneScore(s.gameId, st); if(d != null && s.teams[me.id].scores[st] == null) client.send({t: 'done', id: me.id, stage: st, score: d}); });
@@ -345,7 +351,7 @@ function buildJoin(){
       <p class="hint" style="margin-top:8px">רק קבוצה אחת מנהלת את המשחק (כשאין מקרן). המנהל מתחיל את המשחק, עוצר וממשיך.</p>
       <p class="msg" id="mgrMsg" role="status" aria-live="polite"${mgrNote ? '' : ' hidden'}>${PG.esc(mgrNote)}</p></div>`}
     ${canHost ? `<div class="card host"><h3>🎛️ אתם מנהלי המשחק</h3>
-      <p class="hint">כדי להתחיל צריך: <b>השם של הנעדר</b> ו<b>תמונה שלו</b>. אחרי "מוכנים" יופיע למעלה הכפתור "▶️ התחל". לוחצים עליו כשכל הקבוצות מוכנות.</p>
+      <p class="hint">כדי להתחיל צריך: <b>השם של הנעדר</b> ו<b>תמונה שלו</b>. אחרי "מוכנים" יופיע למעלה הכפתור "✅ כולנו כאן — מתחילים!". לוחצים עליו כשכל הקבוצות הצטרפו, והמשחק מתחיל לכולם יחד.</p>
       <button class="btn ghost" id="mgrOff" type="button" style="font-size:14px;padding:6px 12px;margin:0 0 10px">✖ לא, אנחנו לא מנהלים</button>
       <div class="poster"><div class="img" id="wImg">❓</div><div style="flex:1"><input type="text" id="wName" maxlength="20" placeholder="השם של הנעדר" value="${PG.esc(J.wantedName)}">
       <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="wPhoto" style="font-size:15px;padding:8px">📷 לצלם את הנעדר</button></div>

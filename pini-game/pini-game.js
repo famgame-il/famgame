@@ -1160,6 +1160,13 @@ PG.mountControls = (engine, o)=>{
     const btns = [{t: '▶️ כן, ממשיכים', c: '#1f8a4c', fn: go}];
     if(ph !== 'lobby' && !st.paused) btns.push({t: '⏸️ לעצור', c: '#c0392b', fn: ()=>{ if(!s().paused) engine.pause(true); }});
     btns.push(NO);
+    /* Ayelet 21.12.26 "everyone comes in, the manager says we are all here, and then it all starts together":
+       the start asks with the names of the teams that joined */
+    if(ph === 'lobby'){
+      const T = Object.values(st.teams).filter(t=>t.ready).sort((a, b)=>a.joinedAt - b.joinedAt);
+      btns[0].t = '✅ כן, כולנו כאן';
+      Q.lobby = `כולם כאן? הצטרפו ${T.length} ${T.length === 1 ? 'קבוצה' : 'קבוצות'}: ${T.map(t=>PG.tname(t)).join(', ')}. מתחילים את המשחק לכולם יחד? (קבוצה שתגיע אחר כך תוכל להצטרף באמצע ולשחק מהמבחן הבא)`;
+    }
     PG.ask(Q[ph] || 'להמשיך?', btns);
   };
   /* Ayelet 16.12.26: "back to the start" - only on the projector, only in a video or an explanation (never once a stage started):
@@ -1171,7 +1178,7 @@ PG.mountControls = (engine, o)=>{
     PG.ask('לחזור לתחילת החלק? הסרטון יתחיל מההתחלה.', [{t: '⏮️ כן, חוזרים', c: '#1f8a4c', fn: ()=>{ if(s().step === step) engine.go(to); }}, NO]);
   };
   PG.$('cNew').onclick = ()=>PG.ask('להתחיל משחק חדש? כל הקבוצות והניקוד יימחקו.', [{t: '🔄 כן, משחק חדש', c: '#c0392b', fn: ()=>engine.newGame()}, NO]);
-  const LABEL = {lobby: '▶️ התחל', video: '⏭️ דלג על הסרטון', recap: '👍 מעולה, הבנו', stage: '⏭️ לסיים את המבחן', score: '➜ המשך', winners: ''};
+  const LABEL = {lobby: '✅ כולנו כאן — מתחילים!', video: '⏭️ דלג על הסרטון', recap: '👍 מעולה, הבנו', stage: '⏭️ לסיים את המבחן', score: '➜ המשך', winners: ''};
   return function update(){
     const st = s(), go = PG.$('cGo'), p = PG.$('cPause');
     go.textContent = PG.inIntro(st) ? '👍 הבנו, ממשיכים' : LABEL[st.phase] || '';
