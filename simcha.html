@@ -506,8 +506,10 @@ html body::before{background:none}
      so the writing can be seen") - the picture is a fixed layer behind the page: sharp only while the video / the explanation is on,
      otherwise strongly blurred and faded under a light cream veil */
 html body:has(#playScreen:not([hidden])):not(:has(#joinCode)){animation:none;background:#f6ead8}
-html body:has(#playScreen:not([hidden])):not(:has(#joinCode))::before{content:"";display:block;position:fixed;inset:-60px;z-index:-1;pointer-events:none;background:url(./saba-game-bg.webp) center/cover no-repeat;filter:blur(22px) saturate(.75);opacity:.45}
-html body:has(#playScreen:not([hidden])):not(:has(#joinCode)):has(#playScreen .auto-learn,#vidOverlay,#playScreen .vg-wait)::before{filter:none;opacity:1;inset:0}
+html body:has(#playScreen:not([hidden])):not(:has(#joinCode))::before{content:"";display:block;position:fixed;inset:-60px;z-index:-1;pointer-events:none;background:url(./saba-game-bg.webp) center/cover no-repeat;filter:blur(22px) saturate(.75);opacity:.45;animation:none;transform:none}
+/*   (21.12.26, "in 'בואו נבין שוב' Saba's background is not blurred and crooked - a picture that moves back and forth"): the Hanukkah
+     blobs animation (body::before) moved and turned the picture - off (above); and sharp only while the video is on, the explanation is blurred */
+html body:has(#playScreen:not([hidden])):not(:has(#joinCode)):has(#vidOverlay)::before{filter:none;opacity:1;inset:0}
 html body:has(#playScreen:not([hidden])):not(:has(#joinCode)) .play-wrap>.order-head h2{color:#4a1c06;text-shadow:0 1px 0 #ffe2b8}
 /* Saba's AI-host card: his warm brown cardigan and cap instead of Elkana's purple night */
 html body .ai-feature{background:linear-gradient(135deg,#5a2c12,#7a3f1c 55%,#9a5a2a);box-shadow:0 10px 28px rgba(70,30,8,.35)}
@@ -1287,6 +1289,8 @@ function simchaText(s) {
     .replace(/משחק המשפחה(?! עם סבא שמחה)/g, 'משחק המשפחה עם סבא שמחה');
 }
 const forKind = (o, s) => (o && o.kind === 'simcha' ? simchaText(s) : s);
+/* Ayelet 21.12.26 ("why is it not a link - why not blue?"): the links in an escaped text become blue clickable links (a new tab) */
+const linkify = h => String(h).replace(/https?:\/\/[^\s<"']+/g, u => `<a href="${u}" target="_blank" rel="noopener" dir="ltr">${u}</a>`);
 const kindField = k => (k === 'simcha' ? { kind: 'simcha' } : {});
 /* a join code of the other game: open that game's page with the same link (the group fills the form there) */
 function kindRedirect(cd, hash) {
@@ -2674,7 +2678,7 @@ window.adminTestGame = async function (btn, kind) {
     await showCred(o, password, '🧪 משחק הבדיקה מוכן', 'משחק הבדיקה הוקם ✅', joinCode);
     credBox.insertAdjacentHTML('afterbegin', forKind(o, `<div class="info"><h3>🧪 איך בודקים</h3><ol>
       <li><strong>אין מנהל משחק</strong> — המשחק כבר פתוח, וסבא שמחה, דמות ה־AI, מנחה אותו לבד.</li>
-      <li><strong>2 טלפונים = 2 קבוצות:</strong> בכל טלפון פותחים את הקישור ${joinCode ? `<span dir="ltr">${esc(SITE_URL)}#join=${joinCode}</span>` : '(הקוד יופיע אצל מנהל המשחק)'} ← שם קבוצה ← כמה משתתפים.</li>
+      <li><strong>2 טלפונים = 2 קבוצות:</strong> בכל טלפון פותחים את הקישור ${joinCode ? linkify(`${esc(SITE_URL)}#join=${joinCode}`) : '(הקוד יופיע אצל מנהל המשחק)'} ← שם קבוצה ← כמה משתתפים.</li>
       <li>משחקים את שלבים 1, 2, 3 עד הסוף. המשחק נסגר לבד ב־1:00 בלילה ונמחק אחרי יום, כמו משחק רגיל.</li></ol></div>`));
   } catch (e) {
     console.warn(e);
@@ -2760,7 +2764,7 @@ async function showCred(o, password, title, opening, joinCode, subjectLine) {
   const subject = forKind(o, subjectLine || 'פרטי הכניסה למשחק המשפחה');
   window.lastCred = { to: o.email, subject, text, orderId: o.id };
   const autoBtn = (await getEmailCfg()).serviceId ? '<button class="game-btn" type="button" onclick="window.autoSendCred(this)">📧 לשלוח גם במייל</button>' : '';
-  credBox.innerHTML = `<div class="cred"><strong>${title}</strong>\n<strong>עכשיו שולחים ללקוח את הפרטים בוואטסאפ:</strong>\n${esc(text)}
+  credBox.innerHTML = `<div class="cred"><strong>${title}</strong>\n<strong>עכשיו שולחים ללקוח את הפרטים בוואטסאפ:</strong>\n${linkify(esc(text))}
     <div class="order-actions">${autoBtn}${customerWaLink(o)}${emailButtons(o.email, subject, text)}<button class="game-btn" type="button" onclick="navigator.clipboard.writeText(window.lastCredText);this.textContent='הועתק ✓'">העתקה</button></div>
     <p class="smallnote">הסיסמה לא נשמרת במערכת — שלחי אותה עכשיו. אם היא תאבד, לוחצים בהזמנה ”🔑 סיסמה חדשה ללקוח”.</p></div>`;
   credBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4350,6 +4354,31 @@ window.groupStartVote = function () {
   if (!confirm(`בטוחים שכולם כאן? המשחק יתחיל, וקבוצה שעוד לא הצטרפה לא תוכל להיכנס.\nבדקו שאין קבוצה שחסרה${n ? ` (הצטרפו ${n} קבוצות)` : ''}.`)) return;
   if (c) updateGroupDoc(c, { startVoteAt: serverTimestamp() }).catch(e => console.warn(e));
 };
+/* (21.12.26) the waiting room before the opening video: who joined, and "כולנו כאן" (a group's press, or the projector's) */
+function waitRoomHtml(c) {
+  const st = c.state, gone = st.gone || {}, gs = (c.allGroups || []).filter(g => !gone[g.id]);
+  /* (21.12.26 later, Ayelet: "only the manager decides when the game starts - the projector, or the group that is the manager") */
+  const proj = st.managerGid === SCREEN_MGR, mine = st.managerGid && st.managerGid === c.uid, n = gs.length;
+  const boss = !proj && st.managerGid ? gs.find(g => g.id === st.managerGid) : null;
+  const list = `<div class="group-list" style="margin:8px 0">${gs.map(g => `<div class="group-item"><span>${esc(g.index || '')}. ${esc(g.name || '')}${g.id === c.uid ? ' (אתם)' : ''}</span>${g.id === st.managerGid ? '<span class="badge paid">👑 מנהלים</span>' : ''}</div>`).join('')}</div>`;
+  const what = pushCdValid(st) ? '' : proj
+    ? `<p style="font-size:19px">📺 <strong>כשכל הקבוצות כאן — לוחצים במקרן ”כולנו כאן”</strong>, והסרטון של סבא שמחה מתחיל במקרן, עם קול.</p><p class="smallnote">בטלפון שלכם בינתיים לא צריך לעשות כלום.</p>`
+    : mine
+      ? `<p style="font-size:19px">👑 <strong>אתם מנהלי המשחק — אתם מחליטים מתי מתחילים.</strong></p><p>כשכל הקבוצות הצטרפו לוחצים:</p><button class="buy go-pulse" type="button" onclick="window.scrAllHere(this)">✅ כולנו כאן — מתחילים!</button><p class="smallnote">הסרטון של סבא שמחה יתחיל בכל הטלפונים ביחד. 🔊 הגבירו את הקול.</p>`
+      : boss
+        ? `<p style="font-size:19px">⏳ כשכל הקבוצות כאן — <strong>קבוצת ”${esc(boss.name || '')}”</strong>, מנהלת המשחק, מתחילה את המשחק לכולם.</p><p class="smallnote">🔊 הגבירו את הקול — הסרטון של סבא שמחה יתחיל בכל הטלפונים ביחד.</p>`
+        : `<p style="font-size:19px">👑 <strong>עוד אין מנהל משחק.</strong> המנהל הוא מי שמחליט מתי מתחילים — קבוצה אחת לוחצת:</p><button class="buy" type="button" onclick="window.becomeManager(this)">👑 אנחנו מנהלי המשחק</button><p class="smallnote">שאר הקבוצות לא צריכות לעשות כלום — רק לחכות.</p>`;
+  return `<div class="now-box" style="text-align:center"><p style="font-size:22px;margin:0 0 6px"><strong>✅ הצטרפתם למשחק בהצלחה!</strong></p><p style="font-size:19px;margin:0 0 6px">אתם <strong>קבוצה מספר ${esc(c.group.index || '')} — ”${esc(c.group.name)}”</strong> 👋</p></div>`
+    + `<div class="info" style="text-align:center"><h3>⏳ מחכים שכל הקבוצות יצטרפו</h3><p><strong>${n === 1 ? 'קבוצה אחת הצטרפה' : n + ' קבוצות הצטרפו'}:</strong></p>${list}${what}</div>`;
+}
+/* (21.12.26) the waiting room without a projector and without a manager: a group takes the manager's job (the server makes the first) */
+window.becomeManager = async function (btn) {
+  const c = groupCtx; if (!c) return;
+  if (!(await managerAsk('<h3>👑 להיות מנהלי המשחק?</h3><p>מנהל המשחק מחליט <strong>מתי מתחילים</strong>: כשכל הקבוצות הצטרפו, לוחצים ”כולנו כאן — מתחילים”.</p><p class="smallnote">אחר כך המשחק מתנהל לבד. הכפתורים של המנהל הם רק למקרה שמשהו נתקע.</p>', '👑 כן, אנחנו המנהלים', '✋ לא, תודה'))) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ רגע…'; }
+  try { await updateGroupDoc(c, { wantsManager: true }); }
+  catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '👑 אנחנו מנהלי המשחק'; } alert('לא הצלחנו. נסו שוב.'); }
+};
 window.groupHold = function () { const c = groupCtx; if (c) updateGroupDoc(c, { holdAt: serverTimestamp() }).catch(e => console.warn(e)); };
 window.groupShort = function (n) {
   if (elkGate()) return;
@@ -4558,7 +4587,9 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
       b.onclick = () => { v.muted = false; if (!syncAt) v.currentTime = 0; v.play().catch(() => { }); b.hidden = true; };
     }).catch(() => { const b = ov.querySelector('#vidSound'); b.hidden = false; b.textContent = '▶ לחצו לנגן'; b.onclick = () => { v.muted = false; v.play().catch(() => { }); b.hidden = true; }; });
   });
-  if (syncAt) syncVideoStart(v, syncAt, startPlay, finish); else startPlay();
+  /* (21.12.26) the opening (two videos): a phone late past the first one goes on to the second (not to the end) */
+  const nextSrc = () => { i++; if (i < srcs.length) { v.src = srcs[i]; startPlay(); } else finish(); };
+  if (syncAt) syncVideoStart(v, syncAt, startPlay, srcs.length > 1 ? nextSrc : finish); else startPlay();
   /* Ayelet 21.12.26 ("on the projector it ran and on the phone it stopped - whatever the manager or the projector presses must reach
      every phone"): a shared video is the same on every device - a tap or "⏪" on one phone does not stop it there alone (no back
      button, a tap only turns the sound on), and if the phone stopped it by itself it goes on from the second everybody is in */
@@ -4569,9 +4600,10 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
       if (finished || v.ended || !document.body.contains(v)) return;
       setTimeout(() => {
         if (finished || v.ended || !v.paused || !document.body.contains(v)) return;
+        /* the server's second is known only in the first video (the second one of the opening simply goes on) */
         const t = (srvNow() - syncAt) / 1000;
-        if (isFinite(v.duration) && t >= v.duration) { finish(); return; }
-        if (t > 0) { try { v.currentTime = t; } catch (e) { } }
+        if (i === 0 && isFinite(v.duration) && t >= v.duration) { nextSrc(); return; }
+        if (i === 0 && t > 0) { try { v.currentTime = t; } catch (e) { } }
         v.play().catch(() => { });
       }, 400);
     });
@@ -4605,10 +4637,12 @@ function projectorSpeaks(c) {
   try { return !!(c && c.scrAudio && c.scrAudio.some(d => d.audioOk === true && d.seenAt && srvNow() - tsMs(d.seenAt) < SCR_AUDIO_FRESH_MS)); } catch (e) { return false; }
 }
 function sharedVideoAt(st) {
-  if (!st || !SHARED_VIDEO_STAGES.includes(st.stage) || !tsMs(st.enteredAt)) return 0;
+  /* (21.12.26) the opening video after "כולנו כאן" (state.introAt) is shared too */
+  const intro = introOn(st);
+  if (!st || !(intro || SHARED_VIDEO_STAGES.includes(st.stage)) || !tsMs(st.enteredAt)) return 0;
   /* safety: the device does not know the server's time yet -> no syncing, the video simply plays (as before) */
   if (!SRV.samples || !SRV.samples.length) return 0;
-  const at = tsMs(st.enteredAt) + SHARED_VIDEO_LEAD;
+  const at = (intro ? tsMs(st.introAt) : tsMs(st.enteredAt)) + SHARED_VIDEO_LEAD;
   return srvNow() - at < 60000 ? at : 0;
 }
 /* start v at the server moment `at`: wait for it, or (late) jump to the right second; after its end - done() */
@@ -4773,7 +4807,9 @@ function floatBarHtml(c, st, isScr) {
     /* the number itself is written by floatBarTick (data-fb-left) - the bar and its button are not redrawn every second */
     const left = Math.max(0, Math.ceil((cd.go - srvNow()) / 1000));
     /* (20.12.26, Ayelet: "it should say: there is a majority, moving on") by 'stuck' = most groups pressed "המשחק תקוע?" */
-    const who = cd.by === 'stuck' ? 'רוב הקבוצות לחצו ”המשחק תקוע?” — יש רוב, ממשיכים' : cd.by === 'admin' ? 'עוברים לשלב הבא' : 'מנהל/ת המשחק העביר/ה לשלב הבא';
+    /* (21.12.26) in the waiting room the press is "כולנו כאן" - the opening video starts */
+    const wr = st.stage === 'photos' && !st.photosOpen && !tsMs(st.introAt);
+    const who = wr ? '✅ כולנו כאן — הסרטון של סבא שמחה מתחיל' : cd.by === 'stuck' ? 'רוב הקבוצות לחצו ”המשחק תקוע?” — יש רוב, ממשיכים' : cd.by === 'admin' ? 'עוברים לשלב הבא' : 'מנהל/ת המשחק העביר/ה לשלב הבא';
     return `<div style="${big};font-weight:bold">⏭️ ${who}</div><div style="${big}">${left > 0 ? `בעוד <strong data-fb-left="${cd.go}">${left}</strong> שניות…` : 'עוברים…'}</div>`
       + (mgr && left > 0 && cd.by !== 'stuck' ? `<button class="buy" type="button" style="margin-top:8px" onclick="window.managerCancel(this)">✋ ביטול — ממשיכים בשלב</button>` : '');
   }
@@ -4782,6 +4818,8 @@ function floatBarHtml(c, st, isScr) {
   const pb = st.pushBlocked;
   if (mgr && pb && tsMs(pb.at) && srvNow() - tsMs(pb.at) < 20000 + 4000 && !(tsMs(st.enteredAt) > tsMs(pb.at)))
     return `<div style="${big};font-weight:bold">⏳ עוד אי אפשר להתחיל</div><div class="smallnote" style="margin:2px 0 0">צריך לפחות ${Number(pb.need) || 2} קבוצות שצילמו לפחות משתתף אחד (כרגע ${Number(pb.have) || 0}). כשעוד קבוצה תצטלם — לוחצים שוב.</div>`;
+  /* (21.12.26) the projector's waiting room has its own big "כולנו כאן" button */
+  if (isScr && scrWaitRoom(st, (c.allGroups || []).filter(g => !(st.gone || {})[g.id]))) return '';
   if (!PAUSE_STAGES_UI.includes(st.stage)) return isScr && mgr ? scrMgrHtml(st) : '';
   if (st.paused) {
     const until = Number(st.paused.until) || 0, mins = Math.max(1, Math.ceil((until - srvNow()) / 60000));
@@ -5110,6 +5148,11 @@ function renderGroup() {
   if (c.state.stage === 'photos') {
     const editable = !c.group.ready, need = requiredFor(c.state, { ...c.group, id: c.uid }, c.players.length), cap = maxFor(c.state, need), missing = need - c.players.length;
     const members = c.players.map(p => `<div class="member">${p.eyes ? `<img src="${esc(p.eyes)}" alt="העיניים של ${esc(p.name)}">` : '<span style="font-size:32px" aria-hidden="true">✍️</span>'}<div><strong>${esc(p.name)}</strong>${editable ? ` <button class="game-btn" type="button" onclick="window.renameMember('${esc(p.id)}')">✏️ שינוי שם</button> <button class="game-btn" type="button" onclick="window.removeMember('${esc(p.id)}')">מחיקה</button>` : ''}</div></div>`).join('');
+    /* Ayelet 21.12.26 ("first everybody joins - 'you joined, great, now we wait for all the groups' - then 'כולנו כאן', and then all the
+       phones play Saba's video together; with a projector it plays on the projector and everybody hears"): the waiting room */
+    if (!c.state.photosOpen && !tsMs(c.state.introAt) && !(c.group.gotIt && c.group.gotIt.s1) && !c.group.ready && !c.players.length) {
+      setMain(main, waitRoomHtml(c)); add.hidden = true; return;
+    }
     /* Ayelet 27.11.26 ("I joined and it went straight to stage 1, I did not see Elkana's videos - as if I came in the middle"): a group
        that joins after the others already opened the registration still gets Elkana's videos + the explanation + "הבנתי" first */
     if ((!c.state.photosOpen || !(c.group.gotIt && c.group.gotIt.s1)) && !c.group.ready && !c.players.length) {
@@ -7778,21 +7821,29 @@ window.screenSound = function () {
 const SCREEN_VIDEOS = { assocIntro: 'saba-stage2.mp4', whoIntro: 'saba-stage3.mp4', final: 'saba-winners.mp4' };
 /* (01.12.26) was 2 s ("so everybody presses 'המשך'") - the phones now go on by themselves 0.3 s after the video, so the same here */
 const SCREEN_FIN_PAUSE_MS = 300;
+/* Ayelet 21.12.26 ("everybody joins, the projector presses 'כולנו כאן' and the videos play on the projector with sound"): the opening
+   video + the stage-1 video, from the moment everybody said "כולנו כאן" (state.introAt) */
+const SCREEN_INTRO = ['saba-intro.mp4', 'saba-stage1.mp4'];
+function introOn(st) { return !!(st && st.stage === 'photos' && !st.photosOpen && tsMs(st.introAt)); }
 function screenVideo(c) {
-  const st = c.state, src = st && SCREEN_VIDEOS[st.stage];
-  if (!src || c.vidDone === st.stage) return;
-  c.vidDone = st.stage;
+  const st = c.state, intro = introOn(st), srcs = intro ? SCREEN_INTRO : (st && SCREEN_VIDEOS[st.stage] ? [SCREEN_VIDEOS[st.stage]] : []), src = srcs[0];
+  const vkey = intro ? 'intro' : st && st.stage;
+  if (!src || c.vidDone === vkey) return;
+  c.vidDone = vkey;
   /* opened in the middle of the stage (more than a minute and a half after it began) - no video, straight to the stage */
-  if (Date.now() - tsMs(st.enteredAt) > 90000) return;
+  if (Date.now() - (intro ? tsMs(st.introAt) : tsMs(st.enteredAt)) > 90000) return;
   c.vidOn = true;
   const ov = document.createElement('div'); ov.className = 'vid-overlay'; ov.id = 'scrVid';
-  ov.innerHTML = `<p class="vid-title">${st.stage === 'final' ? '🏆 ההכרזה הגדולה!' : '🎬 סבא שמחה מסביר'}</p><video src="${src}" playsinline preload="auto" style="max-width:min(1000px,96vw);max-height:80vh"></video><div class="vid-bar"><button class="game-btn" type="button" id="scrVidSound" hidden>🔊 להפעלת הקול</button><button class="game-btn" type="button" id="scrVidSkip">⏭️ דילוג</button></div>`;
+  ov.innerHTML = `<p class="vid-title">${st.stage === 'final' ? '🏆 ההכרזה הגדולה!' : intro ? '🎬 סבא שמחה מברך את כולם' : '🎬 סבא שמחה מסביר'}</p><video src="${src}" playsinline preload="auto" style="max-width:min(1000px,96vw);max-height:80vh"></video><div class="vid-bar"><button class="game-btn" type="button" id="scrVidSound" hidden>🔊 להפעלת הקול</button><button class="game-btn" type="button" id="scrVidSkip">⏭️ דילוג</button></div>`;
   document.body.appendChild(ov);
   const v = ov.querySelector('video');
   const done = () => { if (!c.vidOn) return; c.vidOn = false; c.vidEndAt = Date.now(); ov.remove(); screenSpeak(c); renderScreen();
     /* (01.12.26) the announcement appears 2 s after the video (SCREEN_FIN_PAUSE_MS) - draw again then */
     if (st.stage === 'final') setTimeout(renderScreen, SCREEN_FIN_PAUSE_MS + 50); };
-  v.onended = done; v.onerror = done; ov._done = done; /* (21.12.26) the manager group's skip */
+  /* (21.12.26) the opening: two videos one after the other */
+  let si = 0;
+  v.onended = () => { si++; if (si < srcs.length) { v.src = srcs[si]; v.play().catch(() => { }); } else done(); };
+  v.onerror = done; ov._done = done; /* (21.12.26) the manager group's skip */
   /* (20.12.26, Ayelet: "I skipped on the projector and it did not skip on my phone") - the skip ends the video on the phones too */
   ov.querySelector('#scrVidSkip').onclick = () => {
     try { if (c.meRef) updateDoc(c.meRef, { seenAt: serverTimestamp(), vidSkip: st.stage + ':' + tsMs(st.enteredAt) }).catch(e => console.warn('vidSkip', e)); } catch (e) { }
@@ -7803,8 +7854,8 @@ function screenVideo(c) {
   const startPlay = () => v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(done); });
   /* (01.12.26) the shared videos start here at the same server moment as on the phones (sharedVideoAt) */
   const syncAt = sharedVideoAt(st);
-  if (syncAt) syncVideoStart(v, syncAt, startPlay, done); else startPlay();
-  setTimeout(done, 120000); /* never stuck */
+  if (syncAt) syncVideoStart(v, syncAt, startPlay, srcs.length > 1 ? () => { si = 1; v.src = srcs[1]; startPlay(); } : done); else startPlay();
+  setTimeout(done, intro ? 300000 : 120000); /* never stuck */
   /* (01.12.26) the winners' video ends here at the same server moment as on the phones (its start + its length) */
   if (st.stage === 'final' && syncAt) {
     const sched = () => { const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 14.3; setTimeout(done, Math.max(300, syncAt + d * 1000 - srvNow() + 300)); };
@@ -8034,6 +8085,27 @@ function screenSeeHtml(groups) {
     return `<div class="scr-see"><figure class="scr-see-main">${img(main, '')}<figcaption>🖼️ תמונה ${main + 1} מתוך ${SEE_PICS.length}${pis.length > 1 ? ' — ' + names(at[main]) : ''}</figcaption></figure>${side ? `<div class="scr-see-side">${side}</div>` : ''}</div>`;
   } catch (e) { console.warn('screenSee', e); return ''; }
 }
+/* Ayelet 21.12.26 ("everybody joins, then the manager - the projector - presses 'כולנו כאן' and the videos start on the projector"):
+   the projector's waiting room - the groups that joined, big, and the manager's "כולנו כאן" button */
+function scrWaitRoom(st, groups) { return !!(st && st.stage === 'photos' && !st.photosOpen && !tsMs(st.introAt) && groups.length && !groups.some(g => g.gotIt && g.gotIt.s1)); }
+function scrWaitHtml(c, st, groups) {
+  const mgr = isMgr(c, st), big = 'font-size:clamp(22px,2.6vw,34px)';
+  const list = `<div class="group-list" style="${big}">${groups.map(g => `<div class="group-item"><span>${esc(g.index || '')}. ${esc(g.name || '')}</span><span class="badge paid">הצטרפו ✓</span></div>`).join('')}</div>`;
+  const pc = pushCdValid(st);
+  const act = pc ? '' : mgr
+    ? `<button class="buy go-pulse" type="button" style="font-size:clamp(24px,3vw,40px);margin-top:14px" onclick="window.scrAllHere(this)">✅ כולנו כאן — מתחילים!</button><p class="smallnote" style="font-size:18px">לוחצים כשכל הקבוצות הצטרפו. הסרטון של סבא שמחה יתחיל כאן במקרן, עם קול.</p>`
+    : `<p style="${big}">⏳ כשכל הקבוצות כאן — כל קבוצה לוחצת בטלפון ”כולנו כאן”.</p>`;
+  return `<div class="info" style="text-align:center"><h3 style="${big}">⏳ מחכים שכל הקבוצות יצטרפו</h3><p style="font-size:22px">כל קבוצה פותחת בטלפון שלה את הקישור:<br><strong dir="ltr">${esc(SITE_URL)}#join=${esc(c.code)}</strong></p><p style="${big}"><strong>${groups.length === 1 ? 'קבוצה אחת הצטרפה' : groups.length + ' קבוצות הצטרפו'}:</strong></p>${list}${act}</div>`;
+}
+window.scrAllHere = async function (btn) {
+  const c = mgrCtx(), st = c && c.state; if (!isMgr(c, st)) return;
+  const gone = st.gone || {}, gs = (c.allGroups || []).filter(g => !gone[g.id]);
+  if (gs.length < 2) { await managerAsk('<h3>⏳ עוד אי אפשר להתחיל</h3><p>צריך לפחות 2 קבוצות במשחק.</p>', ''); return; }
+  if (!(await managerAsk(`<h3>✅ כולם כאן?</h3><p>הצטרפו <strong>${gs.length}</strong> קבוצות: ${gs.map(g => esc(g.name || '')).join(', ')}.</p><p>${c === screenCtx ? 'הסרטון של סבא שמחה יתחיל כאן במקרן, עם קול.' : 'הסרטון של סבא שמחה יתחיל בכל הטלפונים ביחד.'} קבוצה שתגיע אחר כך תראה אותו לבד בטלפון שלה.</p><p class="smallnote">⏱️ אחרי האישור כולם יראו ספירה של 10 שניות, ועד שהיא נגמרת אפשר עוד לבטל.</p>`, '✅ כן, כולנו כאן — מתחילים', '⏳ עוד לא, מחכים'))) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ מתחילים…'; }
+  try { await mgrWrite(c, { pushAt: serverTimestamp() }); }
+  catch (e) { console.warn(e); if (btn) { btn.disabled = false; btn.textContent = '✅ כולנו כאן — מתחילים!'; } alert('לא הצלחנו להתחיל. נסו שוב.'); }
+};
 function renderScreen() {
   const c = screenCtx, wrap = document.querySelector('.screen-wrap'); if (!c || !wrap) return;
   const st = c.state;
@@ -8065,6 +8137,7 @@ function renderScreen() {
   if (st.stage === 'assoc' && st.see) body = (st.proj && st.assocStartedAt ? screenSeeProjHtml(st) : screenSeeHtml(groups)) + body;
   if (st.stage === 'whoGuess' && st.whoProj && st.whoStartedAt) body = screenWhoHtml(c, st) + projBoardHtml(groups, st);
   if (st.stage === 'eyes' && st.eyesProj && st.eyesStartedAt) body = screenEyesHtml(c, st) + projBoardHtml(groups, st);
+  if (scrWaitRoom(st, groups)) body = scrWaitHtml(c, st, groups);
   if (st.stage === 'photos' && !groups.length) body = `<div class="info" style="text-align:center"><h3>מחכים שהקבוצות יצטרפו</h3><p style="font-size:24px">כל קבוצה פותחת בטלפון שלה את הקישור:<br><strong dir="ltr">${esc(SITE_URL)}#join=${esc(c.code)}</strong></p></div>`;
   /* every part is re-drawn only when it changed - so the winners' animation never restarts when Elkana says a new line */
   if (!wrap.querySelector('#scrBody')) wrap.innerHTML = '<div id="scrHead"></div><div id="scrElk"></div><div id="scrPrize"></div><div id="scrBody"></div><div id="scrFoot"></div>';
