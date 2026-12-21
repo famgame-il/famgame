@@ -776,7 +776,7 @@ closeModal();closeGameAccess();document.getElementById('siteContent').hidden=tru
 /* Ayelet 11.11.26: the phone's back button in the middle of a game - leave to the start screen, the game stays saved,
    and "🎮 חזרה למשחק" brings the group back to exactly where the game is now */
 /* (08.12.26, Ayelet: "no way to leave without 'are you sure?'") - in a game that is still on, the back button asks first (window.groupBackAsk) */
-window.addEventListener('popstate',()=>{if(window.inGroupGame&&window.inGroupGame()){if(window.groupBackAsk&&window.groupBackAsk())return;window.leavePlay();showStartScreen();return;}if(!(history.state&&history.state.screen==='site'))showStartScreen();});
+window.addEventListener('popstate',()=>{if(window.inGroupGame&&window.inGroupGame()){if(window.groupBackAsk&&window.groupBackAsk())return;if(window.leaveGameToSite)window.leaveGameToSite();else{window.leavePlay();showStartScreen();}return;}if(!(history.state&&history.state.screen==='site'))showStartScreen();});
 function enterSiteAndExplain(){enterSite();window.scrollTo({top:0,behavior:"instant"})}
 /* Ayelet 11.11.26: "the purchase should open a real new page, like the accessibility statement - there is too much scrolling".
    A page of its own inside the site: only the purchase form (+ the footer with terms/privacy), "← חזרה לאתר" and the phone's back button return */
@@ -2784,7 +2784,7 @@ window.adminWipeData = async function (id) {
     batch.update(doc(db, 'gameOrders', id), { dataDeletedAt: serverTimestamp() });
     await batch.commit();
     alert('✓ נתוני המשחק נמחקו.');
-  } catch (e) { console.warn(e); alert('המחיקה נכשלה. ודאי שכללי האבטחה פורסמו, ונסי שוב.'); }
+  } catch (e) { console.warn(e); alert('המחיקה נכשלה (' + (e.code || e.message || '') + '). נסי שוב, ואם זה חוזר — שלחי לי את הקוד שבסוגריים.'); }
 };
 window.adminCancel = async function (id) {
   const o = adminOrders.find(x => x.id === id); if (!o) return;
@@ -2830,7 +2830,7 @@ window.adminDeleteGame = async function (id) {
       await batch.commit();
     } else await deleteGameAndOrder(o);
     adminOpenRows.delete(id);
-  } catch (e) { console.warn(e); alert('המחיקה נכשלה. ודאי שכללי האבטחה פורסמו, ונסי שוב.'); }
+  } catch (e) { console.warn(e); alert('המחיקה נכשלה (' + (e.code || e.message || '') + '). נסי שוב, ואם זה חוזר — שלחי לי את הקוד שבסוגריים.'); }
 };
 window.adminDeleteAllTests = async function () {
   const tests = adminOrders.filter(isTestOrder); if (!tests.length) return;
@@ -2850,7 +2850,7 @@ window.adminDeleteOrder = async function (id) {
     if (o.gameId) batch.delete(doc(db, 'familyGames', o.gameId));
     batch.delete(doc(db, 'gameOrders', id));
     await batch.commit();
-  } catch (e) { console.warn(e); alert('המחיקה נכשלה. ודאי שכללי האבטחה פורסמו, ונסי שוב.'); }
+  } catch (e) { console.warn(e); alert('המחיקה נכשלה (' + (e.code || e.message || '') + '). נסי שוב, ואם זה חוזר — שלחי לי את הקוד שבסוגריים.'); }
 };
 window.adminDateTyped = function (id) {
   const i = document.getElementById('date-' + id), b = document.getElementById('datebtn-' + id), h = document.getElementById('datehint-' + id);
@@ -4185,6 +4185,7 @@ window.joinGame = async function () {
 };
 function startGroup(gameId) {
   stopPlay();
+  { const rb = document.getElementById('resumeBar'); if (rb) rb.hidden = true; } /* (21.12.26) the site's "back to the game" bar */
   const uid = auth.currentUser.uid;
   let started = false; try { started = localStorage.getItem('familyGame.started.' + gameId) === '1'; } catch (e) { }
   window.__prizeCode = undefined; window.__prizeLoading = false; /* a new game on this phone - no code from an old game */
@@ -4279,6 +4280,10 @@ function groupProgress(c, field, val) {
 function groupsStatusHtml(c) {
   const gone = (c.state && c.state.gone) || {}; /* (28.11.26) a group that left before the game started is not on the board */
   const all = (c.allGroups || []).filter(g => !gone[g.id]), st = c.state.stage; if (all.length < 2) return '';
+  /* (21.12.26 Ayelet: "in the waiting room only joining, no 'still photographing' yet") - the waiting room has its own list */
+  if (scrWaitRoom(c.state, all)) return '';
+  /* (21.12.26) and in the explanation before the camera opens - nobody is photographing yet */
+  if (st === 'photos' && !c.state.photosOpen) return '';
   const nQ = WHO_SAID_QUESTIONS.length;
   /* Ayelet 26.11.26: everyone photographed but "ready" not pressed yet - not "still photographing" */
   const cfg = st === 'photos' ? { done: g => g.ready, at: 'readyAt', label: ['✓ מוכנה', '⏳ עוד מצטלמים'], what: 'מוכנות',
@@ -4541,6 +4546,8 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   const v = ov.querySelector('video'), next = ov.querySelector('#vidNext');
   let i = 0, finished = false;
+  const seg = { at: 0 }; /* (21.12.26) the server moment the current part of a shared video began */
+  const segNext = () => { if (seg.at && isFinite(v.duration) && v.duration > 0) seg.at += v.duration * 1000; };
   const finish = () => {
     if (finished) return; finished = true;
     if (!replay) { c.vidDone = c.vidDone || {}; c.vidDone[key] = true; try { localStorage.setItem('familyGame.vid.' + c.gameId + '.' + key, '1'); } catch (e) { } }
@@ -4553,7 +4560,7 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
   next.onclick = () => closeVideoOverlay();
   ov.querySelector('#vidBack').onclick = () => { v.currentTime = Math.max(0, v.currentTime - 5); v.play().catch(() => { }); };
   v.onclick = () => { v.paused ? v.play().catch(() => { }) : v.pause(); };
-  v.addEventListener('ended', () => { i++; if (i < srcs.length) { v.src = srcs[i]; v.play().catch(finish); } else finish(); });
+  v.addEventListener('ended', () => { segNext(); i++; if (i < srcs.length) { v.src = srcs[i]; v.play().catch(finish); } else finish(); });
   v.addEventListener('error', () => { finish(); closeVideoOverlay(); });
   setTimeout(() => { if (document.body.contains(v) && v.readyState < 1 && v.networkState !== 2) { finish(); closeVideoOverlay(); } }, 8000);
   setTimeout(finish, 100000);
@@ -4565,6 +4572,7 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
      everybody watches together (stage 2, stage 3, the winners) start on every phone and the projector at the same server moment
      (sharedVideoAt); a phone that is late jumps to the right second in the video */
   const syncAt = replay ? 0 : sharedVideoAt(c.state);
+  seg.at = syncAt;
   if (key === 'final' && !replay && syncAt) {
     const sched = () => { const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 14.3; setTimeout(finish, Math.max(300, syncAt + d * 1000 - srvNow() + 300)); };
     if (v.readyState >= 1) sched(); else v.addEventListener('loadedmetadata', sched, { once: true });
@@ -4588,8 +4596,9 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
     }).catch(() => { const b = ov.querySelector('#vidSound'); b.hidden = false; b.textContent = '▶ לחצו לנגן'; b.onclick = () => { v.muted = false; v.play().catch(() => { }); b.hidden = true; }; });
   });
   /* (21.12.26) the opening (two videos): a phone late past the first one goes on to the second (not to the end) */
-  const nextSrc = () => { i++; if (i < srcs.length) { v.src = srcs[i]; startPlay(); } else finish(); };
+  const nextSrc = () => { segNext(); i++; if (i < srcs.length) { v.src = srcs[i]; startPlay(); } else finish(); };
   if (syncAt) syncVideoStart(v, syncAt, startPlay, srcs.length > 1 ? nextSrc : finish); else startPlay();
+  if (syncAt) videoDriftFix(v, seg);
   /* Ayelet 21.12.26 ("on the projector it ran and on the phone it stopped - whatever the manager or the projector presses must reach
      every phone"): a shared video is the same on every device - a tap or "⏪" on one phone does not stop it there alone (no back
      button, a tap only turns the sound on), and if the phone stopped it by itself it goes on from the second everybody is in */
@@ -4600,10 +4609,10 @@ function openVideoOverlay(c, key, srcs, poster, label, replay) {
       if (finished || v.ended || !document.body.contains(v)) return;
       setTimeout(() => {
         if (finished || v.ended || !v.paused || !document.body.contains(v)) return;
-        /* the server's second is known only in the first video (the second one of the opening simply goes on) */
-        const t = (srvNow() - syncAt) / 1000;
-        if (i === 0 && isFinite(v.duration) && t >= v.duration) { nextSrc(); return; }
-        if (i === 0 && t > 0) { try { v.currentTime = t; } catch (e) { } }
+        /* (21.12.26) every part of the opening has its server second (seg.at) */
+        const t = (srvNow() - seg.at) / 1000;
+        if (isFinite(v.duration) && t >= v.duration) { nextSrc(); return; }
+        if (t > 0) { try { v.currentTime = t; } catch (e) { } }
         v.play().catch(() => { });
       }, 400);
     });
@@ -4633,6 +4642,11 @@ const SHARED_VIDEO_STAGES = ['assocIntro', 'whoIntro', 'final'], SHARED_VIDEO_LE
 /* Ayelet 18.12.26 - the projector plays the shared videos with sound: its speaker was checked and "yes" pressed, it is alive (seenAt
    every 15 s) and its page may play sound (audioOk). Then the phones play them silent. Nobody pressed / projector closed - sound as always */
 const SCR_AUDIO_FRESH_MS = 45000;
+/* Ayelet 21.12.26 ("only if the projector says it is heard from the projector; if not - heard on the phone"): his voice stays only on the
+   projector while it speaks AND its "mute Saba" button is not pressed (hostOn) */
+function projectorSaysHost(c) {
+  try { return projectorSpeaks(c) && c.scrAudio.some(d => d.audioOk === true && d.hostOn !== false && d.seenAt && srvNow() - tsMs(d.seenAt) < SCR_AUDIO_FRESH_MS); } catch (e) { return false; }
+}
 function projectorSpeaks(c) {
   try { return !!(c && c.scrAudio && c.scrAudio.some(d => d.audioOk === true && d.seenAt && srvNow() - tsMs(d.seenAt) < SCR_AUDIO_FRESH_MS)); } catch (e) { return false; }
 }
@@ -4658,6 +4672,17 @@ function syncVideoStart(v, at, play, done) {
     play();
   };
   if (v.readyState >= 1) go(); else { v.addEventListener('loadedmetadata', go, { once: true }); setTimeout(() => { if (v.paused && v.readyState < 1) play(); }, 6000); }
+}
+/* Ayelet 21.12.26 ("the projector and the phone run at a very different pace in the video"): a shared video stays on the server's
+   second - every 2 s a device more than 1.5 s off (it loaded slowly, stalled, or the second part started late) jumps to it.
+   seg.at = the server moment the part now playing began */
+function videoDriftFix(v, seg) {
+  const iv = setInterval(() => {
+    if (!document.body.contains(v)) { clearInterval(iv); return; }
+    if (v.paused || v.seeking || v.readyState < 2 || !seg.at) return;
+    const d = isFinite(v.duration) ? v.duration : 0, off = (srvNow() - seg.at) / 1000;
+    if (off > 0 && d && off < d - 0.5 && Math.abs(v.currentTime - off) > 1.5) { try { v.currentTime = off; } catch (e) { } }
+  }, 2000);
 }
 /* the video was closed (or never came) - show the explanation that waited behind it */
 function videoGateOpen() {
@@ -4720,7 +4745,10 @@ function pushBlocked(c, st) {
   const gs = (c.allGroups || []).filter(g => !(st.gone || {})[g.id]);
   const touched = { eyes: g => g.eyesDone || Number(g.eyesN) > 0, assoc: g => g.seeDone || Number(g.seeN) > 0,
     whoRecord: g => g.whoDone || (Array.isArray(g.whoRecs) && g.whoRecs.length > 0), whoGuess: g => g.whoGuessDone || Number(g.whoGuessN) > 0 }[st.stage];
-  if (touched && !gs.some(touched) && age < 180000)
+  /* (21.12.26 Ayelet, projector test: "everybody answered and it says nobody started playing") - in the projector's guessing the answers
+     are in whoAnswers (the server counts them), not whoGuessN; past the first recording the groups surely played */
+  const projGuessOn = st.stage === 'whoGuess' && st.whoProj && Number(st.whoK) >= 1;
+  if (touched && !projGuessOn && !gs.some(touched) && age < 180000)
     return `<h3>✋ עוד אי אפשר לדלג על השלב</h3><p>אף קבוצה עוד לא התחילה לשחק בשלב הזה — כנראה הלחיצה בטעות.</p><p class="smallnote">אם באמת כולם תקועים: הכפתור יעבוד בעוד ${Math.ceil((180000 - age) / 60000)} דק׳.</p>`;
   return '';
 }
@@ -5016,6 +5044,8 @@ function hostStale(c, m) {
   /* Ayelet 13.11.26 - "after the winners are announced Elkana says again 'look who won' - unnecessary": the winners video already
      announces them (and the table is on the screen), so his separate "the winners are…" line is not played */
   if (m.moment === 'finalWinners') return true;
+  /* (21.12.26 Ayelet: "in the explanation he talks again about joining") - after "כולנו כאן" the joining lines are over */
+  if ((m.moment === 'groupJoined' || m.moment === 'welcome') && c.state && tsMs(c.state.introAt) && m.at && tsMs(m.at) <= tsMs(c.state.introAt)) return true;
   const ok = HOST_MOMENT_STAGES[m.moment], st = c.state && c.state.stage;
   return !!(ok && st && !ok.includes(st));
 }
@@ -5054,7 +5084,8 @@ function hostPlayNext(c) {
     if (c.hostTyped >= full.length) clearInterval(c.hostTypeTimer);
   }, 45);
   const done = () => { c.hostPlaying = false; releaseHeld(c); /* (27.11.26) a stage that waited for the end of his line */ hostRender(c); flushTransition(c); /* (27.11.26) a stage card that waited for him */ if (m.moment === 'thanks') { revealTruth(c); if (window.__prizeDue) setTimeout(() => { if (window.__prizeDue && !c.hostPlaying) window.prizePlay(); }, 800); /* (27.11.26) the prize recording after his last word */ } /* (25.11.26) after his last word - "מה באמת היה?" */ setTimeout(() => hostPlayNext(c), 600); };
-  if (!m.audio) { c.hostDoneTimer = setTimeout(done, Math.min(9000, 2500 + String(m.text || '').length * 60)); return; }
+  /* (21.12.26) the projector speaks - here he is silent (the buttons still wait the length of his line, like with sound) */
+  if (!m.audio || projectorSaysHost(c)) { c.hostDoneTimer = setTimeout(done, Math.min(9000, 2500 + String(m.text || '').length * 60)); return; }
   const a = hostAudio(); a.onended = done; a.onerror = done; a.src = m.audio;
   /* (11.11.26, Ayelet: "he talks a bit slowly") - 12% faster, same pitch */
   try { a.preservesPitch = true; a.defaultPlaybackRate = 1.12; a.playbackRate = 1.12; } catch (e) { }
@@ -5076,6 +5107,8 @@ function elkGate() {
 function hostRender(c) {
   const wrap = document.querySelector('.play-wrap'); if (wrap && c) wrap.classList.toggle('elk-talking', !!c.hostPlaying); /* (27.11.26) the "move on" buttons wait for him */
   const box = document.getElementById('hostBox'); if (!box || !c) return;
+  /* Ayelet 21.12.26 ("the bubble and what he says, but without..."): with a projector that speaks, the phones keep his bubble and
+     words - only his voice is on the projector alone (hostPlayNext) */
   /* before the first line: only "סבא שמחה מקליד…" if he is already writing */
   const m = c.hostNow || (c.hostTypingAt && Date.now() - c.hostTypingAt < 45000 ? { text: '', pose: 'welcome' } : null);
   if (!m) { box.innerHTML = ''; return; }
@@ -5159,7 +5192,10 @@ function renderGroup() {
       // מסך פתיחה: הוראות + הסבר, ”הבנו”, ומחכים שמנהל המשחק יפתח את הצילום לכולם
       /* 11.11.26 (Ayelet): the opening video of Elkana plays by itself; "הבנתי" appears only when the video ends (or if it cannot load - never stuck) */
       /* the opening video + the stage-1 video play by themselves; "הבנתי" appears only when they end (never stuck) */
-      videoGate(main, c, 's1', ['saba-intro.mp4', 'saba-stage1.mp4'], 'se-welcome.jpg', 'סבא שמחה מברך אתכם 🔊', stageHeadline(1) + LEARN_TITLE + `<div class="now-box" style="text-align:center"><p style="font-size:22px;margin:0 0 6px"><strong>✅ הצטרפתם למשחק בהצלחה!</strong></p><p style="font-size:19px;margin:0 0 6px">אתם <strong>קבוצה מספר ${esc(c.group.index || '')} — ”${esc(c.group.name)}”</strong> 👋</p><p>בשלב הראשון כל אחד מהקבוצה מצטלם בטלפון הזה — שם מלא וצילום פנים מקרוב.</p></div>`, gotItHtml(c, 's1'), !!(c.group.gotIt && c.group.gotIt.s1));
+      videoGate(main, c, 's1', ['saba-intro.mp4', 'saba-stage1.mp4'], 'se-welcome.jpg', 'סבא שמחה מברך אתכם 🔊', stageHeadline(1) + LEARN_TITLE + (tsMs(c.state.introAt)
+        /* (21.12.26 Ayelet: "in the explanation it talks again about joining") - after the waiting room the joining is behind us */
+        ? `<div class="now-box" style="text-align:center"><p>בשלב הראשון כל אחד מהקבוצה מצטלם בטלפון הזה — שם מלא וצילום פנים מקרוב.</p></div>`
+        : `<div class="now-box" style="text-align:center"><p style="font-size:22px;margin:0 0 6px"><strong>✅ הצטרפתם למשחק בהצלחה!</strong></p><p style="font-size:19px;margin:0 0 6px">אתם <strong>קבוצה מספר ${esc(c.group.index || '')} — ”${esc(c.group.name)}”</strong> 👋</p><p>בשלב הראשון כל אחד מהקבוצה מצטלם בטלפון הזה — שם מלא וצילום פנים מקרוב.</p></div>`), gotItHtml(c, 's1'), !!(c.group.gotIt && c.group.gotIt.s1));
       add.hidden = true; return;
     }
     if (c.group.ready) {
@@ -5234,14 +5270,15 @@ function projBoardHtml(groups, st, live) {   /* live = the phones (the seconds l
     const eyes = st.stage === 'eyes', K = eyes ? st.eyesK : st.whoK; if (!Number.isInteger(K) || K < 0 || !groups.length) return '';
     const ok = g => eyes ? (Number(g.eyesN) || 0) >= K + 1 : !!(g.whoGot && g.whoGot.r === K && g.whoGot.n > 0);
     const n = groups.filter(ok).length;
-    return `<div class="proj-board"><p class="proj-board-t">${n === groups.length ? (live ? allDoneText(eyes, st) : `✅ כל הקבוצות ענו! ${eyes ? 'הזוג הבא' : 'ההקלטה הבאה'} כשהשעון נגמר`) /* Ayelet 11.12.26 - no skipping any more: the seconds left are shown */ : `ענו: ${n} מתוך ${groups.length} קבוצות`}</p>${groups.map(g => `<span class="pb${ok(g) ? ' on' : ''}">${ok(g) ? '✅' : '⏳'} ${esc(g.name || '')}</span>`).join('')}</div>`;
+    return `<div class="proj-board"><p class="proj-board-t">${n === groups.length ? (live ? allDoneText(eyes, st) : `✅ כל הקבוצות ענו! ${eyes ? 'הזוג הבא' : 'ההקלטה הבאה'} מגיע${eyes ? '' : 'ה'}…`) /* (21.12.26) everybody answered -> on at once (the server) */ : `ענו: ${n} מתוך ${groups.length} קבוצות`}</p>${groups.map(g => `<span class="pb${ok(g) ? ' on' : ''}">${ok(g) ? '✅' : '⏳'} ${esc(g.name || '')}</span>`).join('')}</div>`;
   } catch (e) { return ''; }
 }
 /* Ayelet 11.12.26 ("if everybody answered after 15 s of 20 - they see it stays 5 more seconds"): the line when every group answered */
 function allDoneText(eyes, st) {
   const next = eyes ? 'הזוג הבא' : 'ההקלטה הבאה';
   let s = 0; try { s = Math.ceil(projLeft(eyes ? eyesProjNow(st) : whoProjNow(st)) / 1000); } catch (e) { }
-  return s > 0 ? `✅ כל הקבוצות ענו! ${next} בעוד ${s} ${s === 1 ? 'שנייה' : 'שניות'}` : `✅ כל הקבוצות ענו! ${next} מגיע${eyes ? '' : 'ה'}…`;
+  /* (21.12.26, Ayelet: "either the end of the time, or everybody answered - it moves on") - no more seconds to wait */
+  void s; return `✅ כל הקבוצות ענו! ${next} מגיע${eyes ? '' : 'ה'}…`;
 }
 function projBoardPut(c) {
   try { const el = document.getElementById('projBoard'); if (!el) return; const gone = (c.state && c.state.gone) || {}, h = projBoardHtml((c.allGroups || []).filter(g => !gone[g.id]), c.state, true); if (el.__h !== h) { el.innerHTML = h; el.__h = h; } } catch (e) { }
@@ -7535,9 +7572,27 @@ window.exitGroupGame = function (thenJoin) {
   const c = groupCtx, over = !c || !c.state || c.state.stage === 'final';
   if (!over && !confirm('לצאת מהמשחק לאתר?\nהקבוצה נשארת במשחק. כדי לחזור — פותחים שוב את האתר בטלפון הזה, והוא יחזור לבד למשחק.')) return;
   if (over) forgetGroupGame();
+  const gid = c && c.gameId;
   leavePlay();
-  if (thenJoin) window.openJoin(''); else showStartScreen();
+  if (thenJoin) window.openJoin(''); else if (!over && gid) siteWithResume(gid); else showStartScreen();
 };
+/* Ayelet 21.12.26 ("'back to the site' should show the regular site, with 'back to the game' at the top - why is it stuck only on
+   'back to the game'?"): leaving a game that is still on opens the site itself, and a bar at the top brings the group back */
+function siteWithResume(gameId) {
+  window.resumeGameId = gameId;
+  enterSite();
+  let bar = document.getElementById('resumeBar');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'resumeBar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'חזרה למשחק');
+    bar.style.cssText = 'position:sticky;top:0;z-index:8000;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#fff8e1;border-bottom:3px solid #f0a500;box-shadow:0 3px 10px rgba(0,0,0,.15)';
+    bar.innerHTML = '<span style="font-weight:700">🎮 המשחק שלכם עדיין פתוח</span><button class="buy" type="button" style="margin:0;padding:8px 18px" onclick="window.resumeFromBar()">חזרה למשחק ←</button>';
+    const sc = document.getElementById('siteContent'); sc.insertBefore(bar, sc.firstChild);
+  }
+  bar.hidden = false;
+}
+/* (21.12.26) the phone's back button in a game that is still on - the same as "← יציאה לאתר" */
+window.leaveGameToSite = function () { const c = groupCtx, gid = c && c.gameId, over = !c || !c.state || c.state.stage === 'final'; leavePlay(); if (!over && gid) siteWithResume(gid); else showStartScreen(); };
+window.resumeFromBar = function () { const b = document.getElementById('resumeBar'); if (b) b.hidden = true; window.resumeGame(); };
 /* ---------- 📺 Ayelet 29.11.26 - the projector screen ("אולי ניתן אופציה למקרן — קוד שמראה רק את ההתקדמות"):
    getfamgame.com/#screen=<join code>, opened on the computer connected to the projector. It is NOT a group and never plays:
    it shows only what everybody shares - the stage, the clock, Elkana's words, the progress board, the scores and the winners.
@@ -7813,6 +7868,8 @@ window.screenSound = function () {
   /* (01.12.26) his line may be playing muted (for the timing) - only mute / unmute it, never stop it */
   if (c.sound) { try { const a = hostAudio(); if (c.speaking && !a.paused) a.muted = false; else { a.muted = false; a.src = silentWav(); a.play().catch(() => { }); } } catch (e) { } }
   else { try { hostAudio().muted = true; } catch (e) { } }
+  /* (21.12.26) the phones know: Saba muted here -> they say his lines */
+  try { if (c.meRef) updateDoc(c.meRef, { seenAt: serverTimestamp(), hostOn: !!c.sound }).catch(e => console.warn('hostOn', e)); } catch (e) { }
   renderScreen();
 };
 /* Ayelet 29.11.26 ("add the videos - if it is the same pace it is fine with sound"): Elkana's videos that ALL the groups see at the
@@ -7842,7 +7899,8 @@ function screenVideo(c) {
     if (st.stage === 'final') setTimeout(renderScreen, SCREEN_FIN_PAUSE_MS + 50); };
   /* (21.12.26) the opening: two videos one after the other */
   let si = 0;
-  v.onended = () => { si++; if (si < srcs.length) { v.src = srcs[si]; v.play().catch(() => { }); } else done(); };
+  const seg = { at: 0 }, segNext = () => { if (seg.at && isFinite(v.duration) && v.duration > 0) seg.at += v.duration * 1000; };
+  v.onended = () => { segNext(); si++; if (si < srcs.length) { v.src = srcs[si]; v.play().catch(() => { }); } else done(); };
   v.onerror = done; ov._done = done; /* (21.12.26) the manager group's skip */
   /* (20.12.26, Ayelet: "I skipped on the projector and it did not skip on my phone") - the skip ends the video on the phones too */
   ov.querySelector('#scrVidSkip').onclick = () => {
@@ -7854,7 +7912,9 @@ function screenVideo(c) {
   const startPlay = () => v.play().catch(() => { v.muted = true; snd.hidden = false; v.play().catch(done); });
   /* (01.12.26) the shared videos start here at the same server moment as on the phones (sharedVideoAt) */
   const syncAt = sharedVideoAt(st);
-  if (syncAt) syncVideoStart(v, syncAt, startPlay, srcs.length > 1 ? () => { si = 1; v.src = srcs[1]; startPlay(); } : done); else startPlay();
+  seg.at = syncAt;
+  if (syncAt) syncVideoStart(v, syncAt, startPlay, srcs.length > 1 ? () => { segNext(); si = 1; v.src = srcs[1]; startPlay(); } : done); else startPlay();
+  if (syncAt) videoDriftFix(v, seg);
   setTimeout(done, intro ? 300000 : 120000); /* never stuck */
   /* (01.12.26) the winners' video ends here at the same server moment as on the phones (its start + its length) */
   if (st.stage === 'final' && syncAt) {
@@ -8119,7 +8179,8 @@ function renderScreen() {
   const pose = shown && HOST_POSES.includes(shown.pose) ? shown.pose : 'welcome';
   const elk = shown ? `<div class="host-card scr-host"><img src="sh-${pose}.jpg" alt="סבא שמחה" onerror="this.onerror=null;this.src='se-${pose}.jpg'"><div class="host-bubble"><b class="host-name">👴 סבא שמחה</b>${who ? `<strong>קבוצת ${esc(who)}:</strong> ` : ''}<span class="host-text">${esc(shown === c.speakNow && Number.isInteger(c.typedN) ? String(shown.text || '').slice(0, c.typedN) : (shown.text || ''))}</span></div></div>` : '';
   const end = screenEndMs(st);
-  const head = `<div class="scr-head"><h2>${SCREEN_TITLES[st.stage] || '🎉 משחק המשפחה'}</h2><span class="scr-clock" id="scrClock">${scrClockText(st, end)}</span></div>`;
+  /* (21.12.26 Ayelet: "here it should say only joining") - the waiting room is not the photos yet */
+  const head = `<div class="scr-head"><h2>${scrWaitRoom(st, groups) ? '👋 מצטרפים' : SCREEN_TITLES[st.stage] || '🎉 משחק המשפחה'}</h2><span class="scr-clock" id="scrClock">${scrClockText(st, end)}</span></div>`;
   const sound = `<button class="game-btn scr-sound" type="button" onclick="window.screenSound()">${c.sound ? '🔇 להשתיק את סבא שמחה במקרן' : '🔊 קול של סבא שמחה גם מהמקרן'}</button>`;
   let body = '';
   /* (01.12.26, Ayelet: "on the projector Elkana's video plays and behind it you already hear third place, second place...") -
