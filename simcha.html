@@ -7585,7 +7585,9 @@ function siteWithResume(gameId) {
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'resumeBar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'חזרה למשחק');
     bar.style.cssText = 'position:sticky;top:0;z-index:8000;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#fff8e1;border-bottom:3px solid #f0a500;box-shadow:0 3px 10px rgba(0,0,0,.15)';
-    bar.innerHTML = '<span style="font-weight:700">🎮 המשחק שלכם עדיין פתוח</span><button class="buy" type="button" style="margin:0;padding:8px 18px" onclick="window.resumeFromBar()">חזרה למשחק ←</button>';
+    bar.innerHTML = '<span style="font-weight:700">🎮 המשחק שלכם עדיין פתוח</span><button class="buy" type="button" style="margin:0;padding:8px 18px" onclick="window.resumeFromBar()">חזרה למשחק ←</button>'
+      /* (21.12.26 Ayelet: "to the game's page, but with a way back to the home page too") */
+      + '<a class="game-btn" href="/on/" style="margin:0;padding:8px 14px;text-decoration:none">🏠 לדף הבית</a>';
     const sc = document.getElementById('siteContent'); sc.insertBefore(bar, sc.firstChild);
   }
   bar.hidden = false;
