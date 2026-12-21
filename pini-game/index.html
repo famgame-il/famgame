@@ -501,7 +501,8 @@ function spawn(p){
   const H = field.clientHeight;
   // speed grows with progress p (0..1); measured in screen-heights per second
   // starts as a slow float, ends as a fast drop (see difficulty() for the curve)
-  const v = H * (0.11 + 0.52*difficulty(p)) * (0.85 + Math.random()*0.3);
+  // (Ayelet 21.12.26 "faster": about a quarter faster than before, all along the stage)
+  const v = H * (0.14 + 0.64*difficulty(p)) * (0.85 + Math.random()*0.3);
   const b = {el, target:isTarget, size, x: Math.random()*(W - size), y: -size*1.9, v, ph: Math.random()*6, amp: 8 + Math.random()*14, sw: 1 + Math.random()*1.4, dead:false, cool:0};
   el._b = b;
   G.balloons.push(b);
