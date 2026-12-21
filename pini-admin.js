@@ -27,7 +27,10 @@ const israelAt = (d, hour) => {
   const off = t => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).reduce((a, x) => (a[x.type] = x.value, a), {}); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - t; };
   return utc - off(utc - off(utc));
 };
-const accessFor = d => ({ accessFrom: Timestamp.fromMillis(israelAt(d, 6)), accessUntil: Timestamp.fromMillis(israelAt(d, 25)) });
+/* 21.12.26 a game abroad (order.shiftHours: + behind Israel, - ahead): open 6:00-1:00 by the clock where it is played */
+const shiftOf = o => { const n = Math.round(Number(o && o.shiftHours) || 0); return n >= -12 && n <= 12 ? n : 0; };
+const accessFor = (d, sh = 0) => ({ accessFrom: Timestamp.fromMillis(israelAt(d, 6) + sh * 3600000), accessUntil: Timestamp.fromMillis(israelAt(d, 25) + sh * 3600000) });
+const abroadTxt = o => { const s = shiftOf(o); return !s ? '' : '🌍 בחו״ל: ' + (s > 0 ? `${s} שעות אחרי ישראל` : `${-s} שעות לפני ישראל`); };
 const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * dayMs).toISOString().slice(0, 10);
 /* has the manager already taken the missing person's photo? (only for games in the next days) */
 const hasPhoto = {};
@@ -137,7 +140,7 @@ function row(o) {
     : hasPhoto[o.gameId] === true ? ' · ✅ יש תמונה של הנעדר' : hasPhoto[o.gameId] === false ? ' · <b style="color:#c0392b">📷 אין עדיין תמונה של הנעדר!</b>' : '';
   const paid = o.status === 'paid' ? ` · 💰 שולם <b>${Number(o.amountPaid) || 0} ₪</b>${o.paidAt ? ` <span class="smallnote">(${when(o.paidAt)})</span>` : ''}` : '';
   return `<div class="pi-row ${esc(o.status)}">
-    <div class="pi-head"><b>${esc(o.buyerName)}</b><span>📅 ${dateHe(o.gameDate)}${past}</span><span>${STATUS[o.status] || esc(o.status)}</span>${paid}${photo}</div>
+    <div class="pi-head"><b>${esc(o.buyerName)}</b><span>📅 ${dateHe(o.gameDate)}${past}</span><span>${STATUS[o.status] || esc(o.status)}</span>${shiftOf(o) ? `<span>${abroadTxt(o)}</span>` : ''}${paid}${photo}</div>
     <div class="pi-grid">
       <span>🎉 אירוע: <b>${esc(o.eventType || '')}</b></span>
       <span>🕵️ מי נעלם: <b>${esc(o.missingName || '')}</b></span>
@@ -162,7 +165,7 @@ const fmtPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.l
 function waLink(o) {
   const p = String(o.phone || '').replace(/\D/g, ''), to = p.startsWith('0') ? '972' + p.slice(1) : p;
   const total = Number(o.total) || 0, sum = total.toLocaleString('he-IL');
-  const facts = `מספר הזמנה: ${o.code}\nאירוע: ${o.eventType || '-'} · תאריך: ${dateHe(o.gameDate)}\nמשתתפים: ${o.participants || '-'}\nהדמות שנעלמה: ${o.missingName || '-'}`;
+  const facts = `מספר הזמנה: ${o.code}\nאירוע: ${o.eventType || '-'} · תאריך: ${dateHe(o.gameDate)}\nמשתתפים: ${o.participants || '-'}\nהדמות שנעלמה: ${o.missingName || '-'}` + (shiftOf(o) ? `\n${abroadTxt(o)} (המשחק נפתח מ־6:00 עד 1:00 לפי השעון שלכם)` : '');
   let t;
   if (o.status === 'paid') {
     const who = o.missingName || 'הנעדר';
@@ -204,18 +207,18 @@ async function onClick(e) {
       /* the game is made at the same moment (its id is known at once), so the WhatsApp already has the links */
       const g = !o.gameId && /^20\d\d-\d\d-\d\d$/.test(o.gameDate || '') ? doc(collection(db, 'piniGames')) : null;
       if (o.phone) window.open(waLink({ ...o, status: 'paid', gameId: o.gameId || (g && g.id) }), '_blank', 'noopener');
-      if (g) await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', audience: o.audience === 'secular' ? 'secular' : 'religious', participants: Math.max(0, o.participants | 0), ...accessFor(o.gameDate), createdAt: serverTimestamp() });
+      if (g) await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', audience: o.audience === 'secular' ? 'secular' : 'religious', participants: Math.max(0, o.participants | 0), ...accessFor(o.gameDate, shiftOf(o)), createdAt: serverTimestamp() });
       await updateDoc(ref, { status: 'paid', amountPaid: amount, paidAt: serverTimestamp(), ...(g ? { gameId: g.id } : {}) });
     } else if (act === 'game') {
       if (!/^20\d\d-\d\d-\d\d$/.test(o.gameDate || '')) { alert('אין להזמנה תאריך תקין. קודם "📅 שינוי תאריך".'); b.disabled = false; return; }
       const g = doc(collection(db, 'piniGames'));
-      await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', audience: o.audience === 'secular' ? 'secular' : 'religious', participants: Math.max(0, o.participants | 0), ...accessFor(o.gameDate), createdAt: serverTimestamp() });
+      await setDoc(g, { orderId: o.id, code: o.code || '', gameDate: o.gameDate, missingName: o.missingName || '', audience: o.audience === 'secular' ? 'secular' : 'religious', participants: Math.max(0, o.participants | 0), ...accessFor(o.gameDate, shiftOf(o)), createdAt: serverTimestamp() });
       await updateDoc(ref, { gameId: g.id });
       alert('✅ המשחק נוצר. עכשיו הכפתור הירוק שולח ללקוח את הקישורים.');
     } else if (act === 'date') {
       const d = prompt('התאריך החדש של האירוע (למשל 2026-12-24):', o.gameDate || today()); if (!d) { b.disabled = false; return; }
       if (!/^20\d\d-\d\d-\d\d$/.test(d.trim())) { alert('התאריך צריך להיות כמו 2026-12-24'); b.disabled = false; return; }
-      if (o.gameId) await updateDoc(doc(db, 'piniGames', o.gameId), { gameDate: d.trim(), ...accessFor(d.trim()) });
+      if (o.gameId) await updateDoc(doc(db, 'piniGames', o.gameId), { gameDate: d.trim(), ...accessFor(d.trim(), shiftOf(o)) });
       await updateDoc(ref, { gameDate: d.trim() });
     } else if (act === 'note') {
       const t = prompt('הערה שרק את רואה (למשל: "דיברנו, משלמים ביום ראשון"):', o.adminNote || ''); if (t === null) { b.disabled = false; return; }

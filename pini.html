@@ -212,6 +212,9 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 .order h3{margin:0 0 6px;text-align:center}
 .order label{display:block;margin:12px 0 4px;font-weight:700}
 .order input,.order select,.order textarea{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:2px solid #3a5694;background:#fffaf0;color:#14203d}
+/* 21.12.26 the "game abroad" tick */
+.order label.abroad{display:flex;align-items:center;gap:10px;font-weight:400;cursor:pointer}
+.order label.abroad input{width:22px;height:22px;flex:none;margin:0;padding:0}
 .order textarea{min-height:70px}
 .order .err{color:#ffb4a8;font-weight:700;min-height:1.4em;margin-top:8px}
 .order .note{background:#1b3466;border-radius:14px;padding:10px 12px;margin-top:12px;line-height:1.7}
@@ -366,10 +369,14 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
         <p class="note">המשחק <b>בהרצה</b>: שולחים הזמנה ומשריינים תאריך. מיד אחרי השליחה מופיעים כאן פרטי התשלום, ואנחנו חוזרים אליכם בוואטסאפ עם כל הפרטים.</p>
         <label for="pd">תאריך האירוע</label>
         <input id="pd" type="date">
+        <!-- Ayelet 21.12.26 ("a customer abroad, like Hanukkah"): the game opens 6:00-1:00 by the clock where it is played -->
+        <label class="abroad" for="pab"><input type="checkbox" id="pab"> <span>🌍 המשחק יתקיים <b>בחו״ל</b> (לא בישראל)</span></label>
+        <div id="pabBox" hidden><p id="pabMsg" class="note" aria-live="polite"></p><label for="pabShift">לא נכון? בחרו את ההפרש מישראל במקום המשחק:</label><select id="pabShift"></select></div>
         <label for="pe">סוג האירוע</label>
         <select id="pe"><option value="">בוחרים…</option><option>יום הולדת</option><option>מסיבת רווקות</option><option>ערב גיבוש</option><option>סבא וסבתא והנכדים</option><option>אחר</option></select>
-        <label for="pq">הציבור במשחק</label>
-        <select id="pq"><option value="">בוחרים…</option><option value="religious">דתי / חרדי</option><option value="secular">חילוני</option></select>
+        <!-- 21.12.26: was id="pq" like the participants box below, so the order read the people from here and was always refused -->
+        <label for="pau">הציבור במשחק</label>
+        <select id="pau"><option value="">בוחרים…</option><option value="religious">דתי / חרדי</option><option value="secular">חילוני</option></select>
         <label for="pm">מי הדמות המרכזית שנעלמת? (שם)</label>
         <input id="pm" type="text" maxlength="40" placeholder="למשל: סבא משה">
         <label for="pn">שם המזמין/ה</label>
@@ -379,7 +386,7 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
         <label for="pa">אימייל</label>
         <input id="pa" type="email" autocomplete="email" dir="ltr">
         <label for="pq">כמה משתתפים בערך?</label>
-        <input id="pq" type="number" min="2" max="300" inputmode="numeric" placeholder="למשל 20">
+        <input id="pq" type="number" min="3" max="300" inputmode="numeric" placeholder="למשל 20">
         <label for="pc">קוד קופון (אם יש)</label>
         <div class="crow"><input id="pc" type="text" maxlength="30" autocomplete="off" placeholder="קוד הנחה"><button type="button" class="cbtn" id="pcb">הפעלת הקופון</button></div>
         <div class="cmsg" id="pcmsg" role="status"></div>

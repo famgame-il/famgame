@@ -24,14 +24,14 @@ function priceFor(n) {
   return p.cap > 0 ? Math.min(p.cap, v) : v;
 }
 let percent = 0, couponCode = '';
-const total = () => Math.round(priceFor(Math.max(people(), 2)) * (100 - percent) / 100);
+const total = () => Math.round(priceFor(Math.max(people(), 3)) * (100 - percent) / 100);
 function showPrice() {
   const p = PRICING;
   if (!p) { $('pprice').textContent = 'המחיר יופיע כאן בעוד רגע…'; return; }
   $('pprice').innerHTML = `💰 <b>${p.basePrice} ₪</b> למשחק עד ${p.baseUpTo} משתתפים`
     + (p.perExtra ? ` · כל משתתף נוסף ${p.perExtra} ₪` : '') + (p.perExtra && p.cap ? ` · ולא יותר מ־${p.cap} ₪` : '');
   const n = people();
-  const full = priceFor(Math.max(n, 2));
+  const full = priceFor(Math.max(n, 3));
   $('ptot').innerHTML = !n ? '' : percent >= 100 ? `לתשלום: <b>0 ₪</b>, בחינם! 🎁 <s>${full} ₪</s>`
     : percent ? `לתשלום: <b>${total()} ₪</b> <s>${full} ₪</s> (${percent}% הנחה)` : `לתשלום: <b>${full} ₪</b> (${n} משתתפים)`;
 }
@@ -78,10 +78,34 @@ $('pc').oninput = () => { if (percent) { percent = 0; couponCode = ''; $('pcmsg'
 const cpFromLink = new URLSearchParams(location.search).get('cp');
 if (cpFromLink) { $('pc').value = cpFromLink.slice(0, 30); applyCoupon(); }
 
+/* ---- Ayelet 21.12.26 - the game is abroad (like Hanukkah): shiftHours = how many hours the place is behind Israel
+   (positive, e.g. Brazil) or ahead (negative, e.g. Australia). The phone knows its own clock, so it is found by itself;
+   the list fixes it (ordering from Israel for a game abroad). 0 = Israel = nothing is sent. ---- */
+const israelOffsetMs = t => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(t).reduce((a, x) => (a[x.type] = x.value, a), {}); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(t.getTime() / 60000) * 60000; };
+function abroadDetect() {
+  const ds = /^\d{4}-\d\d-\d\d$/.test($('pd').value) ? $('pd').value : israelToday();
+  const t = new Date(ds + 'T12:00:00');
+  return Math.max(-12, Math.min(12, Math.round((israelOffsetMs(t) + t.getTimezoneOffset() * 60000) / 3600000)));
+}
+const abroadLabel = s => s > 0 ? `${s} שעות אחרי ישראל` : s < 0 ? `${-s} שעות לפני ישראל` : 'אותה שעה כמו בישראל';
+function abroadShiftNow() { if (!$('pab').checked) return 0; const n = parseInt($('pabShift').value, 10); return n >= -12 && n <= 12 ? n : 0; }
+function abroadShow(picked) {
+  const on = $('pab').checked; $('pabBox').hidden = !on; if (!on) return;
+  const sel = $('pabShift');
+  if (!sel.options.length) { let h = ''; for (let s = 12; s >= -12; s--) h += `<option value="${s}">${abroadLabel(s)}</option>`; sel.innerHTML = h; }
+  if (!picked) sel.value = String(abroadDetect());
+  const s = abroadShiftNow();
+  $('pabMsg').innerHTML = s ? `✓ ${picked ? '' : 'זיהינו מהטלפון: '}השעון במקום המשחק <b>${abroadLabel(s)}</b>. המשחק ייפתח מ־6:00 בבוקר עד 1:00 בלילה <b>לפי השעון אצלכם</b>.`
+    : 'השעון כאן כמו בישראל. אם המשחק בחו״ל, בחרו למטה את ההפרש משעון ישראל במקום המשחק.';
+}
+$('pab').onchange = () => abroadShow(false);
+$('pabShift').onchange = () => abroadShow(true);
+$('pd').addEventListener('change', () => { if ($('pab').checked) abroadShow(false); });
+
 /* ---- sending: the same id on every try - a second click never makes a second order ---- */
 let pending = null;
 $('psend').onclick = async () => {
-  const d = $('pd').value, ev = $('pe').value, aud = $('pq') ? $('pq').value : 'religious', miss = $('pm').value.trim(), nm = $('pn').value.trim(), em = $('pa').value.trim().toLowerCase(), notes = $('px').value.trim(), n = people();
+  const d = $('pd').value, ev = $('pe').value, aud = $('pau') ? $('pau').value : 'religious', miss = $('pm').value.trim(), nm = $('pn').value.trim(), em = $('pa').value.trim().toLowerCase(), notes = $('px').value.trim(), n = people();
   let ph = $('pp').value.replace(/\D/g, ''); if (ph.startsWith('972')) ph = '0' + ph.slice(3);
   const err = s => { $('perr').textContent = s; };
   if (!d) return err('צריך לבחור את תאריך האירוע');
@@ -92,7 +116,7 @@ $('psend').onclick = async () => {
   if (nm.length < 2) return err('צריך לכתוב את שם המזמין/ה');
   if (!/^0\d{8,9}$/.test(ph)) return err('מספר הטלפון לא תקין. לדוגמה: 050-1234567');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return err('האימייל לא נראה תקין');
-  if (!(n >= 2 && n <= 300)) return err('צריך לכתוב כמה משתתפים בערך (בין 2 ל־300)');
+  if (!(n >= 3 && n <= 300)) return err('צריך לכתוב כמה משתתפים בערך (מינימום 3, עד 300)');   // 21.12.26 Ayelet: no real minimum, the main thing is 3 groups
   if (!PRICING) return err('המחיר עוד נטען. חכו רגע ולחצו שוב');
   if (norm($('pc').value) && !percent && !(await applyCoupon())) return err('קוד הקופון לא תקף. תקנו אותו או מחקו אותו, ואז שלחו שוב.');
   err('');
@@ -101,6 +125,7 @@ $('psend').onclick = async () => {
     participants: n, total: total(), source: 'pini.html', status: 'pending', createdAt: serverTimestamp() };
   if (couponCode) order.coupon = couponCode.slice(0, 30);
   if (notes) order.notes = notes.slice(0, 300);
+  const abShift = abroadShiftNow(); if (abShift) order.shiftHours = abShift;   // 21.12.26 a game abroad
   $('psend').disabled = true; $('psend').textContent = 'שולחים… ⏳';
   try { await withTimeout(setDoc(doc(db, 'piniOrders', pending.id), order), 15000); }
   catch (e) {
@@ -120,7 +145,8 @@ async function showPay(o) {
   try { const s = await withTimeout(getDoc(doc(db, 'settings', 'payment')), 10000); if (s.exists()) { bitPhone = s.data().bitPhone || ''; bitLink = /^https:\/\//.test(s.data().bitLink || '') ? s.data().bitLink : ''; } } catch (e) { console.warn(e); }
   const t = o.total.toLocaleString('he-IL');
   const head = `<h3>✅ ההזמנה נקלטה! מספר הזמנה: ${esc(o.code)}</h3>
-    <p>שריינו לכם את <b>${heDate(o.gameDate)}</b> (${esc(o.eventType)}). פיני כבר מתחיל לחפש את ${esc(o.missingName)} 🕵️</p>`;
+    <p>שריינו לכם את <b>${heDate(o.gameDate)}</b> (${esc(o.eventType)}). פיני כבר מתחיל לחפש את ${esc(o.missingName)} 🕵️</p>`
+    + (o.shiftHours ? `<p>🌍 המשחק בחו״ל (${abroadLabel(o.shiftHours)}): הוא ייפתח מ־6:00 בבוקר עד 1:00 בלילה לפי השעון אצלכם.</p>` : '');
   let pay;
   if (!o.total) pay = '<p><b>אין צורך לשלם</b> 🎁</p>';
   else {
