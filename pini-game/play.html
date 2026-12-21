@@ -272,7 +272,7 @@ function stageFrame(s){
     iframe.dataset.game = s.gameId;
     iframe.allow = 'autoplay';
     // once the stage page is loaded, tell it again whether the game is paused
-    iframe.onload = ()=>{ sentPause = null; iframe.dataset.intro = ''; refresh(S); };
+    iframe.onload = ()=>{ sentPause = null; iframe.dataset.intro = ''; iframe.dataset.cuts = ''; refresh(S); };
     iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '') + PG.sharedArgs(s) + ((PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? '&aud=secular' : '');
     $('stageBox').appendChild(iframe);
     sentPause = null;
@@ -293,6 +293,12 @@ function stageFrame(s){
     iframe.dataset.intro = '1';
     iframe.contentWindow.postMessage({pini: 'intro-go', at: s.introAt}, '*');
   }
+  /* Ayelet 21.12.26: a question everyone answered ends early - the stage page hears when */
+  const cuts = JSON.stringify(s.cuts || {});
+  if(iframe && !iframe.dataset.ending && iframe.dataset.cuts !== cuts){
+    iframe.dataset.cuts = cuts;
+    iframe.contentWindow.postMessage({pini: 'cuts', cuts: s.cuts || {}}, '*');
+  }
   $('stageBox').hidden = !iframe || !!iframe.dataset.ending;
 }
 /* Ayelet 16.12.26 - like Elkana's "המשחק תקוע?": a team that finished and waits can say the game is stuck; when most of the
@@ -306,6 +312,11 @@ document.addEventListener('click', e=>{
 });
 addEventListener('message', e=>{
   const m = e.data || {};
+  /* Ayelet 21.12.26: the team answered a question of the stage - the game counts who answered */
+  if(m.pini === 'ans' && iframe && e.source === iframe.contentWindow && S && S.phase === 'stage'){
+    client.send({t: 'ans', id: me.id, step: S.step, key: String(m.key || '').slice(0, 20)});
+    return;
+  }
   if(m.pini !== 'done' || !iframe || e.source !== iframe.contentWindow) return;
   const st = +iframe.dataset.stage, g = iframe.dataset.game;
   sessionStorage.setItem(doneKey(g, st), String(m.score));

@@ -14,6 +14,13 @@
     E.sent = true;
     if(E.on && parent !== window) parent.postMessage({pini: 'done', score: Math.round(score) || 0, info: info || null}, '*');
   };
+  /* Ayelet 21.12.26 "when everyone answered, move on": E.ans(key) = this team answered question key;
+     E.cuts[key] = when that question ends for everyone (ms from the stage start), E.onCuts() is called when it changes */
+  E.cuts = {};
+  E.onCuts = null;
+  E.ans = function(key){
+    if(E.on && parent !== window) parent.postMessage({pini: 'ans', key: String(key)}, '*');
+  };
   if(!E.on) return;
   /* ---------- a clock that stops while paused ---------- */
   const rPerf = performance.now.bind(performance), rDate = Date.now.bind(Date);
@@ -100,6 +107,10 @@
     if(m.pini === 'pause') m.on ? pause() : resume();
     // Ayelet 16.12.26: the host ended the explanation for everyone (the stage page sets E.introGo; if it is not ready yet, it starts when it is)
     // (Ayelet 20.12.26: with the moment it was pressed, so the projector and the phones go on at the same second)
+    if(m.pini === 'cuts' && m.cuts && typeof m.cuts === 'object'){
+      E.cuts = m.cuts;
+      if(E.onCuts) try{ E.onCuts(); }catch(err){ console.error(err); }
+    }
     if(m.pini === 'intro-go'){ if(m.at) E.introAt = +m.at; if(E.introGo) E.introGo(); else E.introPending = true; }
     // the game ends the stage now: send what was scored so far
     if(m.pini === 'end'){

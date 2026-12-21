@@ -120,7 +120,7 @@ function build(s){
     m.innerHTML = `<div class="stagefull"><div class="chips small" id="chips"></div><div class="auto" id="autoNote" hidden></div>
       <iframe id="showFrame" allow="autoplay" src="${st.url}?embed=1&show=1${s.quick ? '&quick=1' : ''}${PG.sharedArgs(s)}"></iframe></div>`;
     // once loaded it hears again whether the game is paused and whether the explanation already ended
-    $('showFrame').onload = ()=>{ const f = $('showFrame'); if(!f) return; f.dataset.paused = ''; f.dataset.intro = ''; refresh(engine.s); };
+    $('showFrame').onload = ()=>{ const f = $('showFrame'); if(!f) return; f.dataset.paused = ''; f.dataset.intro = ''; f.dataset.cuts = ''; refresh(engine.s); };
   } else if(s.phase === 'stage'){
     const st = PG.STAGES[s.stage];
     m.innerHTML = `<div class="stagev"><div class="recap-ic">${st.icon}</div><h1>${st.name}: משחקים בטלפונים!</h1>
@@ -158,6 +158,12 @@ function refresh(s){
   if(sf && sf.dataset.paused !== String(!!s.paused)){
     sf.dataset.paused = String(!!s.paused);
     if(sf.contentWindow) sf.contentWindow.postMessage({pini: 'pause', on: !!s.paused}, '*');
+  }
+  /* Ayelet 21.12.26: a question every team answered ends early on the projector too */
+  const cuts = JSON.stringify(s.cuts || {});
+  if(sf && sf.contentWindow && sf.dataset.cuts !== cuts){
+    sf.dataset.cuts = cuts;
+    sf.contentWindow.postMessage({pini: 'cuts', cuts: s.cuts || {}}, '*');
   }
   // stage 3: "everyone understood" ends the explanation on the projector too, at the same second as on the phones
   if(sf && s.introGo === s.step && sf.dataset.intro !== '1' && sf.contentWindow){

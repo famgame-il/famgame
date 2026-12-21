@@ -210,12 +210,25 @@ const SHOW = SEED && Q0.get('show') === '1';
 const T0 = +Q0.get('t0') || 0;
 const FIRST = PINI_EMBED.quick ? 8 : 20;   // seconds from the stage start to the first place: time to load + the first brief
 const COUNT = 3;                           // the 3-2-1 before a round
+/* Ayelet 21.12.26 "until the time is up, or everyone answered": when every team pressed "done counting" (key rNc)
+   or sent its answer (key rNa), the game sets when that part ends for everyone (PINI_EMBED.cuts, ms from T0) */
+const cutAt = key=>SEED && PINI_EMBED.cuts && PINI_EMBED.cuts[key] != null ? T0 + +PINI_EMBED.cuts[key] : null;
 /* the shared clock: when place r begins its 3-2-1 (ms, Date.now time) */
 const roundAt = r=>{
   let t = T0 + FIRST*1000;
-  for(let k = 0; k < r; k++) t += (COUNT + LEVELS[k].secs + AUTO.answer + AUTO.reveal + AUTO.brief)*1000;
+  for(let k = 0; k < r; k++) t = answerEnd(k) + (AUTO.reveal + AUTO.brief)*1000;
   return t;
 };
+/* when place r's counting ends (planned, or earlier when every team finished counting) */
+function roundEnd(r){
+  const r0 = roundAt(r), plan = r0 + (COUNT + LEVELS[r].secs)*1000, c = cutAt('r' + r + 'c');
+  return c == null ? plan : Math.max(r0 + COUNT*1000, Math.min(plan, c));
+}
+/* when place r's answering ends (planned, or earlier when every team sent its answer) */
+function answerEnd(r){
+  const e = roundEnd(r), plan = e + AUTO.answer*1000, c = cutAt('r' + r + 'a');
+  return c == null ? plan : Math.max(e, Math.min(plan, c));
+}
 /* run fn at a moment of the shared clock (at once if it already passed) */
 let atTimers = [];
 function at(ms, fn){ atTimers.push(setTimeout(fn, Math.max(0, ms - Date.now()))); }
@@ -230,22 +243,22 @@ function seeded(word){
 /* when the current screen ends on the shared clock: the brief at the round's 3-2-1, the answer and the solution after
    their seconds (fn tells which screen asks; checkAnswer / nextPlace are set further down) */
 function stepEnd(fn){
-  const r0 = roundAt(R), L = LEVELS[R];
-  if(!L) return 0;
-  const answerEnd = r0 + (COUNT + L.secs + AUTO.answer)*1000;
-  if(fn === startRound) return r0;
-  if(fn === checkAnswer) return answerEnd;
-  if(fn === nextPlace) return answerEnd + AUTO.reveal*1000;
+  if(!LEVELS[R]) return 0;
+  if(fn === startRound) return roundAt(R);
+  if(fn === checkAnswer) return answerEnd(R);
+  if(fn === nextPlace) return answerEnd(R) + AUTO.reveal*1000;
   return 0;
 }
 /* the crowd is laid out on this many picture-pixels on every device (then drawn at the screen's size) */
 const SHARED_W = 720;
 let autoTimer = null, autoTick = null;
-function autoStop(){ clearTimeout(autoTimer); clearInterval(autoTick); autoTimer = autoTick = null; }
+function autoStop(){ clearTimeout(autoTimer); clearInterval(autoTick); autoTimer = autoTick = null; autoNow = null; }
 /* after secs seconds run fn; the button shows the seconds left */
+let autoNow = null;   // the screen's current wait (set again when a question ends early)
 function autoGo(secs, btn, label, fn){
   autoStop();
   if(!PINI_EMBED.on) return;
+  autoNow = [secs, btn, label, fn];
   /* one picture for everyone: the screen moves on at its second of the shared clock (see stepEnd) */
   if(SEED){
     const end = stepEnd(fn);
@@ -2110,6 +2123,9 @@ function loop(now){
     sndTone('sine', 440 + sec*60, 0, 0.18, 0.22);
   }
   if(left <= 0){ endRound(); return; }
+  /* every team finished counting: the round ends for everyone at the same second */
+  const cut = cutAt('r' + R + 'c');
+  if(cut != null && Date.now() >= cut){ endRound(); return; }
   // people keep swaying and strolling while the groups count
   const since = (now - G.fill0)/1000;
   drawScene($('cv'), PLACES[R], G.people, G.W, G.H, G.dpr, false, since, since, VIEW);
@@ -2137,6 +2153,7 @@ $('doneBtn').addEventListener('click', ()=>{
   $('doneBtn').hidden = true;
   $('waitBox').hidden = false;
   sndBeep(true);
+  PINI_EMBED.ans('r' + R + 'c');
 });
 
 /* ---------- answer screen ---------- */
@@ -2171,6 +2188,7 @@ $('checkBtn').addEventListener('click', ()=>{
     G.locked = true;
     $('plus').disabled = $('minus').disabled = true;
     $('ansQ').innerHTML = `✔ התשובה שלכם נשמרה: <b>${guess}</b>. מחכים שכל הקבוצות יענו, ואז הפתרון.`;
+    PINI_EMBED.ans('r' + R + 'a');
     return;
   }
   autoStop();
@@ -2272,6 +2290,16 @@ $('goBtn').addEventListener('click', startRound);
 /* one picture for everyone: nobody moves on before the shared clock (the buttons only show the seconds); the projector
    shows everything big and has nothing to press */
 if(SEED){
+  /* Ayelet 21.12.26: every team finished counting / answered - say so, and the screen's wait ends at the new second */
+  PINI_EMBED.onCuts = ()=>{
+    if(G && G.round === R && G.running && cutAt('r' + R + 'c') != null){
+      $('waitBox').innerHTML = '✅ כל הקבוצות סיימו לספור!<br>עוד רגע כותבים את התשובה.';
+    }
+    if(G && G.round === R && !G.running && G.answered !== R && cutAt('r' + R + 'a') != null){
+      $('ansQ').innerHTML = '✅ כל הקבוצות ענו! עוד רגע הפתרון.';
+    }
+    if(autoNow) autoGo(...autoNow);
+  };
   $('goBtn').style.pointerEvents = $('nextRoundBtn').style.pointerEvents = 'none';
   if(SHOW){
     document.body.classList.add('show');

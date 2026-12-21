@@ -75,6 +75,9 @@ PG.SCORE_SECS = 30;     // the stage score waits this long, unless the projector
 PG.WIN_SECS = 16;       // the winners reveal clock
 PG.LINE_GAP = 1.8;      // seconds between the numbered lines of the recap
 PG.MAX_PLAYERS = 12;
+/* Ayelet 21.12.26 "either until the time is up, or everyone answered - then it moves on": once every team still
+   playing answered the current question, it ends this many ms later (a moment to see "everyone answered") */
+PG.CUT_MS = 2000;
 
 /* ---------- small helpers ---------- */
 PG.$ = id=>document.getElementById(id);
@@ -270,6 +273,22 @@ class PiniEngine {
       }
       return;
     }
+    /* Ayelet 21.12.26: a team answered question m.key of this stage. When every team still playing answered it, the
+       question ends for everyone PG.CUT_MS later. s.cuts[key] = when, in ms from the stage start on the stage's own
+       clock (the clock that stops while paused), so every phone and the projector end it at the same second */
+    if(m.t === 'ans' && s.phase === 'stage' && m.step === s.step && m.key && !s.paused){
+      const k = String(m.key).slice(0, 20);
+      s.cuts = s.cuts || {};
+      if(s.cuts[k] != null) return;
+      if(!this.ans || this.ans.step !== s.step) this.ans = {step: s.step};
+      (this.ans[k] = this.ans[k] || {})[m.id] = true;
+      const playing = s.players.filter(id=>s.teams[id] && s.teams[id].scores[s.stage] == null);
+      if(playing.length && playing.every(id=>this.ans[k][id])){
+        s.cuts[k] = Math.round(PG.elapsed(s)*1000) + PG.CUT_MS;
+        this.send();
+      }
+      return;
+    }
     /* a team finished a stage (or the stage was ended early and it sent what it had) */
     if(m.t === 'done'){
       const t = s.teams[m.id];
@@ -297,6 +316,7 @@ class PiniEngine {
     s.doneAt = null;
     s.introGo = null;
     s.introAt = null;
+    s.cuts = {};
     if(f.k === 'video') s.video = {file: f.file, t: 0, at: Date.now(), playing: !s.paused};
     if(f.k === 'recap') s.timer = this.clock(PG.STAGES[f.stage].recap || PG.RECAP_SECS);
     if(f.k === 'stage'){
