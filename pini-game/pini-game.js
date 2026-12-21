@@ -122,8 +122,25 @@ PG.hostStale = (s, l)=>{
 };
 PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
 
+/* a game bought on the site (over the server) is one game: once it left the waiting room it cannot start again */
+PG.oneGameOnly = s=>!!(window.PININET && PININET.on && s && (s.played || (s.phase && s.phase !== 'lobby')));
 /* the teams playing this stage, in the same order on every phone and the projector (players of stage 2 in the crowd) */
 PG.stageTeams = s=>(s.players && s.players.length ? s.players : Object.keys(s.teams)).filter(id=>s.teams[id]).sort().slice(0, 12);
+/* Ayelet 21.12.26: Pini's song (the site's music) plays during the balloons, from its start, in a loop; it stops with
+   "stop" and when the stage ends. On = the projector, or (no projector) every phone. Made on the first call. */
+PG.songSync = (s, on)=>{
+  const want = !!on && !!s && s.phase === 'stage' && s.stage === 0 && !s.paused;
+  if(!PG.song){
+    if(!want) return;
+    PG.song = new Audio(new URL('../pini-music.mp3', location.href).href);
+    PG.song.loop = true;
+    PG.song.volume = 0.35;
+  }
+  const song = PG.song;
+  if(want && PG.songStep !== s.step){ PG.songStep = s.step; song.currentTime = 0; }
+  if(want && song.paused) song.play().catch(()=>{ if(on === true && PG.soundAsk) PG.soundAsk(); });
+  if(!want && !song.paused) song.pause();
+};
 /* the projector could not play Pini's voice (no click on the page yet): one big button that turns the sound on */
 PG.soundAsk = ()=>{
   if(PG.$('soundAsk')) return;
@@ -340,6 +357,8 @@ class PiniEngine {
     if(!f) return;
     s.step = step;
     s.phase = f.k;
+    // (the game started: a bought game cannot be played again - PG.oneGameOnly)
+    if(f.k !== 'lobby') s.played = true;
     s.stage = f.stage == null ? null : f.stage;
     s.timer = null;
     s.video = null;
@@ -368,7 +387,18 @@ class PiniEngine {
       const last = f.stage === PG.STAGES.length - 1;
       // the score waits for Pini's line (at most 25 seconds), like Elkana's results
       this.pendingUntil = Date.now() + 25000;   // (a ceiling for waiting on Pini's line; the score itself stays at least its own time)
-      PG.talk(s, 'score-' + f.stage, last ? 'scoreLast' : 'score', `התוצאות של המבחן: ${PG.facts.stageRows(s)}.${last ? '' : ` הניקוד הכולל עד עכשיו: ${PG.facts.totals(s)}.`}`);
+      /* Ayelet 21.12.26 "he says nobody found anything, but we did": when the stage ends, the phones send their scores
+         a moment later - Pini waits for every team's score (at most 6 seconds) before he tells the results */
+      const say = ()=>{
+        if(this.s.step !== step) return;
+        PG.talk(s, 'score-' + f.stage, last ? 'scoreLast' : 'score', `התוצאות של המבחן: ${PG.facts.stageRows(s)}.${last ? '' : ` הניקוד הכולל עד עכשיו: ${PG.facts.totals(s)}.`}`);
+      };
+      const t0 = Date.now();
+      const wait = ()=>{
+        const all = s.players.every(id=>!s.teams[id] || s.teams[id].scores[f.stage] != null);
+        if(all || Date.now() - t0 > 6000) say(); else setTimeout(wait, 300);
+      };
+      wait();
     }
     /* Ayelet 15.12.26 ("the ending exactly like Elkana's"): after the reveal - the winners, "wait, don't go! I have something to say
        about every team", a line about every team on the screen (last place first, the winners last), and thank you */
@@ -430,6 +460,9 @@ class PiniEngine {
   }
   setQuick(on){ this.s.quick = !!on; this.send(); }
   newGame(){
+    /* Ayelet 21.12.26 "a bought game is for one game": a game from the site that already started is never started over
+       (the projector, a manager phone, or a phone that takes over the game) */
+    if(PG.oneGameOnly(this.s)) return this.send();
     Object.keys(localStorage).filter(k=>k.startsWith('pini-photos-')).forEach(k=>localStorage.removeItem(k));
     // a game link from the site belongs to one event: its missing person (photo and name) stays for the next round
     const net = window.PININET && PININET.on, wantedName = this.s.wanted.name;
@@ -1269,7 +1302,7 @@ PG.mountControls = (engine, o)=>{
     p.hidden = st.phase === 'lobby' || st.phase === 'winners';
     p.textContent = st.paused ? '▶️ המשך' : '⏸️ עצור';
     p.className = st.paused ? 'go' : 'stop';
-    PG.$('cNew').hidden = !(st.phase === 'lobby' || st.phase === 'winners' || st.paused);
+    PG.$('cNew').hidden = PG.oneGameOnly(st) || !(st.phase === 'lobby' || st.phase === 'winners' || st.paused);
     // Ayelet 15/12: the game cannot start without the missing person's photo, and it says so
     PG.$('cInfo').textContent = st.phase !== 'lobby' ? '' : !PG.wantedPhoto() ? '📷 אין עדיין תמונה של הנעדר. צריך לצלם אותו כדי להתחיל' :
       !st.wanted.name ? 'כותבים את השם של הנעדר' : ready ? ready + ' קבוצות מוכנות' : 'מחכים לקבוצות';

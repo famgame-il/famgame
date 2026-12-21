@@ -248,7 +248,11 @@ function refresh(s){
   // the next stage's files are loaded ahead (Ayelet 20.12.26)
   if(joined()) PG.prefetch(s, (PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? 'secular' : '');
   // only a team that joined sees the videos
-  PG.syncVideo(video, joined() ? s : {phase: 'none'}, {host: amHost(), sound: amHost(), onEnded: f=>engine && engine.videoEnded(f), onBlocked: muteShow});
+  /* Ayelet 21.12.26: with a projector the sound plays there (a phone turns it on with the button, and keeps it on for
+     the next videos); with no projector every phone plays the sound, not only the manager's */
+  // Pini's song in the balloons: on the projector, and on every phone when there is no projector (Ayelet 21.12.26)
+  PG.songSync(s, joined() && !PG.screenAlive() ? 'phone' : false);
+  PG.syncVideo(video, joined() ? s : {phase: 'none'}, {host: amHost(), sound: soundHere != null ? soundHere : amHost() || !PG.screenAlive(), onEnded: f=>engine && engine.videoEnded(f), onBlocked: muteShow});
   muteShow();
   $('pauseCover').classList.toggle('on', !!(s.paused && joined() && !iframe && s.phase !== 'lobby'));
   if(ctlUpdate) ctlUpdate();
@@ -339,12 +343,25 @@ setInterval(()=>{
   if(s.phase === 'winners') PG.winnersUpdate(s, amHost());
 }, 200);
 /* the button on the video: sound here, or (Ayelet 21.12.26) play a video the phone blocked, at the game's point */
+/* Ayelet 21.12.26 "in every video a button to stop the sound or play it, so it can be changed": the button is always
+   on the video - big and red while the phone is silent, small while it plays sound ("mute"). The choice stays for the
+   next videos. soundHere: null = as the game decides, true / false = this phone chose (var: render() may run first) */
+var soundHere = null;
 function muteShow(){
   const b = $('muteBtn'), blocked = video.dataset.blocked === '1';
-  b.hidden = !blocked && (amHost() || !video.muted);
-  b.textContent = blocked ? '▶️ לחצו להפעלת הסרטון' : PG.screenAlive() ? '🔇 הקול במקרן · להפעיל כאן' : '🔇 להפעלת הקול';
+  b.hidden = !blocked && !(S && S.phase === 'video');
+  b.classList.toggle('on', !blocked && !video.muted);
+  b.textContent = blocked ? '▶️ לחצו להפעלת הסרטון' : !video.muted ? '🔇 השתקה' :
+    PG.screenAlive() ? '🔊 לשמוע גם בטלפון' : '🔊 לחצו לשמיעת הקול';
 }
 $('muteBtn').onclick = ()=>{
+  // the sound plays here: this tap turns it off
+  if(video.dataset.blocked !== '1' && !video.muted){
+    soundHere = false;
+    video.muted = true;
+    return muteShow();
+  }
+  soundHere = true;
   video.muted = false;
   const s = S;
   if(s && s.phase === 'video' && s.video && s.video.playing){
@@ -352,7 +369,7 @@ $('muteBtn').onclick = ()=>{
     if(video.readyState > 0 && Math.abs(video.currentTime - target) > 1.5) video.currentTime = target;
     video.play().then(()=>{ video.dataset.blocked = ''; muteShow(); }).catch(()=>{ video.muted = true; video.play().then(()=>{ video.dataset.blocked = ''; muteShow(); }).catch(()=>{}); });
   }
-  $('muteBtn').hidden = true;
+  muteShow();
 };
 
 /* ---------- joining: team name, how many players, a selfie, then "ready" ---------- */
