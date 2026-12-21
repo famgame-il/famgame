@@ -4361,6 +4361,7 @@ window.groupStartVote = function () {
 };
 /* (21.12.26) the waiting room before the opening video: who joined, and "כולנו כאן" (a group's press, or the projector's) */
 function waitRoomHtml(c) {
+  try { if (window.__vidWarm) window.__vidWarm(2); } catch (e) { } /* (21.12.26) the opening videos download while waiting */
   const st = c.state, gone = st.gone || {}, gs = (c.allGroups || []).filter(g => !gone[g.id]);
   /* (21.12.26 later, Ayelet: "only the manager decides when the game starts - the projector, or the group that is the manager") */
   const proj = st.managerGid === SCREEN_MGR, mine = st.managerGid && st.managerGid === c.uid, n = gs.length;
@@ -8151,6 +8152,7 @@ function screenSeeHtml(groups) {
    the projector's waiting room - the groups that joined, big, and the manager's "כולנו כאן" button */
 function scrWaitRoom(st, groups) { return !!(st && st.stage === 'photos' && !st.photosOpen && !tsMs(st.introAt) && groups.length && !groups.some(g => g.gotIt && g.gotIt.s1)); }
 function scrWaitHtml(c, st, groups) {
+  try { if (window.__vidWarm) window.__vidWarm(2); } catch (e) { } /* (21.12.26) the projector too */
   const mgr = isMgr(c, st), big = 'font-size:clamp(22px,2.6vw,34px)';
   const list = `<div class="group-list" style="${big}">${groups.map(g => `<div class="group-item"><span>${esc(g.index || '')}. ${esc(g.name || '')}</span><span class="badge paid">הצטרפו ✓</span></div>`).join('')}</div>`;
   const pc = pushCdValid(st);
@@ -8261,5 +8263,8 @@ setInterval(function () {
    (low priority), so it is ready when its stage starts. Only devices that really play the videos download them */
 (function(){var ORDER=['saba-intro.mp4','saba-stage1.mp4','saba-stage2.mp4','saba-stage3.mp4','saba-winners.mp4'],done={};
  function prefetch(f){if(done[f])return;done[f]=1;try{var l=document.createElement('link');l.rel='prefetch';l.as='video';l.href='./'+f;document.head.appendChild(l)}catch(e){}}
+ /* Ayelet 21.12.26 ("the speed check, like Pini"): the waiting room has only a 10 s countdown before the opening - its two videos
+    download already while everybody joins (window.__vidWarm(2)), so they start at once */
+ window.__vidWarm=function(n){for(var i=0;i<n&&i<ORDER.length;i++)prefetch(ORDER[i])};
  document.addEventListener('play',function(e){var v=e.target;if(!v||v.tagName!=='VIDEO')return;var s=(v.currentSrc||v.src||'').split('?')[0].split('/').pop();
   var k=ORDER.indexOf(s);if(k<0)return;done[s]=1;if(k+1<ORDER.length)setTimeout(function(){prefetch(ORDER[k+1])},4000)},true);})();</script></body></html>
