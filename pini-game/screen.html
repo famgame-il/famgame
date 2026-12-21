@@ -134,6 +134,21 @@ function build(s){
   } else m.innerHTML = '';
 }
 const scoresKey = s=>JSON.stringify(Object.values(s.teams).map(t=>t.scores));
+/* Ayelet 21.12.26: Pini's song (the site's music) plays on the projector during the balloons, from its start, in a loop;
+   it stops with "stop" and when the stage ends */
+/* (made on the first call: the game sends its first state before this part of the page has run) */
+function songSync(s){
+  if(!PG.song){
+    PG.song = new Audio('../pini-music.mp3');
+    PG.song.loop = true;
+    PG.song.volume = 0.35;
+    PG.song.preload = 'none';
+  }
+  const song = PG.song, want = s.phase === 'stage' && s.stage === 0 && !s.paused;
+  if(want && PG.songStep !== s.step){ PG.songStep = s.step; song.currentTime = 0; }
+  if(want && song.paused) song.play().catch(()=>PG.soundAsk());
+  if(!want && !song.paused) song.pause();
+}
 function refresh(s){
   if(s.phase === 'lobby'){
     const w = PG.wantedPhoto();
@@ -183,6 +198,7 @@ function refresh(s){
   // the next stage's files are loaded ahead (Ayelet 20.12.26)
   PG.prefetch(s, PININET.audience === 'secular' ? 'secular' : '');
   PG.syncVideo(video, s, {host: true, sound: true, tapBtn: $('tapSound'), onEnded: f=>engine.videoEnded(f)});
+  songSync(s);
   $('pauseCover').classList.toggle('on', !!s.paused && s.phase !== 'video');
   ctlUpdate();
 }

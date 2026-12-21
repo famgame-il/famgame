@@ -122,6 +122,23 @@ PG.hostStale = (s, l)=>{
 };
 PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
 
+/* the projector could not play Pini's voice (no click on the page yet): one big button that turns the sound on */
+PG.soundAsk = ()=>{
+  if(PG.$('soundAsk')) return;
+  const b = document.createElement('button');
+  b.id = 'soundAsk';
+  b.type = 'button';
+  b.textContent = '🔊 לחצו כאן כדי לשמוע את פיני';
+  b.style.cssText = 'position:fixed;z-index:10002;left:50%;top:18px;transform:translateX(-50%);font:900 30px Rubik,Arial,sans-serif;' +
+    'padding:16px 30px;border:4px solid #e8b45a;border-radius:20px;background:#c0392b;color:#fff;cursor:pointer;box-shadow:0 8px 24px #000a';
+  b.onclick = ()=>{
+    PG.audio();
+    // a silent sound played inside the click unlocks the page's sound for good
+    try{ const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='); a.play().catch(()=>{}); }catch(e){}
+    b.remove();
+  };
+  document.body.appendChild(b);
+};
 /* Pini on the screen: a small older Pini in the corner, a speech bubble and his voice.
    o: {screen: true} on the projector, or {team: ()=>my team id} on a phone; o.state() = the game state now.
    Lines to everyone play on the projector (or on every phone when there is no projector); a line to one team only on its phone. */
@@ -173,7 +190,13 @@ PG.hostUI = o=>{
       audio.onended = done;
       audio.onerror = done;
       box.classList.add('talk');
-      audio.play().catch(()=>{ box.classList.remove('talk'); setTimeout(done, Math.min(9000, 2500 + l.text.length * 60)); });
+      audio.play().catch(()=>{
+        box.classList.remove('talk');
+        /* Ayelet 21.12.26 "the projector has no sound for Pini": the browser blocks sound until someone clicks on the
+           page - the projector shows a big button for it (after the click every next line is heard) */
+        if(o.screen) PG.soundAsk();
+        setTimeout(done, Math.min(9000, 2500 + l.text.length * 60));
+      });
     }else setTimeout(done, Math.min(9000, 2500 + l.text.length * 60));
   }
   PININET.onHost(l=>{

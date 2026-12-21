@@ -606,6 +606,8 @@ $('nextBtn').addEventListener('click', ()=>{ saveSetup(S); location.href = 'shar
 const saved = loadSetup();
 if(saved && saved.main){
   Object.assign(S, saved);
+  // a copy: the setup screen cuts S.group to the number of players, the game still needs all of saved.group
+  if(Array.isArray(saved.group)) S.group = saved.group.slice();
   $('mainName').value = S.name || '';
   $('occSeg').querySelector(`[data-v="${S.occ}"]`).click();
   $('genSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.dataset.v===S.gender));
@@ -613,7 +615,9 @@ if(saved && saved.main){
 renderPhotos();
 /* inside the game (play.html): the setup comes from the game, the stage starts right away */
 if(PINI_EMBED.on && S.main){
-  S.group = (S.group || []).filter(Boolean);
+  /* Ayelet 21.12.26 "why don't I see the other teams in the balloons": renderPhotos() above cuts the faces to this
+     team's number of players, so the faces of the other teams were lost - inside the game take them all from the game */
+  S.group = ((saved && saved.group) || S.group || []).filter(Boolean);
   $('hudImg').src = S.main;
   document.querySelector('.hud .who span').innerHTML = 'רק<br>' + g('אותו!','אותה!');
   /* every face centered exactly on the balloon's round print (at most 6 s, then the photos as they are) */
