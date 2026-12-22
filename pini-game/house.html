@@ -160,8 +160,8 @@ $('pic').addEventListener('click', e=>{
 });
 
 /* ---------- the answer ---------- */
-let mine = '', sent = false, hintsUsed = 0, score = 0, phase = 'play', wrongs = 0;
-const WRONG_PTS = 20;
+let mine = '', sent = false, hintsUsed = 0, score = 0, phase = 'play', wrongs = 0, locked = false;
+const WRONG_PTS = 20, TRIES = 3, tries = [];
 const panel = $('panel');
 function buildPanel(){
   if(SHOW){
@@ -181,8 +181,8 @@ function buildPanel(){
   } else {
     /* Ayelet 22.12.26: every digit is checked at once - right place = ✅ pops and it stays; wrong = ❌ and points go
        down, so pressing at random does not pay */
-    panel.innerHTML = `<div class="note" style="font-size:15px">מקישים ספרה אחרי ספרה, <b>בסדר הנכון</b>. ספרה נכונה במקום הנכון מקבלת ✅. <b>כל ניחוש לא נכון מוריד ${WRONG_PTS} נקודות!</b></div>
-      <div class="slots" id="slots">${'<span></span>'.repeat(5)}</div>
+    panel.innerHTML = `<div class="note" style="font-size:15px">מקישים ספרה אחרי ספרה, <b>בסדר הנכון</b>. ספרה נכונה במקום הנכון מקבלת ✅. <b>לכל ספרה יש ${TRIES} ניסיונות, וכל טעות מורידה ${WRONG_PTS} נקודות!</b></div>
+      <div class="slots" id="slots">${'<span></span>'.repeat(5)}</div><div class="zoomTip" id="triesNote"></div>
       <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>
       <div class="note" id="msg" hidden></div>
       <button class="btn hint" id="hintBtn" disabled>💡 תן לי רמז</button><div class="hints" id="hints"></div>`;
@@ -198,12 +198,17 @@ function buildPanel(){
         if(mine.length === 5) send();
       } else {
         wrongs++;
+        /* Ayelet 22.12.26: up to 3 tries for every digit - the 3rd mistake on the same digit locks the door */
+        tries[pos] = (tries[pos] || 0) + 1;
         slot.textContent = b.dataset.n;
         slot.classList.add('bad');
         pop(slot, '❌');
+        if(tries[pos] >= TRIES){ lockedOut(); return; }
         setTimeout(()=>{ slot.classList.remove('bad'); if(slot.textContent === b.dataset.n && !slot.classList.contains('good')) slot.textContent = ''; }, 700);
       }
+      triesNote();
     };
+    triesNote();
     $('hintBtn').onclick = ()=>{
       if(phase !== 'play' || hintsUsed >= openHints()) return;
       hintsUsed++;
@@ -212,6 +217,25 @@ function buildPanel(){
     };
   }
   if($('sendBtn')) $('sendBtn').onclick = send;
+}
+/* how many tries are left for the digit they are on now */
+function triesNote(){
+  const n = $('triesNote');
+  if(!n || sent || mine.length >= 5) { if(n) n.textContent = ''; return; }
+  const left = TRIES - (tries[mine.length] || 0);
+  n.innerHTML = `ספרה ${mine.length + 1}: נשארו <b>${left}</b> ${left === 1 ? 'ניסיון אחרון!' : 'ניסיונות'}`;
+}
+/* the 3rd mistake on one digit: the door stays locked, no points */
+function lockedOut(){
+  sent = true;
+  locked = true;
+  score = 0;
+  triesNote();
+  $('pad').style.opacity = '.4';
+  $('msg').hidden = false;
+  $('msg').innerHTML = '🔒 <b>3 טעויות באותה ספרה - הדלת ננעלה!</b> מחכים שכל הקבוצות יסיימו, ואז הפתרון.';
+  if($('hintBtn')) $('hintBtn').hidden = true;
+  PINI_EMBED.ans('a');
 }
 /* an emoji that jumps up from a slot */
 function pop(el, emo){
