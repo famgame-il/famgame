@@ -91,6 +91,25 @@ function ffAffine(s, d){
   const [b, dd, f] = solve(d[0][1], d[1][1], d[2][1]);
   return [a, b, c, dd, e, f];
 }
+/* Ayelet 22.12.26 ("in stage 2 my photo was fine and he twisted it on the faces - maybe the character's head is
+   wider"): the 3 points (eyes, mouth) were matched exactly, so a drawn head with eyes far apart stretched the photo
+   wide (or flat). Now the photo only grows, shrinks and turns as one piece - its own shape stays - and is placed by
+   the eyes; a little stretch (up to 8%) is still allowed so it sits on the drawn head */
+function ffSimilar(s, d){
+  const mid = p=>[(p[0][0] + p[1][0])/2, (p[0][1] + p[1][1])/2];
+  const sm = mid(s), dm = mid(d);
+  const se = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), de = Math.hypot(d[1][0] - d[0][0], d[1][1] - d[0][1]);
+  const sh = Math.hypot(s[2][0] - sm[0], s[2][1] - sm[1]), dh = Math.hypot(d[2][0] - dm[0], d[2][1] - dm[1]);
+  const rx = de/se, ry = dh/sh, k = Math.sqrt(rx*ry);
+  const kx = k*Math.min(1.08, Math.max(0.92, rx/k)), ky = k*Math.min(1.08, Math.max(0.92, ry/k));
+  // the turn of the eye line, and the photo's own axes (along the eyes, and across them)
+  const sa = Math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]), da = Math.atan2(d[1][1] - d[0][1], d[1][0] - d[0][0]);
+  return s.map(p=>{
+    const x = p[0] - sm[0], y = p[1] - sm[1];
+    const u = (x*Math.cos(sa) + y*Math.sin(sa))*kx, v = (-x*Math.sin(sa) + y*Math.cos(sa))*ky;
+    return [dm[0] + u*Math.cos(da) - v*Math.sin(da), dm[1] + u*Math.sin(da) + v*Math.cos(da)];
+  });
+}
 /* paste face (canvas + its points) onto body (image/canvas + its face points, in body pixels); returns a new canvas */
 function ffCompose(body, bf, face, ff){
   const W = body.naturalWidth || body.width, H = body.naturalHeight || body.height;
@@ -119,7 +138,8 @@ function ffCompose(body, bf, face, ff){
   // 1. the new face, aligned by eyes and mouth; softened a touch so it is not sharper than the drawn body
   const L = mk(), lx = L.getContext('2d');
   lx.filter = `blur(${Math.max(0.3, fw*0.005)}px)`;
-  lx.setTransform(...ffAffine([ff.le, ff.re, ff.mo], [B.le, B.re, B.mo]));
+  const src3 = [ff.le, ff.re, ff.mo], dst3 = ffSimilar(src3, [B.le, B.re, B.mo]);
+  lx.setTransform(...ffAffine(src3, dst3));
   lx.drawImage(face, 0, 0);
   lx.setTransform(1, 0, 0, 1, 0, 0);
   lx.filter = 'none';
@@ -129,7 +149,7 @@ function ffCompose(body, bf, face, ff){
   const M = mk(), mx = M.getContext('2d');
   mx.filter = `blur(${Math.max(1, fw*0.05)}px)`;
   mx.fillStyle = '#fff';
-  const T = ffAffine([ff.le, ff.re, ff.mo], [B.le, B.re, B.mo]);
+  const T = ffAffine(src3, dst3);
   const tp = p=>[T[0]*p[0] + T[2]*p[1] + T[4], T[1]*p[0] + T[3]*p[1] + T[5]];
   const fo = ff.oval.map(tp), fcx = fo.reduce((a, p)=>a + p[0], 0)/fo.length, fcy = fo.reduce((a, p)=>a + p[1], 0)/fo.length;
   mx.beginPath();

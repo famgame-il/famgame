@@ -52,6 +52,7 @@ body.explain:before{background:linear-gradient(#0f1a3aaa,#0f1a3add)}
 /* during a test only a small ⚙️ in the bottom corner, so the time and the text stay visible (22.12.26) */
 .ctl.mini{top:auto;bottom:6px;left:6px;padding:2px;background:#0b1430aa;border-width:1px}
 .ctl.mini button{padding:5px 8px;font-size:16px}
+.ctl.mini .info{display:block;font-size:11px;max-width:84px;line-height:1.2;white-space:normal;color:#fff6dc}
 .recap,.score,.winners{padding-top:16px}
 .winners .podium{min-height:36vh}
 </style>
@@ -200,7 +201,7 @@ function build(s, key){
     const v = stageView(s), mine = t.scores[s.stage] != null ? t.scores[s.stage] : doneScore(s.gameId, s.stage);
     m.innerHTML = v === 'late' ? `<div class="wrap wait"><div class="big">⏳</div><h1>המבחן כבר התחיל</h1><p>אתם מצטרפים מהמבחן הבא.</p></div>`
       : v === 'done' ? `<div class="wrap wait"><div class="big">🎉</div><h1>כל הכבוד!</h1><p>צברתם <b style="color:var(--gold2);font-size:28px">${mine}</b> נקודות ב${PG.STAGES[s.stage].name}.</p>
-        <p class="dots">מחכים לשאר הקבוצות</p>
+        <p class="dots">עוד רגע ממשיכים</p>
         <button class="stuck" type="button" id="stuckBtn" data-step="${s.step}">😕 המשחק תקוע?</button></div>` : '';
   } else if(s.phase === 'score') m.innerHTML = PG.scoreHTML(s, me.id);
   else if(s.phase === 'winners') m.innerHTML = PG.winnersHTML(s, me.id);

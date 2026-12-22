@@ -23,7 +23,7 @@ PG.STAGES = [
   /* Ayelet 22.12.26: stage 4 - the captor's house, "when do we break in?" (right after the transition video, no
      explanation step): up to 3 minutes, 6 day buttons, then the solution (about 40 seconds) */
   {name: 'מבחן הבית', short: 'בית', icon: '🏠', url: 'house.html', urlArgs: '&part=house', cap: 230, capQuick: 80,
-   lines: ['מתי האיש לא בבית יותר מחצי שעה?', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
+   lines: ['מתי השבוע אפשר לשחרר את הנעדר? כשהחוטף לא בבית יותר מחצי שעה.', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
   /* Ayelet 22.12.26: stage 5 - the code room: 5 digits drawn in the room, up to 6 minutes, a hint a minute from
      minute 2, then every digit circled on the picture */
   {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 50,
@@ -31,7 +31,7 @@ PG.STAGES = [
    /* (Ayelet: no video - Pini's bubble says it when the house stage is over) */
    say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים: ביום רביעי, ב־10:15.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
      'השגתי תמונה של החדר שלו. בואו נפצח את הקוד, כדי שנדע לפרוץ!'],
-   lines: ['הקוד הוא 5 ספרות, מצוירות בחדר בצורה של מספר. לא סופרים חפצים!',
+   lines: ['הקוד הוא 5 ספרות, מצוירות בחדר בצורה של מספר. לא סופרים חפצים (למשל 5 תפוחים זה לא 5)!',
      'שימו לב: צריך להקיש את הספרות בסדר הנכון! גם הסדר מסתתר בחדר.',
      'מקישים ספרה אחרי ספרה. נכון = ✅. לכל ספרה 2 ניסיונות, וכל טעות מורידה נקודות.',
      'מדקה 2 אפשר לבקש רמז. כל רמז מוריד קצת נקודות.']}
@@ -70,6 +70,9 @@ PG.STAGE_FILES = [
 ];
 /* the length of every video, in seconds (the game does not wait for a stuck video much longer than this) */
 PG.VID_SECS = {'סרטון/פתיחה.mp4': 56, 'סרטון/שלב-2.mp4': 29, 'סרטון/שלב-3.mp4': 28, 'חומרים/זירה-פארק.mp4': 43, 'סרטון/הכרזה.mp4': 25};
+/* Ayelet 22.12.26: o.hd = the full videos from a folder "מקרן" beside them (e.g. סרטון/מקרן/פתיחה.mp4). Not used: the
+   projector can get stuck too, so it plays the same light videos as the phones (her choice, the same day) */
+PG.vsrc = (file, o)=>o && o.hd ? file.replace(/([^/]+)$/, 'מקרן/$1') : file;
 PG._fetched = {};
 PG.prefetch = async (s, aud)=>{
   if(!s || s.step == null || s.phase === 'stage') return;
@@ -174,7 +177,10 @@ PG.sayStep = l=>{ const m = /-say-(\d+)$/.exec(l.id || ''); return m ? +m[1] : n
 PG.askSay = (s, step)=>{
   const f = PG.FLOW[step];
   if(!f || f.k !== 'recap' || !PG.STAGES[f.stage].say) return;
-  PG.talk(s, 'say-' + step, 'say', PG.STAGES[f.stage].say.join(' '));
+  /* Ayelet 22.12.26 ("he does not say 10:15 right in Hebrew"): the voice gets the hour in words - only the voice,
+     the bubble on the screen keeps the digits */
+  const spoken = PG.STAGES[f.stage].say.join(' ').replace(/ב[־-]?10:15/g, 'בעשר ורבע');
+  PG.talk(s, 'say-' + step, 'say', spoken);
 };
 
 /* a game bought on the site (over the server) is one game: once it left the waiting room it cannot start again */
@@ -694,7 +700,8 @@ PG.recapHTML = s=>{
       .pini-say img{width:clamp(80px,16vh,170px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid #e8b45a;flex:none}
       .pini-say .b{position:relative;background:#fff;color:#2e1a12;border-radius:20px;padding:12px 16px;font-size:clamp(17px,3vh,34px);font-weight:700;line-height:1.45;text-align:right}
       .pini-say .b:before{content:'';position:absolute;right:-12px;top:40%;border:12px solid transparent;border-left-color:#fff;border-right:0}</style>
-    <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${st.say.map(PG.esc).join('<br>')}</div></div>
+    <style>.pini-say .s{display:block;opacity:0;transform:translateY(10px);transition:.5s}.pini-say .s.on{opacity:1;transform:none}</style>
+    <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${PG.sayAt(st.say).map(([t, at])=>`<span class="s" data-at="${at}">${PG.esc(t)}</span>`).join('')}</div></div>
     <div class="recap-st">${st.icon} ${st.name}</div>
     <ol class="lines">${st.lines.map((l, i)=>`<li data-at="${PG.SAY_SECS + i*PG.SAY_LINE_GAP}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
     <div class="auto" id="autoNote"></div></div>`;
@@ -717,8 +724,16 @@ PG.dogDemo = ()=>`<style>.dogdemo{position:relative;display:flex;gap:18px;align-
   <div class="dogdemo"><div class="dd" id="ddBig"><div class="cap">זאת התמונה הגדולה</div><div class="big"><img src="דוגמה-חדות/דוגמה-כלב/כלב.webp" alt="כלב בפיקניק"><div class="ring" id="ddRing"></div></div></div>
     <div class="dd small" id="ddSmall"><div class="cap">וזה החלק הקטן</div><img src="דוגמה-חדות/דוגמה-כלב/כפה.webp" alt="תקריב של כפה"></div></div>
   <div class="dogsay" id="ddSay">👆 הנה היא! הכפה מצוירת על התליון שעל הצוואר של הכלב. לוחצים בדיוק שם.</div>`;
+/* Ayelet 22.12.26 ("the whole explanation comes in box by box"): Pini's sentences appear one after the other while he
+   says them - each one when he gets to it (by its share of the words, over the first SAY_SECS-2 seconds) */
+PG.sayAt = say=>{
+  const total = say.reduce((n, t)=>n + t.length, 0) || 1;
+  let done = 0;
+  return say.map(t=>{ const at = 0.4 + (PG.SAY_SECS - 2)*done/total; done += t.length; return [t, at.toFixed(1)]; });
+};
 PG.recapUpdate = s=>{
   const el = PG.elapsed(s);
+  document.querySelectorAll('.pini-say .s').forEach(e=>e.classList.toggle('on', el >= +e.dataset.at));
   document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= (li.dataset.at != null ? +li.dataset.at : 0.6 + (+li.dataset.i)*PG.LINE_GAP)));
   // the dog example: the big picture with line 1, the close-up a moment later, the circle with line 2
   [['ddBig', 0.6], ['ddSmall', 2.4], ['ddRing', 0.6 + PG.LINE_GAP + 1.5], ['ddSay', 0.6 + PG.LINE_GAP + 1.5]].forEach(([id, t])=>{ const e = PG.$(id); if(e) e.classList.toggle('on', el >= t); });
@@ -1356,7 +1371,7 @@ PG.syncVideo = (v, s, o)=>{
       v.dataset.file = '';
       v.preload = 'auto';
       v.muted = true;
-      v.src = nxt.file;
+      v.src = PG.vsrc(nxt.file, o);
       v.load();
     }
     return;
@@ -1366,7 +1381,7 @@ PG.syncVideo = (v, s, o)=>{
   if(v.dataset.file !== file){
     v.dataset.file = file;
     // (already loading in the background since the step before: keep it)
-    if(v.dataset.pre !== file) v.src = file;
+    if(v.dataset.pre !== file) v.src = PG.vsrc(file, o);
     v.dataset.pre = '';
     v.muted = !o.sound;
     v.onended = ()=>o.onEnded && o.onEnded(file);
@@ -1603,5 +1618,7 @@ PG.mountControls = (engine, o)=>{
     // Ayelet 15/12: the game cannot start without the missing person's photo, and it says so
     PG.$('cInfo').textContent = st.phase !== 'lobby' ? '' : !PG.wantedPhoto() ? '📷 אין עדיין תמונה של הנעדר. צריך לצלם אותו כדי להתחיל' :
       !st.wanted.name ? 'כותבים את השם של הנעדר' : ready ? ready + ' קבוצות מוכנות' : 'מחכים לקבוצות';
+    // Ayelet 22.12.26: beside the small ⚙️ button, that it can be moved
+    if(mini) PG.$('cInfo').textContent = 'ניתן להזזה בלחיצה וגרירה';
   };
 };

@@ -104,7 +104,7 @@ const STAGE = {
   house: {
     img: 'דוגמה-חדות/scene2.webp',
     secs: QUICK ? 40 : 180,
-    q: 'מתי טוב להיכנס? צריך <b>יותר מחצי שעה</b> שהוא לא בבית.',
+    q: 'מתי <b>השבוע</b> אפשר להיכנס ולשחרר את הנעדר? צריך <b>יותר מחצי שעה</b> שהחוטף לא בבית.',
     answer: 'רביעי',
     /* the explanation at the end: a ring on the picture and one line each */
     steps: [
@@ -245,7 +245,7 @@ function lockedOut(){
   triesNote();
   $('pad').style.opacity = '.4';
   $('msg').hidden = false;
-  $('msg').innerHTML = `🔒 <b>${TRIES} טעויות באותה ספרה - הדלת ננעלה!</b> מחכים שכל הקבוצות יסיימו, ואז הפתרון.`;
+  $('msg').innerHTML = `🔒 <b>${TRIES} טעויות באותה ספרה - הדלת ננעלה!</b> הפתרון יופיע כשהזמן ייגמר או כשכולם יסיימו.`;
   if($('hintBtn')) $('hintBtn').hidden = true;
   PINI_EMBED.ans('a');
 }
@@ -292,8 +292,8 @@ function send(){
   if($('codeBtn')) $('codeBtn').hidden = true;
   if($('days')) [...$('days').children].forEach(x=>x.disabled = true);
   $('msg').hidden = false;
-  $('msg').innerHTML = PART === 'house' ? `התשובה שלכם נשמרה: <b>יום ${mine}</b>. מחכים שכל הקבוצות יענו, ואז הפתרון.` :
-    `🔓 <b>הדלת נפתחה!</b> פיצחתם את הקוד ${mine}${wrongs ? ` (עם ${wrongs} ניחושים לא נכונים)` : ''}. מחכים שכל הקבוצות יסיימו.`;
+  $('msg').innerHTML = PART === 'house' ? `התשובה שלכם נשמרה: <b>יום ${mine}</b>. הפתרון יופיע כשהזמן ייגמר או כשכולם יענו.` :
+    `🔓 <b>הדלת נפתחה!</b> פיצחתם את הקוד ${mine}${wrongs ? ` (עם ${wrongs} ניחושים לא נכונים)` : ''}. הפתרון יופיע כשהזמן ייגמר או כשכולם יסיימו.`;
   if($('hintBtn')) $('hintBtn').hidden = true;
   if(PART === 'code') cheer();
   // (the code room: 'ok' = this team really opened the door - Pini's "first to finish" line)
@@ -374,6 +374,28 @@ function ring(c, cls){
   $('picIn').appendChild(d);
   requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')));
 }
+/* Ayelet 22.12.26 ("when he circles the answer and shows its line - a sound"): a short rising "ding-ding" with every
+   new circle (a quiet fail on a phone that blocked sound) */
+let AC = null;
+function ding(){
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if(AC.state === 'suspended') AC.resume();
+    [[880, 0], [1319, 0.12]].forEach(([f, d])=>{
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + d;
+      o.type = 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(AC.destination);
+      o.start(t);
+      o.stop(t + 0.4);
+    });
+  }catch(e){}
+}
+// (a tap anywhere opens the sound for later, on phones that need it)
+addEventListener('pointerdown', ()=>{ try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); }catch(e){} }, {once: true});
 function revealTick(now){
   const i = Math.min(S.steps.length - 1, Math.floor((now - rv0)/STEP_MS));
   while(shown < i){
@@ -382,6 +404,8 @@ function revealTick(now){
     const st = S.steps[shown];
     ring(st);
     (st.also || []).forEach(a=>ring(a));
+    // (only a circle that is on time - not a burst of them on a page that opened late)
+    if(i - shown < 1) ding();
     const L = $('lines').children;
     [...L].forEach((x, k)=>x.classList.toggle('cur', k === shown));
     if(L[shown]) L[shown].scrollIntoView({block: 'nearest', behavior: 'smooth'});
