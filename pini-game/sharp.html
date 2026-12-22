@@ -159,11 +159,7 @@ const PLACES = [
   // aspect = the shape of the whole video picture (17.12.26: shown whole, nothing cut at the top or bottom)
   {key:'market', name:'השוק',   img:'חומרים/זירה-שוק.jpg',   video:'חומרים/זירה-שוק.mp4', aspect:768/1272,
    floor:{hy:.35, vx:.505, hx:[.46,.56], bx:[.28,.68]}},
-  {key:'park',   name:'הפארק',  img:'חומרים/זירה-פארק.jpg',  video:'חומרים/זירה-פארק.mp4', aspect:768/1010,
-   floor:{hy:.47, vx:.49, hx:[.41,.59], bx:[.17,.85]}},
-  // Ayelet's mall picture brought to life (Seedance 1.0 Fast, first frame only, 17.12.26)
-  {key:'mall',   name:'שדרת החנויות', img:'חומרים/זירה-קניון.jpg', video:'חומרים/זירה-קניון.mp4', aspect:832/1030,
-   floor:{hy:.47, vx:.50, hx:[.44,.56], bx:[.10,.90]}}
+  /* Ayelet 22.12.26 "only the market, one picture": the park and the mall were taken out */
 ];
 {
   const Qs = new URLSearchParams(location.search), bgv = Qs.get('bgv');
@@ -194,10 +190,10 @@ const LEVELS = [
   // Ayelet 20.12.26: 120 seconds a place ("a bit too long"); the park (medium) much busier - many more people walk in and
   // out, faster, so it is confusing (passers = at least this many people walking through the street during the round)
   // Ayelet 21.12.26 "the more the character appears the more exciting": one more standing copy in every place
-  {label:'קל',     people:170, arrivals:30, target:[6,6], secs:120, walkers:0.60, head:0.029, back:0.13, fill:110, speed:1, passers:20},
-  // Ayelet 21.12.26 "medium is like easy": more people coming in and passing, and faster
-  {label:'בינוני', people:260, arrivals:75, target:[8,8], secs:120, walkers:0.85, head:0.026, back:0.09, fill:90, speed:2.4, passers:85},
-  {label:'קשה',    people:280, arrivals:70, target:[8,8], secs:120, walkers:0.70, head:0.02, back:0.05, fill:110, speed:1.6, passers:35}
+  // Ayelet 22.12.26: one market only, and a hard one - many people come in and walk away all the time,
+  // the wanted person 5-6 times; then "even 8: 4 go through, 4 stay" and "some of the standing ones suddenly go out":
+  // 4 standing here (2 of them step out after a few seconds, copiesStepOut) + 4 walking through (WANT_WALKS)
+  {label:'קשה', people:200, arrivals:80, target:[4,4], secs:120, walkers:0.85, head:0.026, back:0.11, fill:100, speed:2.4, passers:90}
 ];
 /* short test version (?quick=1): fewer people and a much shorter clock */
 if(PINI_EMBED.quick) LEVELS.forEach(L=>{ L.people = Math.round(L.people/2); L.arrivals = Math.round(L.arrivals/4); L.secs = 25; L.fill = 10; });
@@ -611,7 +607,7 @@ const facesReady = ready.then(async ()=>{
   // the players' own faces (Ayelet 21.12.26): TEAM_FF[team][player] = the found face, or null.
   // Only the photos that will be in one of the three places are looked at (with many teams that saves seconds)
   TEAMS.forEach(()=>TEAM_FF.push([]));
-  const need = [0, 1, 2].flatMap(r=>playersFor(r));
+  const need = PLAYERS_IN_CROWD ? [0, 1, 2].flatMap(r=>playersFor(r)) : [];
   for(const {k, p} of need){
     if(TEAM_FF[k][p] !== undefined) continue;
     const im = await loadImg(TEAMS[k][p]);
@@ -627,6 +623,8 @@ const facesReady = ready.then(async ()=>{
    was not found on one phone does not change the rest of the picture on that phone. */
 const TEAMS = (S && Array.isArray(S.teams) ? S.teams : []).filter(t=>Array.isArray(t) && t.length);
 const TEAM_FF = [];
+/* off since 22.12.26: only the wanted face is in the crowd (see the round) */
+const PLAYERS_IN_CROWD = false;
 /* Ayelet 21.12.26 "one of every team, up to a maximum; in the park another one of every team; room left - one more of a
    random team": who of the teams stands in the crowd of place r - [{k: team, p: player}], at most MAX_IN_CROWD.
    More teams than room: each place takes the next teams in turn, so over the three places as many teams as possible
@@ -691,14 +689,14 @@ let R = 0, results = [], G = null, soundOn = true;
 function briefHtml(){
   const p = PLACES[R], n = `<b>${S.name}</b>`;
   /* Ayelet 12.12.26 - same story as the explanation video (script v3): Pini the detective, security cameras */
-  if(R===0) return `מבחן שני: <b>ערנות</b>! דיברתי עם אנשים, וכולם אומרים שראו ${g('אותו','אותה')}: בשוק, בפארק ובשדרת החנויות. ולא רק פעם אחת! ` +
-    `אספתי תמונות מ<b>מצלמות האבטחה</b>: השוק (קל), הפארק (בינוני) ושדרת החנויות (קשה). <b>תסתכלו טוב ותספרו כמה פעמים ${n} ${g('מופיע','מופיעה')} בכל תמונה</b>. ` +
+  if(R===0) return `מבחן שני: <b>ערנות</b>! דיברתי עם אנשים, וכולם אומרים שראו ${g('אותו','אותה')} בשוק. ולא רק פעם אחת! ` +
+    `הבאתי את <b>מצלמת האבטחה</b> של השוק. הרבה אנשים נכנסים ויוצאים כל הזמן. <b>תסתכלו טוב ותספרו כמה פעמים ${n} ${g('מופיע','מופיעה')}</b>. ` +
     `אפשר להגדיל את התמונה עם שתי אצבעות, כמו תמונה בטלפון, או בהקשה כפולה. וזהירות, לא כל פרצוף מוכר זה ${S.name}!`;
   if(R===1) return `יפה! עכשיו מצלמת האבטחה של <b>${p.name}</b>, רמה <b>בינונית</b>. יותר אנשים, יותר צפוף, ויותר אנשים זזים. תסתכלו טוב בכל פינה!`;
   return `מצלמה אחרונה: <b>${p.name}</b>, רמה <b>קשה</b>. פה הכי עמוס, הפרצופים קטנים והרבה אנשים מסתובבים. בלש אמיתי לא מפספס אף פרצוף!`;
 }function renderPlaces(){
   $('places').innerHTML = PLACES.map((p,i)=>
-    `<div class="${i<R?'done':''} ${i===R?'cur':''}" style="background-image:url('${p.img}')"><span>${i<R?'✔ ':''}${p.name} · ${LEVELS[i].label}</span></div>`).join('');
+    `<div class="${i<R?'done':''} ${i===R?'cur':''}" style="background-image:url('${p.img}')"><span>${i<R?'✔ ':''}${p.name}${LEVELS.length > 1 ? ' · ' + LEVELS[i].label : ''}</span></div>`).join('');
 }
 function openBrief(){
   $('briefText').innerHTML = briefHtml();
@@ -725,6 +723,10 @@ function placeBodies(place){
 /* Ayelet 19.12.26 "the hard level is too easy, no crowd": the hard place (the third, HARD) is a packed street - people
    stand closer, partly behind each other, the walkway is narrower, and most of them are already there at the start */
 let HARD = false;
+/* how many times the wanted person walks through the street this round (set in buildRound) */
+let WANT_WALKS = 0;
+/* how many standing copies are already there at the start and never move (layoutCrowd) */
+const STAY_COPIES = 2;
 const isHard = level=>LEVELS.indexOf(level) >= 2;
 /* two people at the same depth may not stand inside each other: their centers keep this part of their half widths */
 const sameRow = ()=>CROWD_PACKED ? (HARD ? 0.32 : 0.45) : 0.6;
@@ -767,7 +769,7 @@ function layoutCrowd(place, level){
     // (a little gentler than strict perspective, so the far rows are not tiny; still smaller the further back)
     const h = f.bx ? (level.head + 0.028) * PERSP_SCALE * (0.22 + 0.78*t) : level.head + 0.028 * t;
     // most people are characters the wanted face can go onto, so there are enough places to hide it
-    const fitting = pool.filter(b=>!b.beard && (!(IMGS.mainFF && IMGS.mainFF.beard) || MALE_BODIES.has(b.f)));
+    const fitting = pool.filter(b=>!b.beard && genderFits(b));
     // every character is used as evenly as possible (the least used first), and never next to another copy of
     // itself (Ayelet 17.12.26: the same grandpa three times side by side)
     const x = x0 + Math.random()*(x1 - x0);
@@ -809,17 +811,26 @@ function layoutCrowd(place, level){
   for(const gap of [0.06, 0.035, 0]){
     for(const p of candT){
       if(spread.length >= want) break;
-      if(!spread.includes(p) && spread.every(q=>Math.abs(q.y - p.y) >= gap)) spread.push(p);
+      // (Ayelet 22.12.26 "not one very close to the other": also never side by side, unless there is no other way)
+      const apart = q=>gap === 0 || Math.abs(q.x - p.x) >= 0.3 || Math.abs(q.y - p.y) >= 0.15;
+      if(!spread.includes(p) && spread.every(q=>Math.abs(q.y - p.y) >= gap && apart(q))) spread.push(p);
     }
   }
-  spread.forEach(p=>{
+  /* Ayelet 22.12.26 "8: 4 go through, 4 stay": the figures that can walk AND fit the face are few (6 girls), and the
+     4 walking copies need them. So on a real floor the first STAY_COPIES copies are figures that cannot walk: they
+     come in from between the stalls (side steps, planEntries) and go out the same way (copiesStepOut) */
+  const standPool = f.bx ? BODIES.filter(b=>(PLACE_SETS[place.key] || []).includes(b.place || 'market') && !b.back
+                                         && !(b.rig && b.rig.walk) && !BACK_ONLY.has(b.f)) : [];
+  spread.forEach((p, i)=>{
     p.target = true;
-    let free = pool.filter(b=>fitsMain(b) && !round.has(b.f) && !USED_AS_WANTED.has(b.f));
+    const stay = i < STAY_COPIES && standPool.some(b=>fitsMain(b) && !round.has(b.f));
+    let free = (stay ? standPool : pool).filter(b=>fitsMain(b) && !round.has(b.f) && !USED_AS_WANTED.has(b.f));
+    if(stay && !free.length) free = standPool.filter(b=>fitsMain(b) && !round.has(b.f));
+    // (Ayelet 22.12.26 "not standing right at the start": they come in from between the stalls, planEntries)
+    if(stay) p.stay = true;
     if(!free.length) free = pool.filter(b=>fitsMain(b) && !round.has(b.f));
     if(!free.length) free = pool.filter(fitsMain);
-    // mixed on purpose: alternate between girls and men/boys, so every kind of figure must be checked (Ayelet 15/12/2026)
-    const wantGirl = round.size % 2 === 1, mix = free.filter(b=>(b.place === 'girls') === wantGirl);
-    if(mix.length) free = mix;
+    // (the girls / men mix of 15.12.26 is gone: since 22.12.26 the wanted face only goes onto its own gender)
     // hard level: no two copies that look alike (two boys in blue with a ball, Ayelet 19.12.26)
     const unlike = isHard(level) ? free.filter(b=>![...round].some(f2=>lookAlike(b, pool.find(c=>c.f === f2) || b))) : [];
     if(unlike.length) free = unlike;
@@ -1204,14 +1215,20 @@ function faceOval(img){
 /* the wanted face goes only onto a character without a beard; a face with a beard or mustache only onto a male character */
 /* pictures of a few people together: the wanted face could land on the wrong one, so never use them for it */
 const GROUP_BODIES = new Set(['park3-4']);
+/* Ayelet 22.12.26 "man to man, woman to woman": the female figures are the girls set and two park girls; all the
+   others are men and boys. The wanted face goes only onto a figure of the wanted person's own gender */
+const FEMALE_EXTRA = new Set(['park7-4', 'park8-10']);
+const isFemaleBody = b=>b.place === 'girls' || FEMALE_EXTRA.has(b.f);
+const genderFits = b=>isFemaleBody(b) === fem();
 function fitsMain(b){
   if(GROUP_BODIES.has(b.f)) return false;
+  if(!genderFits(b)) return false;
   if(!IMGS.mainFF) return true;
   // only characters looking straight ahead: on a turned head the photo face gets cut
   if(!b.straight) return false;
   // glasses frames, or a microphone / ice cream at the mouth, would show over the photo face (bodies.json noWanted)
   if(b.noWanted) return false;
-  return !b.beard && (!IMGS.mainFF.beard || MALE_BODIES.has(b.f));
+  return !b.beard;
 }
 function assignFaces(people, level, W, H){
   // the wanted copies were already chosen in layoutCrowd and kept visible by unhide
@@ -1349,7 +1366,8 @@ function planEntries(people, W, H, place){
       return b > lo - m.halfW*0.6 && a < hi + m.halfW*0.6;
     });
     const sides = [-1, 1].filter(d=>!sideBlocked(d));
-    if(sides.length && (streetBlocked || Math.random() < 0.35)){
+    // (a copy on a figure that cannot walk, p.stay, always comes in from the side when it can)
+    if(sides.length && (streetBlocked || p.stay || Math.random() < 0.35)){
       p.side = sides.length === 2 ? (m.x < F.vx ? -1 : 1) : sides[0];   // the nearer edge when both are free
       const from = (p.side < 0 ? edgeL : edgeR), stepPx = m.bodyH*0.2;
       p.sideFrom = from/W;
@@ -1425,6 +1443,30 @@ function exitPlan(p, people, W, H, place){
   if(fwdBlocked) return null;
   const P = WALK.person(F, m.x, m.y, m.bodyH), zOut = F.f/(P.c*(H*1.12 - F.hy));
   return {fwd: true, dur: (P.z - zOut)/(STRIDE*CADENCE)};
+}
+/* Ayelet 22.12.26 "some of the ones standing suddenly go out after a few seconds": the standing copies of the wanted
+   person stand a few seconds after they arrived, then step out (exitPlan: side steps or out toward the camera).
+   They still count. A copy with no free way out just keeps standing */
+function copiesStepOut(people, W, H, place, level){
+  // (then "the wanted person always comes in and goes out, even if he stays a few seconds": every standing copy goes)
+  people.filter(q=>q.target).forEach(q=>{
+    // stands 5-17 seconds where people can see it, then goes (and is gone before the clock ends)
+    const start = Math.max(0, q.arrive + q.walk);
+    q.leave = Math.min(start + 5 + Math.random()*12, level.secs - 10);
+    if(q.leave < start + 4){ q.leave = undefined; return; }
+    q.exit = exitPlan(q, people, W, H, place);
+    // no free way out at that moment: try again every 3 seconds, otherwise it keeps standing
+    for(let k = 0; !q.exit && q.leave + 3 <= level.secs - 10 && k < 15; k++){
+      q.leave += 3;
+      q.exit = exitPlan(q, people, W, H, place);
+    }
+    // still no free way: two short side steps toward the nearer edge, fading out (slips away behind the crowd)
+    if(!q.exit){
+      q.leave = Math.min(start + 5 + Math.random()*12, level.secs - 10);
+      const m = measure(q, W, H), F = floorOf(place, W, H), dir = m.x < F.vx ? -1 : 1;
+      q.exit = {to: (m.x + dir*m.bodyH*0.4)/W, n: 2, dur: 2*LEAVE_STEP};
+    }
+  });
 }
 function addTurnover(people, place, level, W, H){
   const want = level.arrivals || people.length;
@@ -1697,9 +1739,11 @@ function passersFor(place, people, level, W, H){
   // (only in the hard level, the third place - Ayelet 19.12.26)
   // Ayelet 21.12.26 "the character is always one of the walkers that go out, in every place, so you need more focus;
   // in the hard place two of them"; then "medium 2, hard even 3": easy 1, medium 2, hard 3 (each a while after the other)
-  let wantedWalk = IMGS.mainFF ? [1, 2, 3][Math.min(2, rank0)] : 0, wtT = 8 + Math.random()*10;
+  // (Ayelet 22.12.26: the count comes from WANT_WALKS, set by the round - one market = 4 walking of about 6)
+  let wantedWalk = IMGS.mainFF ? WANT_WALKS : 0, wtT = 6 + Math.random()*6;
   const wantedAll = wantedWalk;
-  const wfronts = fronts.filter(b=>b.face && !b.lowres);
+  // the walking copies too: only a figure the face fits (own gender, facing the camera, no beard)
+  const wfronts = fronts.filter(b=>b.face && !b.lowres && fitsMain(b));
   while(t < level.secs - 4 && out.length < extra + wantedWalk){
     if(wantedWalk && t >= wtT && wfronts.length){
       const body = pick(wfronts), rh = realHeight(body), cad = CADENCE*0.82, speed = STRIDE*cad;
@@ -2110,7 +2154,8 @@ async function startRound(){
   show('play');
   $('hudImg').src = S.main;
   $('hudWho').innerHTML = 'כמה פעמים<br>' + g('הוא','היא') + '?';
-  $('hudPlace').textContent = p.name + ' · ' + L.label;
+  // (Ayelet 22.12.26 "just 'the market', not 'the market - hard'": the level is shown only when there are several)
+  $('hudPlace').textContent = p.name + (LEVELS.length > 1 ? ' · ' + L.label : '');
   $('hudTime').textContent = L.secs;
   $('timeFill').style.transform = 'scaleX(1)';
   $('tip').textContent = `🔍 מגדילים עם שתי אצבעות (או הקשה כפולה), וגוררים כדי לזוז בתמונה. סופרים את ${S.name}!`;
@@ -2148,7 +2193,7 @@ function prebuild(r){
   }, 60)));
   return PRE[r];
 }
-if(SEED) ready.then(()=>Promise.race([facesReady, new Promise(r=>setTimeout(r, 20000))])).then(()=>prebuild(2));
+if(SEED) ready.then(()=>Promise.race([facesReady, new Promise(r=>setTimeout(r, 20000))])).then(()=>prebuild(PLACES.length - 1));
 /* the crowd of place r: who stands where, the copies of the wanted person, the passers-by and the players */
 function buildCrowd(r, W, H, rnd){
   const p = PLACES[r], L = LEVELS[r];
@@ -2174,7 +2219,9 @@ function buildCrowdNow(r, p, L, W, H){
   /* Ayelet 21.12.26: the wanted person walks out 1 / 2 / 3 times (easy / medium / hard). In some drawn crowds the
      walkway is blocked and he finds no way: then the crowd is drawn again (at most 6 times, the best one is kept).
      With the shared seed every phone draws the same tries, so they all keep the same crowd. */
-  const wantWalks = IMGS.mainFF && p.floor.bx ? [1, 2, 3][Math.min(2, r)] : 0;
+  // (Ayelet 22.12.26 "8: 4 go through, 4 stay": one market = 4 standing + 4 walking through)
+  const wantWalks = IMGS.mainFF && p.floor.bx ? (PLACES.length === 1 ? 4 : [1, 2, 3][Math.min(2, r)]) : 0;
+  WANT_WALKS = wantWalks;
   let people, truth, passers, best = null;
   for(let tryN = 0; tryN < 6; tryN++){
     people = unhide(layoutCrowd(p, L), W, H);
@@ -2185,6 +2232,7 @@ function buildCrowdNow(r, p, L, W, H){
       spreadArrivals(people, L);
       // turnover (addTurnover + resolveCollisions) is written but OFF: in the packed street most newcomers found no way
       // in (15-21 arrivals instead of 30/50/70) and some still crossed people (19.12.26). Kept for the next design.
+      copiesStepOut(people, W, H, p, L);
     } else spreadArrivals(people, L);
     passers = passersFor(p, people, L, W, H);
     const walks = passers.filter(q=>q.target).length;
@@ -2192,7 +2240,9 @@ function buildCrowdNow(r, p, L, W, H){
     if(walks >= wantWalks) break;
   }
   ({people, truth, passers} = best);
-  addPlayers(people, W, H);
+  /* Ayelet 22.12.26 "only her face, not other people's" (a man's face came out on a girl): the players' faces are
+     not put into the crowd any more - their gender is not known. addPlayers is kept for later */
+  if(PLAYERS_IN_CROWD) addPlayers(people, W, H);
   // the side steps are made while the round runs: each person gets his own seeded numbers for them
   if(SEED) people.forEach((q, k)=>{ q.rng = seeded(SEED + ':' + r + ':' + k); });
   return {people, truth, passers, W, H, packed: CROWD_PACKED, hard: HARD, backOnly: BACK_ONLY};
@@ -2411,8 +2461,8 @@ function openResult(){
   $('resScore').textContent = total;
   $('resRows').innerHTML = results.map(r=>`<div><span>${r.place}</span><span>אמרתם ${r.guess} · היו ${r.truth} · <b>+${r.pts}</b></span></div>`).join('');
   let badge, line;
-  if(exact===3){ badge = '🏅 עין של נץ'; line = `שלוש מתוך שלוש! ל${S.name} אין איפה להסתתר מכם.`; }
-  else if(total >= 450){ badge = '🔍 בלשים חדים'; line = `יפה מאוד. ${S.name} ${g('מנסה','מנסה')} להתחמק, אבל אתם כבר על העקבות.`; }
+  if(exact===PLACES.length){ badge = '🏅 עין של נץ'; line = `בדיוק! ל${S.name} אין איפה להסתתר מכם.`; }
+  else if(total >= PTS_OFF1*PLACES.length){ badge = '🔍 בלשים חדים'; line = `יפה מאוד. ${S.name} ${g('מנסה','מנסה')} להתחמק, אבל אתם כבר על העקבות.`; }
   else { badge = '🙈 צריך משקפיים'; line = `${S.name} ${g('הצליח','הצליחה')} לעבוד עליכם הפעם... בלש טוב לומד מהטעויות.`; }
   $('resBadge').textContent = badge; $('resText').innerHTML = line;
   /* the projector played no team: it only says how many there were in every place */

@@ -10,10 +10,12 @@ const PG = {};
 PG.STAGES = [
   {name: 'מבחן המהירות', short: 'מהירות', icon: '🎈', url: 'index.html', cap: 160, capQuick: 50,
    lines: ['מהשמיים ייפלו בלונים עם הפרצופים שלכם.', 'פוצצו רק את הבלונים של הנעדר.', 'נגעתם במישהו אחר? יורדות נקודות!']},
-  {name: 'מבחן הערנות', short: 'ערנות', icon: '👁️', url: 'sharp.html', cap: 780, capQuick: 240,
-   lines: ['יופיעו תמונות ממצלמות האבטחה: שוק, פארק ושדרת חנויות.', 'ספרו כמה פעמים הנעדר מופיע בכל תמונה.', 'רושמים את המספר ושולחים.']},
+  {name: 'מבחן הערנות', short: 'ערנות', icon: '👁️', url: 'sharp.html', cap: 300, capQuick: 120,
+   /* Ayelet 22.12.26: one busy market only (was market, park, mall) */
+   lines: ['תופיע מצלמת האבטחה של השוק. הרבה אנשים נכנסים ויוצאים.', 'ספרו כמה פעמים הנעדר מופיע.', 'רושמים את המספר ושולחים.']},
+  /* Ayelet 22.12.26: one picture only (cap 450) */
   /* stage 3: 2 pictures x up to 10 close-ups, about 25 seconds each, plus the move between the pictures (Ayelet 15/12: cap 600) */
-  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', intro: 8, cap: 900, capQuick: 200, demo: true, recap: 32,
+  {name: 'מבחן החדות', short: 'חדות', icon: '🔍', url: 'דוגמה-חדות/index.html', intro: 8, cap: 450, capQuick: 120, demo: true, recap: 32,
    /* Ayelet 20.12.26: the dog example moved into the explanation before the stage (demo, 32 seconds); the stage itself
       only shows the rules for a few seconds (intro 8) */
    /* Ayelet 15.12.26 - "the stage-3 explanation is not clear enough" */
@@ -32,7 +34,7 @@ PG.STAGE_FILES = [
   aud=>['index.html', 'תמונות/רחוב-לילה.webp', 'common.js', 'facefit.js', 'stage-embed.js'],
   async aud=>{
     const out = ['sharp.html', 'walk.js', 'תמונות/פיני-מבוגר/פנים.jpg'];
-    ['שוק', 'פארק', 'קניון'].forEach(p=>out.push('חומרים/זירה-' + p + '.jpg', 'חומרים/זירה-' + p + '.mp4', 'קול/רקע/' + p + '.mp3'));
+    ['שוק'].forEach(p=>out.push('חומרים/זירה-' + p + '.jpg', 'חומרים/זירה-' + p + '.mp4', 'קול/רקע/' + p + '.mp3'));
     try{
       const list = await (await fetch('חומרים/גופים/bodies.json')).json();
       list.filter(b=>!b.off || (aud === 'secular' && !b.lowres)).forEach(b=>out.push('חומרים/גופים/' + b.f + '.webp'));
@@ -41,9 +43,9 @@ PG.STAGE_FILES = [
   },
   aud=>{
     const d = 'דוגמה-חדות/';
-    return [d + 'index.html', d + (aud === 'secular' ? 'scene-secular.webp' : 'scene.webp'), d + 'scene2.webp', d + 'דוגמה-כלב/כלב.webp', d + 'דוגמה-כלב/כפה.webp']
-      .concat(['01', '02', '03', '04', '06', '07', '08', '09', '12', '13'].map(n=>d + 'חלקים-מצוירים/' + n + '.webp'))
-      .concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(n=>d + 'חלקים-פיקניק/p' + n + '.webp'));
+    /* Ayelet 22.12.26: the warden picture uses the old approved names */
+    return [d + 'index.html', d + 'scene.webp', d + 'דוגמה-כלב/כלב.webp', d + 'דוגמה-כלב/כפה.webp']
+      .concat(['01', '02', '03', '04', '06', '07', '08', '09', '10', '12', '13'].map(n=>d + 'חלקים-מצוירים/' + n + '.webp'));
   }
 ];
 PG._fetched = {};
@@ -120,6 +122,9 @@ PG.talk = (s, key, moment, facts, to)=>{
 PG.finSeq = l=>{ const m = /-fin(\d+)-/.exec(l.id || ''); return m ? +m[1] : 0; };
 /* Elkana's rule (Ayelet 15.12.26): a jab about a stage that arrived after the game moved on is not said at all */
 PG.hostStale = (s, l)=>{
+  /* Ayelet 21.12.26 "the little Pini talked over the opening video": the waiting-room lines (welcome, "a team joined")
+     are not said once the game started */
+  if(s && s.phase !== 'lobby' && (l.moment === 'welcome' || l.moment === 'teamJoined')) return true;
   const m = /-(first|last)-(\d)$/.exec(l.id || '');
   return !!m && !(s && s.phase === 'stage' && s.stage === +m[2]);
 };
@@ -191,7 +196,14 @@ PG.hostUI = o=>{
   /* Ayelet 15.12.26: on the projector a line to one team is shown as text only (no voice) */
   const mine = l=>o.screen ? true : (l.to === (o.team && o.team()) || (l.to === 'all' && !PG.screenAlive()));
   const silent = l=>!!o.screen && l.to !== 'all';
-  let lastFin = 0;
+  let lastFin = 0, cut = null;
+  /* Ayelet 21.12.26: a line still being said when one of Pini's videos starts stops at once (never over the video) */
+  setInterval(()=>{
+    const st = o.state && o.state();
+    if(!cut || !st || st.phase !== 'video') return;
+    audio.pause();
+    cut(true);
+  }, 400);
   function next(){
     if(busy || !q.length) return;
     const st = o.state && o.state();
@@ -209,7 +221,15 @@ PG.hostUI = o=>{
     busy = true;
     box.querySelector('.t').textContent = l.text;
     box.classList.add('on');
-    const done = ()=>{ box.classList.remove('talk'); setTimeout(()=>{ box.classList.remove('on'); setTimeout(()=>{ busy = false; next(); }, 450); }, 1600); };
+    let ended = false;
+    const done = (now)=>{
+      if(ended) return;
+      ended = true;
+      cut = null;
+      box.classList.remove('talk');
+      setTimeout(()=>{ box.classList.remove('on'); setTimeout(()=>{ busy = false; next(); }, 450); }, now === true ? 0 : 1600);
+    };
+    cut = done;
     if(l.audio && !silent(l)){
       audio.src = l.audio;
       audio.onended = done;

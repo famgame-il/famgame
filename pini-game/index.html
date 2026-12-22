@@ -6,7 +6,13 @@
 <title>משחק הבלש — אב-טיפוס שלב המהירות</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script>
+/* Ayelet 21.12.26 "before 3, 2, 1 the old purple setup screen showed": inside the game (?embed=1) the setup screen is
+   never shown - the balloons field is shown from the first moment */
+if(/[?&]embed=1\b/.test(location.search)) document.documentElement.classList.add('emb');
+</script>
 <style>
+html.emb #setup{display:none}
 :root{--navy:#4a2a1f;--ink:#2e1a12;--cream:#f7efe6;--gold:#ffc34b;--red:#e2465a;--green:#2fa36b;--paper:#f3e6c8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -473,12 +479,12 @@ function startGame(){
   requestAnimationFrame(loop);
 }
 /* difficulty 0..1 over the stage, in three parts that flow into each other:
-   first third slow (up to 0.15), middle third fast (up to 0.55), last third very fast (up to 1) */
+   first third slow (0.05 to 0.3), middle third faster (to 0.65), last third very fast (to 1) */
 function difficulty(p){
-  // (Ayelet 20.12.26: harder - the start is no longer a slow float)
-  if(p < 1/3) return 0.25 + 0.15*(p*3);
-  if(p < 2/3) return 0.40 + 0.30*((p - 1/3)*3);
-  return 0.70 + 0.30*((p - 2/3)*3);
+  // (Ayelet 21.12.26: "the start slower, then little by little more balloons and faster")
+  if(p < 1/3) return 0.05 + 0.25*(p*3);
+  if(p < 2/3) return 0.30 + 0.35*((p - 1/3)*3);
+  return 0.65 + 0.35*((p - 2/3)*3);
 }
 function spawn(p){
   const W = field.clientWidth;
@@ -525,7 +531,7 @@ function loop(now){
     // start down to ~0.3s at the end, and more often two or three together)
     if(Math.random() < d*0.9) spawn(p);
     if(Math.random() < d*0.5) spawn(p);
-    G.nextSpawn = 0.9 - 0.62*d + Math.random()*0.2;
+    G.nextSpawn = 1.25 - 0.97*d + Math.random()*0.2;
   }
   const H = field.clientHeight;
   for(const b of G.balloons){
@@ -628,6 +634,7 @@ if(PINI_EMBED.on && S.main){
   /* Ayelet 21.12.26 "why don't I see the other teams in the balloons": renderPhotos() above cuts the faces to this
      team's number of players, so the faces of the other teams were lost - inside the game take them all from the game */
   S.group = ((saved && saved.group) || S.group || []).filter(Boolean);
+  show('play');
   $('hudImg').src = S.main;
   document.querySelector('.hud .who span').innerHTML = 'רק<br>' + g('אותו!','אותה!');
   /* every face centered exactly on the balloon's round print (prepared on the phone during the explanation, so it is
