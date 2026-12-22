@@ -19,14 +19,31 @@ PG.STAGES = [
    /* Ayelet 20.12.26: the dog example moved into the explanation before the stage (demo, 32 seconds); the stage itself
       only shows the rules for a few seconds (intro 8) */
    /* Ayelet 15.12.26 - "the stage-3 explanation is not clear enough" */
-   lines: ['למעלה מופיע חלק קטן מאוד מתוך ציור גדול.', 'מוצאים איפה הוא בציור, לוחצים בדיוק עליו, ומאשרים "כן".', 'יש 25 שניות לכל חלק. מהר ונכון = יותר נקודות!']}
+   lines: ['למעלה מופיע חלק קטן מאוד מתוך ציור גדול.', 'מוצאים איפה הוא בציור, לוחצים בדיוק עליו, ומאשרים "כן".', 'יש 25 שניות לכל חלק. מהר ונכון = יותר נקודות!']},
+  /* Ayelet 22.12.26: stage 4 - the captor's house, "when do we break in?" (right after the transition video, no
+     explanation step): up to 3 minutes, 6 day buttons, then the solution (about 40 seconds) */
+  {name: 'מבחן הבית', short: 'בית', icon: '🏠', url: 'house.html', urlArgs: '&part=house', cap: 230, capQuick: 80,
+   lines: ['מתי האיש לא בבית יותר מחצי שעה?', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
+  /* Ayelet 22.12.26: stage 5 - the code room: 5 digits drawn in the room, up to 6 minutes, a hint a minute from
+     minute 2, then every digit circled on the picture */
+  {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 32,
+   /* Ayelet 22.12.26: Pini leads from the house to the code room - we know when, now the code of the locked door */
+   /* (Ayelet: no video - Pini's bubble says it when the house stage is over) */
+   say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים: ביום רביעי, ב־10:15.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
+     'השגתי תמונה של החדר שלו. בואו נפצח את הקוד, כדי שנדע לפרוץ!'],
+   lines: ['הקוד הוא 5 ספרות, מצוירות בחדר בצורה של מספר. לא סופרים חפצים!',
+     'שימו לב: צריך להקיש את הספרות בסדר הנכון! גם הסדר מסתתר בחדר.',
+     'מקישים ספרה אחרי ספרה. נכון = ✅, ניחוש לא נכון מוריד נקודות.',
+     'מדקה 2 אפשר לבקש רמז. כל רמז מוריד קצת נקודות.']}
 ];
 /* Ayelet 20.12.26 "one picture for everyone": stage 2 gets the same seed and the stage's start time on every phone and on
    the projector, so they all draw the same crowd on the same clock */
 PG.sharedArgs = s=>s && s.stage === 1 && s.timer ? '&seed=' + encodeURIComponent(s.gameId + '-' + s.step) + '&t0=' + s.timer.at :
   /* stage 3: the stage's start, so the explanation, every close-up and its solution come at the same second everywhere;
      the balloons (Ayelet 21.12.26): they start and end at the same second everywhere */
-  s && (s.stage === 2 || s.stage === 0) && s.timer ? '&t0=' + s.timer.at : '';
+  s && (s.stage === 2 || s.stage === 0) && s.timer ? '&t0=' + s.timer.at :
+  /* Ayelet 22.12.26: the house and the code room (one page, its part) on the same clock everywhere */
+  s && s.stage >= 3 && s.timer ? (PG.STAGES[s.stage].urlArgs || '') + '&t0=' + s.timer.at : '';
 /* Ayelet 20.12.26 "before every stage load everything the next stage needs": while the step before it runs (video,
    explanation, score), each phone and the projector bring the next stage's files into the browser, a few at a time,
    so the stage opens at once and no picture comes up empty */
@@ -46,7 +63,10 @@ PG.STAGE_FILES = [
     /* Ayelet 22.12.26: the warden picture uses the old approved names */
     return [d + 'index.html', d + 'scene.webp', d + 'דוגמה-כלב/כלב.webp', d + 'דוגמה-כלב/כפה.webp']
       .concat(['01', '02', '03', '04', '06', '07', '08', '09', '10', '12', '13'].map(n=>d + 'חלקים-מצוירים/' + n + '.webp'));
-  }
+  },
+  /* Ayelet 22.12.26: the house picture and the code room picture (old approved names) */
+  aud=>['house.html', 'דוגמה-חדות/scene2.webp'],
+  aud=>['house.html', 'דוגמה-חדות/scene-secular.webp']
 ];
 PG._fetched = {};
 PG.prefetch = async (s, aud)=>{
@@ -70,6 +90,11 @@ PG.FLOW = [
   {k: 'recap', stage: 1}, {k: 'stage', stage: 1}, {k: 'score', stage: 1},
   {k: 'video', file: 'סרטון/שלב-3.mp4'},
   {k: 'recap', stage: 2}, {k: 'stage', stage: 2}, {k: 'score', stage: 2},
+  /* Ayelet 22.12.26: the transition video (Pini at the park, "more than half an hour") and right after it the house
+     picture; then Pini's explanation of the code room (its own video will come later) and the code room */
+  {k: 'video', file: 'חומרים/זירה-פארק.mp4'},
+  {k: 'stage', stage: 3}, {k: 'score', stage: 3},
+  {k: 'recap', stage: 4}, {k: 'stage', stage: 4}, {k: 'score', stage: 4},
   {k: 'video', file: 'סרטון/הכרזה.mp4'},
   {k: 'winners'}
 ];
@@ -117,7 +142,8 @@ PG.facts = {
 /* a finale line's order is in its key: "...-fin3-..." = the 3rd line of the ending (the screens say them in this order) */
 PG.talk = (s, key, moment, facts, to)=>{
   if(!(window.PININET && PININET.on && PININET.hostReq)) return;
-  PININET.hostReq(s.gameId + '-' + key, moment, s.stage || 0, `הנעדר: ${s.wanted.name || 'בן משפחה'}. ${facts}`, to || 'all');
+  /* Ayelet 22.12.26: 'say' = a ready sentence, sent as is (Pini says exactly these words) */
+  PININET.hostReq(s.gameId + '-' + key, moment, s.stage || 0, moment === 'say' ? facts : `הנעדר: ${s.wanted.name || 'בן משפחה'}. ${facts}`, to || 'all');
 };
 PG.finSeq = l=>{ const m = /-fin(\d+)-/.exec(l.id || ''); return m ? +m[1] : 0; };
 /* Elkana's rule (Ayelet 15.12.26): a jab about a stage that arrived after the game moved on is not said at all */
@@ -452,6 +478,8 @@ class PiniEngine {
     }
     if(f.k === 'winners') s.timer = this.clock(PG.WIN_SECS);
     this.send();
+    /* Ayelet 22.12.26: Pini says the bubble of a stage's explanation (st.say) in his own voice, word for word */
+    if(f.k === 'recap' && PG.STAGES[f.stage].say) PG.talk(s, 'say-' + step, 'say', PG.STAGES[f.stage].say.join(' '));
     /* Pini: the stage results, the winners, and one line to every team's phone at the end */
     if(f.k === 'score'){
       const last = f.stage === PG.STAGES.length - 1;
@@ -562,6 +590,15 @@ class PiniClient {
 /* "let's understand again quickly": up to 3 numbered lines, one after the other */
 PG.recapHTML = s=>{
   const st = PG.STAGES[s.stage];
+  /* Ayelet 22.12.26: a stage with st.say opens with Pini's face and a speech bubble (no video), then the rules */
+  if(st.say) return `<div class="recap"><style>.pini-say{display:flex;align-items:center;gap:14px;direction:rtl;margin:8px auto 10px;max-width:min(92vw,900px)}
+      .pini-say img{width:clamp(80px,16vh,170px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid #e8b45a;flex:none}
+      .pini-say .b{position:relative;background:#fff;color:#2e1a12;border-radius:20px;padding:12px 16px;font-size:clamp(17px,3vh,34px);font-weight:700;line-height:1.45;text-align:right}
+      .pini-say .b:before{content:'';position:absolute;right:-12px;top:40%;border:12px solid transparent;border-left-color:#fff;border-right:0}</style>
+    <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${st.say.map(PG.esc).join('<br>')}</div></div>
+    <div class="recap-st">${st.icon} ${st.name}</div>
+    <ol class="lines">${st.lines.map((l, i)=>`<li data-i="${i + 1}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
+    <div class="auto" id="autoNote"></div></div>`;
   return `<div class="recap"><div class="recap-ic">${st.icon}</div>
     <h1>בואו נבין שוב מהר<br>מה צריך לעשות</h1><div class="recap-st">${st.name}</div>
     ${st.demo ? PG.dogDemo() : ''}
@@ -731,13 +768,15 @@ PG.certImage = async ()=>{
     x.fillText(`מצאו את ${s.wanted.name || 'הנעדר'}!`, W/2, 660);
     x.textAlign = 'right';
     x.font = `700 40px ${font}`;
-    PG.STAGES.forEach((st, j)=>x.fillText(`${st.icon} ${st.name}: ${t.scores[j] == null ? '—' : t.scores[j]}`, W - 110, 760 + j*62));
+    /* Ayelet 22.12.26: 5 stages now - the rows are closer, the total and the signature lower */
+    x.font = `700 36px ${font}`;
+    PG.STAGES.forEach((st, j)=>x.fillText(`${st.icon} ${st.name}: ${t.scores[j] == null ? '—' : t.scores[j]}`, W - 110, 740 + j*52));
     x.font = `900 54px ${font}`;
     x.fillStyle = '#b4441c';
-    x.fillText(`סך הכול: ${PG.total(t)} נקודות`, W - 110, 980);
+    x.fillText(`סך הכול: ${PG.total(t)} נקודות`, W - 110, 1050);
     x.fillStyle = '#8f6a1f';
     x.font = `700 36px ${font}`;
-    x.fillText('חתום: פיני הבלש 🔍', W - 110, 1080);
+    x.fillText('חתום: פיני הבלש 🔍', W - 110, 1130);
     x.direction = 'ltr';
     x.font = `800 34px ${font}`;
     x.fillText('getfamgame.com', W - 110, 1260);
@@ -756,11 +795,13 @@ PG.truth = ()=>{
   if(out.innerHTML){ out.innerHTML = ''; return; }
   const info = st=>{ try{ return JSON.parse(sessionStorage.getItem('pini-info-' + s.gameId + '-' + st) || 'null'); }catch(e){ return null; } };
   const name = PG.esc(s.wanted.name || 'הנעדר'), none = '<p class="tnote">לא שיחקתם את המבחן הזה בטלפון הזה.</p>';
-  const a = info(0), b = info(1), c = info(2);
+  const a = info(0), b = info(1), c = info(2), h = info(3), k = info(4);
   out.innerHTML = `<div class="truth">
     <h3>🎈 ${PG.STAGES[0].name}</h3>${a ? `<p>פוצצתם <b>${a.good}</b> בלונים של ${name} ✔️<br>פוצצתם <b>${a.bad}</b> בלונים של אחרים ❌<br>פספסתם <b>${a.miss}</b> בלונים של ${name} 🎈</p>` : none}
     <h3>👁️ ${PG.STAGES[1].name}</h3>${b && b.results ? b.results.map(r=>`<p>${PG.esc(r.place)}: ${name} הופיע/ה <b>${r.truth}</b> פעמים · אמרתם ${r.guess} ${r.guess === r.truth ? '🎯' : ''} (+${r.pts})</p>`).join('') : none}
     <h3>🔍 ${PG.STAGES[2].name}</h3>${c && c.parts ? `<div class="tparts">${c.parts.map((p, i)=>`<div class="tp"><canvas data-i="${i}" width="150" height="150"></canvas><span>${p.ok ? '✅' : '❌'} ${PG.esc(p.name)}</span></div>`).join('')}</div>` : none}
+    <h3>🏠 ${PG.STAGES[3].name}</h3>${h ? `<p>פורצים ביום <b>רביעי</b>, ב־10:15 · אמרתם ${h.answer ? 'יום ' + PG.esc(h.answer) : 'כלום'} ${h.answer === 'רביעי' ? '🎯' : ''}</p>` : none}
+    <h3>🔐 ${PG.STAGES[4].name}</h3>${k ? `<p>הקוד: <b>12678</b> · הקלדתם ${k.answer ? PG.esc(k.answer) : 'כלום'} ${k.answer === '12678' ? '🎯' : ''} · רמזים: ${k.hints | 0}</p>` : none}
   </div>`;
   /* every close-up: the place in the big picture where it really was */
   if(c && c.parts) out.querySelectorAll('canvas').forEach(cv=>{
@@ -1325,7 +1366,7 @@ PG.mountControls = (engine, o)=>{
   const bar = document.createElement('div');
   bar.className = 'ctl';
   bar.innerHTML = `<button class="stop" id="cPause">⏸️ עצור</button><button class="go" id="cGo"></button><button id="cBack" hidden>⏮️ חזור להתחלה</button>
-    <button id="cNew" hidden>🔄 משחק חדש</button><span class="info" id="cInfo"></span>`;
+    <button id="cNew" hidden>🔄 משחק חדש</button><button id="cMenu" hidden>⚙️</button><span class="info" id="cInfo"></span>`;
   (o && o.parent || document.body).appendChild(bar);
   // a device that stepped back for another one (PiniEngine.rival): its manager pressed a button, so it runs the game
   bar.addEventListener('click', ()=>engine.takeOver && engine.takeOver(), true);
@@ -1374,6 +1415,20 @@ PG.mountControls = (engine, o)=>{
     const step = st.step, to = st.phase === 'recap' && PG.FLOW[st.step - 1] && PG.FLOW[st.step - 1].k === 'video' ? st.step - 1 : st.step;
     PG.ask('לחזור לתחילת החלק? הסרטון יתחיל מההתחלה.', [{t: '⏮️ כן, חוזרים', c: '#1f8a4c', fn: ()=>{ if(s().step === step) engine.go(to); }}, NO]);
   };
+  /* Ayelet 22.12.26 "the manager's stop / continue hid a lot of text, I could not see the seconds left": on a phone,
+     during a test, the bar shrinks to one small ⚙️ button in the corner; it opens the same choices */
+  PG.$('cMenu').onclick = ()=>{
+    PG.audio();
+    const st = s(), step = st.step;
+    const btns = [];
+    if(st.paused) btns.push({t: '▶️ להמשיך', c: '#1f8a4c', fn: ()=>{ if(s().paused) engine.pause(false); }});
+    else btns.push({t: '⏸️ לעצור לכולם', c: '#c0392b', fn: ()=>{ if(!s().paused) engine.pause(true); }});
+    btns.push({t: '⏭️ לסיים את המבחן', c: '#24366b', fn: ()=>PG.ask(
+      'לסיים את המבחן עכשיו לכל הקבוצות? מי שעוד לא סיים יקבל את הניקוד שצבר עד עכשיו.',
+      [{t: '▶️ כן, מסיימים', c: '#1f8a4c', fn: ()=>{ if(s().step === step && s().phase === 'stage') engine.next(); }}, NO])});
+    btns.push(NO);
+    PG.ask('מנהל המשחק', btns);
+  };
   PG.$('cNew').onclick = ()=>PG.ask('להתחיל משחק חדש? כל הקבוצות והניקוד יימחקו.', [{t: '🔄 כן, משחק חדש', c: '#c0392b', fn: ()=>engine.newGame()}, NO]);
   const LABEL = {lobby: '✅ כולנו כאן — מתחילים!', video: '⏭️ דלג על הסרטון', recap: '👍 מעולה, הבנו', stage: '⏭️ לסיים את המבחן', score: '➜ המשך', winners: ''};
   return function update(){
@@ -1391,6 +1446,16 @@ PG.mountControls = (engine, o)=>{
     p.textContent = st.paused ? '▶️ המשך' : '⏸️ עצור';
     p.className = st.paused ? 'go' : 'stop';
     PG.$('cNew').hidden = PG.oneGameOnly(st) || !(st.phase === 'lobby' || st.phase === 'winners' || st.paused);
+    // a phone in a test (not in its explanation): only the small ⚙️ button
+    // (while paused the full bar is back, with its big "continue")
+    const mini = !!(o && o.mini) && st.phase === 'stage' && !PG.inIntro(st) && !st.paused;
+    bar.classList.toggle('mini', mini);
+    PG.$('cMenu').hidden = !mini;
+    if(mini){
+      go.hidden = true;
+      p.hidden = true;
+      PG.$('cNew').hidden = true;
+    }
     // Ayelet 15/12: the game cannot start without the missing person's photo, and it says so
     PG.$('cInfo').textContent = st.phase !== 'lobby' ? '' : !PG.wantedPhoto() ? '📷 אין עדיין תמונה של הנעדר. צריך לצלם אותו כדי להתחיל' :
       !st.wanted.name ? 'כותבים את השם של הנעדר' : ready ? ready + ' קבוצות מוכנות' : 'מחכים לקבוצות';

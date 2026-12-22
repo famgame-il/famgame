@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>משחק הבלש — הבית וחדר הקוד</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<!-- Ayelet 22.12.26 - stage 4 (the captor's house: when do we break in?) and stage 5 (the code room).
+     One page for both, ?part=house or ?part=code. The pictures use old approved file names (the filters already know them):
+     the house = דוגמה-חדות/scene2.webp (was the picnic), the code room = דוגמה-חדות/scene-secular.webp (was the secular meal). -->
+<style>
+:root{--ink:#2e1a12;--gold:#ffc34b;--red:#e2465a;--green:#2fa36b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#1c0f12;font-family:Rubik,Arial,sans-serif;color:#fff;display:flex;justify-content:center}
+#app{position:relative;width:100%;max-width:520px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#2a1418}
+.hud{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#5a2331}
+.hud .q{flex:1;font-size:15px;font-weight:700;line-height:1.3}
+.hud .q b{color:var(--gold)}
+.hud .t{font-size:26px;font-weight:900;min-width:64px;text-align:center;background:#0005;border-radius:12px;padding:2px 8px}
+.hud .t.low{color:#ff8a8a}
+.bar{height:6px;background:#ffffff33}
+.bar i{display:block;height:100%;background:var(--gold);transform-origin:right;transition:transform .3s linear}
+#pic{position:relative;overflow:auto;background:#000;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#pic .in{position:relative;width:100%}
+#pic img{display:block;width:100%;user-select:none;-webkit-user-drag:none}
+#pic .ring{position:absolute;border:5px solid #ffe14a;border-radius:50%;box-shadow:0 0 0 3px #000a,0 0 18px #ffe14a;transform:translate(-50%,-50%) scale(.3);opacity:0;transition:all .45s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+#pic .ring.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+#pic .ring.old{border-color:#ffffffaa;box-shadow:0 0 0 2px #0008}
+.zoomTip{font-size:13px;color:#ffe7b0;text-align:center;padding:4px}
+.panel{padding:10px 12px 16px;display:flex;flex-direction:column;gap:8px}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.day{padding:13px 4px;font:inherit;font-size:19px;font-weight:800;border:0;border-radius:14px;background:#fff3d8;color:var(--ink);box-shadow:0 3px 0 #a9782a;cursor:pointer}
+.day.sel{background:var(--gold);outline:4px solid #fff}
+.day:disabled{opacity:.55}
+.btn{display:block;width:100%;padding:14px;font:inherit;font-size:20px;font-weight:800;border:0;border-radius:16px;background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #a9782a;cursor:pointer}
+.btn:disabled{opacity:.45}
+.btn.sent{background:#1f8a4c;color:#fff;box-shadow:0 4px 0 #11592f}
+.btn.hint{background:#6a4cc2;color:#fff;box-shadow:0 4px 0 #3d2a7a;font-size:17px;padding:11px}
+.note{background:#fff;color:var(--ink);border-radius:16px;padding:10px 14px;font-size:17px;line-height:1.45}
+.note b{color:#b3412f}
+.slots{display:flex;gap:8px;justify-content:center;direction:ltr}
+.slots span{width:46px;height:58px;border-radius:10px;background:#0006;border:3px solid #ffc34b88;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.slots span.good{background:#1f8a4c;border-color:#7dffb0}
+.slots span.bad{background:#b3283a;border-color:#ff9a9a;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pop{position:fixed;z-index:50;font-size:40px;transform:translate(-50%,0);pointer-events:none;animation:popUp .9s ease-out forwards}
+@keyframes popUp{0%{opacity:0;transform:translate(-50%,10px) scale(.4)}25%{opacity:1;transform:translate(-50%,-30px) scale(1.25)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;direction:ltr}
+.pad button{padding:12px 0;font:inherit;font-size:24px;font-weight:800;border:0;border-radius:12px;background:#3b2a2a;color:#fff;box-shadow:0 3px 0 #000;cursor:pointer}
+.pad button.del{background:#7a2a33;font-size:18px}
+.hints{display:flex;flex-direction:column;gap:6px}
+.hints div{background:#2f2350;border-radius:12px;padding:8px 12px;font-size:16px;line-height:1.4}
+.reveal{background:#fff;color:var(--ink);border-radius:16px;padding:10px 14px;font-size:18px;line-height:1.5;min-height:64px}
+.reveal .ok{color:#1f8a4c;font-weight:900}
+.reveal .pts{display:inline-block;background:var(--gold);border-radius:10px;padding:0 10px;font-weight:900;margin-inline-start:6px}
+.lines{display:flex;flex-direction:column;gap:4px}
+.lines div{background:#ffffff14;border-radius:10px;padding:6px 10px;font-size:16px;opacity:.55}
+.lines div.cur{opacity:1;background:#ffe14a33;outline:2px solid #ffe14a}
+/* the projector: big picture, nothing to press */
+body.show #app{max-width:none}
+body.show .hud .q{font-size:3.2vh}
+body.show .hud .t{font-size:5vh}
+body.show #pic{max-height:70vh;display:flex;justify-content:center}
+body.show #pic .in{width:auto;height:70vh;aspect-ratio:1670/942}
+body.show #pic img{height:100%;width:auto}
+body.show .panel{font-size:2.6vh}
+body.show .reveal{font-size:3.4vh}
+body.show .lines div{font-size:2.4vh}
+body.show .zoomTip,body.show .days,body.show #sendBtn,body.show .pad,body.show .slots,body.show #hintBtn,body.show .hints{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud"><div class="q" id="q"></div><div class="t" id="t">--</div></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="pic"><div class="in" id="picIn"><img id="img" alt=""></div></div>
+  <div class="zoomTip" id="zoomTip">👆 נגיעה בתמונה מגדילה אותה. נגיעה נוספת מקטינה.</div>
+  <div class="panel" id="panel"></div>
+</div>
+<script src="stage-embed.js"></script>
+<script>
+'use strict';
+const $ = id=>document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const PART = Q.get('part') === 'code' ? 'code' : 'house';
+const SHOW = Q.get('show') === '1';
+const QUICK = PINI_EMBED.quick;
+let T0 = +Q.get('t0') || 0;
+const IW = 1670, IH = 942;   // both pictures, natural pixels
+if(SHOW) document.body.classList.add('show');
+
+/* ---------- the two stages ---------- */
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'];
+const STAGE = {
+  house: {
+    img: 'דוגמה-חדות/scene2.webp',
+    secs: QUICK ? 40 : 180,
+    q: 'מתי טוב להיכנס? צריך <b>יותר מחצי שעה</b> שהוא לא בבית.',
+    answer: 'רביעי',
+    /* the explanation at the end: a ring on the picture and one line each */
+    steps: [
+      {x: 1075, y: 205, r: 34, t: 'ראשון – כבר עבר. בעיתון כתוב "יום שני, 16", וה־15 מסומן באיקס בלוח השנה.', also: [{x: 590, y: 693, r: 70}]},
+      {x: 905, y: 855, r: 80, t: 'שני – באישור ההגעה לחתונה מסומן "לא מגיע".'},
+      {x: 565, y: 772, r: 48, t: 'שלישי – בעיתון יש סופה, אז לא הולכים לים.'},
+      {x: 1445, y: 505, r: 75, t: 'חמישי – מועדון הטניס: המגרשים סגורים לשיפוץ עד 30.12.'},
+      {x: 1048, y: 835, r: 68, t: 'שישי – שטיפה מהירה, רק 10 דקות. פחות מחצי שעה.'},
+      {x: 1440, y: 262, r: 62, t: 'רביעי – תור של אמא במרפאת העיניים, בדיקה 2 מתוך 3. רואים את ימי רביעי בירוק בלוח השנה.', also: [{x: 997, y: 200, r: 52}]},
+      {x: 825, y: 752, r: 78, t: 'וכמה זמן זה לוקח? בבדיקה הקודמת, ברביעי שעבר, הוא נכנס לחניון ב־10:05 ויצא ב־13:20. יותר משלוש שעות!'},
+      {x: 686, y: 220, r: 60, t: '<b>לכן פורצים ביום רביעי, ב־10:15!</b>'}
+    ]
+  },
+  code: {
+    img: 'דוגמה-חדות/scene-secular.webp',
+    secs: QUICK ? 60 : 420,   // Ayelet 22.12.26: 7 minutes (ends sooner when every team opened the door)
+    q: 'הקוד הוא <b>5 ספרות</b>, מצוירות בחדר בצורה של מספר. <b>וצריך להקיש אותן בסדר הנכון!</b>',
+    answer: '12678',
+    /* "give me a hint": one hint a minute from minute 2 (Ayelet 22.12.26), short, only where to look */
+    hints: [
+      {at: 120, t: 'לפעמים ההשתקפות שלנו מגלה את מה שמסתתר.'},
+      {at: 180, t: 'תפתחו את הראש ותסתכלו על כל העולם.'},
+      {at: 240, t: 'הספרים של האיש הזה חשובים לו מאוד. אולי שם משהו מסתתר.'},
+      {at: 300, t: 'האור שנכנס מהחלון לא נופל סתם.'},
+      {at: 360, t: 'מה שפותח דלתות לא תלוי שם סתם. ובאיזה סדר? אולי מה שתלוי על הקיר יודע.'}
+    ],
+    steps: [
+      {x: 655, y: 150, r: 58, t: 'המראה – בחלון שבהשתקפות יש <b>1</b>.'},
+      {x: 265, y: 255, r: 135, t: 'המפה – החוט האדום מצייר <b>2</b>.'},
+      {x: 620, y: 385, r: 62, t: 'המפתח התלוי על הקיר הוא בצורה של <b>6</b>.'},
+      {x: 1030, y: 265, r: 120, t: 'מדף הספרים – הספרים האדומים יוצרים <b>7</b>.'},
+      {x: 1430, y: 825, r: 135, t: 'הרצפה – האור מהחלון מצייר <b>8</b>.'},
+      {x: 1318, y: 228, r: 115, t: 'והשלט: "צריך להתחיל מהמקום הכי נמוך" – מהקטן לגדול. <b>הקוד: 12678</b>'}
+    ]
+  }
+};
+const S = STAGE[PART];
+if(QUICK && S.hints) S.hints.forEach((h, i)=>h.at = 15 + i*8);
+const STEP_MS = PART === 'code' ? 4500 : 4000;
+const REVEAL_MS = S.steps.length*STEP_MS + 5000;
+$('img').src = S.img;
+$('q').innerHTML = S.q;
+
+/* ---------- tap to zoom ---------- */
+let zoomed = false;
+$('pic').addEventListener('click', e=>{
+  if(SHOW) return;
+  const pic = $('pic'), inn = $('picIn'), r = inn.getBoundingClientRect();
+  const fx = (e.clientX - r.left)/r.width, fy = (e.clientY - r.top)/r.height;
+  zoomed = !zoomed;
+  inn.style.width = zoomed ? '260%' : '100%';
+  if(zoomed){
+    pic.style.height = Math.round(pic.clientWidth*IH/IW) + 'px';
+    const W = inn.clientWidth, H = inn.clientHeight;
+    // (rtl: scrollLeft runs from 0 to minus)
+    pic.scrollLeft = -(W - (fx*W) - pic.clientWidth/2);
+    pic.scrollTop = fy*H - pic.clientHeight/2;
+  } else pic.style.height = '';
+});
+
+/* ---------- the answer ---------- */
+let mine = '', sent = false, hintsUsed = 0, score = 0, phase = 'play', wrongs = 0;
+const WRONG_PTS = 20;
+const panel = $('panel');
+function buildPanel(){
+  if(SHOW){
+    panel.innerHTML = `<div class="note">${PART === 'house' ? 'כל קבוצה בוחרת בטלפון שלה <b>באיזה יום פורצים</b>.' : 'כל קבוצה מקלידה בטלפון שלה <b>את הקוד</b>.'}</div>`;
+    return;
+  }
+  if(PART === 'house'){
+    panel.innerHTML = `<div class="days" id="days">${DAYS.map(d=>`<button class="day" data-d="${d}">${d}</button>`).join('')}</div>
+      <button class="btn" id="sendBtn" disabled>זאת התשובה שלנו ✔️</button><div class="note" id="msg" hidden></div>`;
+    $('days').onclick = e=>{
+      const b = e.target.closest('[data-d]');
+      if(!b || sent || phase !== 'play') return;
+      mine = b.dataset.d;
+      [...$('days').children].forEach(x=>x.classList.toggle('sel', x === b));
+      $('sendBtn').disabled = false;
+    };
+  } else {
+    /* Ayelet 22.12.26: every digit is checked at once - right place = ✅ pops and it stays; wrong = ❌ and points go
+       down, so pressing at random does not pay */
+    panel.innerHTML = `<div class="note" style="font-size:15px">מקישים ספרה אחרי ספרה, <b>בסדר הנכון</b>. ספרה נכונה במקום הנכון מקבלת ✅. <b>כל ניחוש לא נכון מוריד ${WRONG_PTS} נקודות!</b></div>
+      <div class="slots" id="slots">${'<span></span>'.repeat(5)}</div>
+      <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>
+      <div class="note" id="msg" hidden></div>
+      <button class="btn hint" id="hintBtn" disabled>💡 תן לי רמז</button><div class="hints" id="hints"></div>`;
+    $('pad').onclick = e=>{
+      const b = e.target.closest('[data-n]');
+      if(!b || sent || phase !== 'play' || mine.length >= 5) return;
+      const pos = mine.length, slot = $('slots').children[pos];
+      if(b.dataset.n === S.answer[pos]){
+        mine += b.dataset.n;
+        slot.textContent = b.dataset.n;
+        slot.classList.add('good');
+        pop(slot, '✅');
+        if(mine.length === 5) send();
+      } else {
+        wrongs++;
+        slot.textContent = b.dataset.n;
+        slot.classList.add('bad');
+        pop(slot, '❌');
+        setTimeout(()=>{ slot.classList.remove('bad'); if(slot.textContent === b.dataset.n && !slot.classList.contains('good')) slot.textContent = ''; }, 700);
+      }
+    };
+    $('hintBtn').onclick = ()=>{
+      if(phase !== 'play' || hintsUsed >= openHints()) return;
+      hintsUsed++;
+      $('hints').innerHTML = S.hints.slice(0, hintsUsed).map((h, i)=>`<div>💡 ${i + 1}. ${h.t}</div>`).join('');
+      hintState();
+    };
+  }
+  if($('sendBtn')) $('sendBtn').onclick = send;
+}
+/* an emoji that jumps up from a slot */
+function pop(el, emo){
+  const r = el.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'pop';
+  d.textContent = emo;
+  d.style.left = r.left + r.width/2 + 'px';
+  d.style.top = r.top + 'px';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(), 900);
+}
+/* how many hints are open by now, and the button's words */
+const elapsed = ()=>(Date.now() - T0)/1000;
+const openHints = ()=>S.hints ? S.hints.filter(h=>elapsed() >= h.at).length : 0;
+function hintState(){
+  if(SHOW || PART !== 'code' || !$('hintBtn')) return;
+  const open = openHints(), b = $('hintBtn');
+  if(phase !== 'play'){ b.hidden = true; return; }
+  if(hintsUsed < open){ b.disabled = false; b.textContent = `💡 תן לי רמז (${hintsUsed + 1} מתוך ${S.hints.length})`; }
+  else if(hintsUsed < S.hints.length){
+    const at = S.hints[hintsUsed].at, wait = Math.max(0, Math.ceil(at - elapsed()));
+    b.disabled = true;
+    b.textContent = `💡 רמז ${hintsUsed + 1} ייפתח בעוד ${Math.floor(wait/60)}:${String(wait%60).padStart(2, '0')}`;
+  } else { b.disabled = true; b.textContent = '💡 קיבלתם את כל הרמזים'; }
+}
+/* points: right answer = more the faster; every hint costs 40 (never under 100) */
+function points(){
+  if(mine !== S.answer) return 0;
+  const left = Math.max(0, S.secs - elapsed());
+  if(PART === 'house') return Math.round(150 + 250*left/S.secs);
+  return Math.max(50, Math.round(200 + 300*left/S.secs) - 40*hintsUsed - WRONG_PTS*wrongs);
+}
+function send(){
+  if(sent || phase !== 'play' || !mine) return;
+  sent = true;
+  score = points();
+  if($('sendBtn')){
+    $('sendBtn').classList.add('sent');
+    $('sendBtn').textContent = '✔ נשלח!';
+    $('sendBtn').disabled = true;
+  }
+  if($('days')) [...$('days').children].forEach(x=>x.disabled = true);
+  $('msg').hidden = false;
+  $('msg').innerHTML = PART === 'house' ? `התשובה שלכם נשמרה: <b>יום ${mine}</b>. מחכים שכל הקבוצות יענו, ואז הפתרון.` :
+    `🔓 <b>הדלת נפתחה!</b> פיצחתם את הקוד ${mine}${wrongs ? ` (עם ${wrongs} ניחושים לא נכונים)` : ''}. מחכים שכל הקבוצות יסיימו.`;
+  if($('hintBtn')) $('hintBtn').hidden = true;
+  PINI_EMBED.ans('a');
+}
+PINI_EMBED.current = ()=>sent ? score : 0;
+
+/* ---------- the clock: every phone and the projector on the same second ---------- */
+const playEnd = ()=>{
+  const cut = PINI_EMBED.cuts && PINI_EMBED.cuts.a != null ? T0 + +PINI_EMBED.cuts.a : Infinity;
+  return Math.min(T0 + S.secs*1000, cut);
+};
+PINI_EMBED.onCuts = ()=>{ if(phase === 'play' && PINI_EMBED.cuts.a != null && $('msg')){ $('msg').hidden = false; $('msg').innerHTML = '✅ כל הקבוצות ענו! עוד רגע הפתרון.'; } };
+function tick(){
+  const now = Date.now();
+  if(phase === 'play'){
+    const left = Math.max(0, (playEnd() - now)/1000);
+    const sec = Math.ceil(left);
+    $('t').textContent = Math.floor(sec/60) + ':' + String(sec%60).padStart(2, '0');
+    $('t').classList.toggle('low', left <= 20);
+    $('bar').style.transform = `scaleX(${left/S.secs})`;
+    hintState();
+    if(now >= playEnd()) startReveal(now);
+  }
+  if(phase === 'reveal') revealTick(now);
+  setTimeout(tick, 250);
+}
+
+/* ---------- the solution: a ring on every clue, one line each ---------- */
+let rv0 = 0, shown = -1;
+function startReveal(now){
+  phase = 'reveal';
+  rv0 = playEnd();
+  // an answer that was never sent scores nothing
+  if(!sent) score = 0;
+  if(zoomed) $('pic').click();
+  $('zoomTip').hidden = true;
+  $('t').textContent = '🔎';
+  $('bar').style.transform = 'scaleX(0)';
+  const right = sent && mine === S.answer;
+  const head = SHOW ? `התשובה: <b>${PART === 'house' ? 'יום רביעי, 10:15' : 'הקוד 12678'}</b>` :
+    !sent ? `לא שלחתם תשובה. התשובה: <b>${PART === 'house' ? 'יום רביעי' : '12678'}</b>` :
+    right ? `<span class="ok">✔ נכון!</span> ${PART === 'house' ? 'יום רביעי' : 'הקוד 12678'}<span class="pts">+${score}</span>` :
+    `😅 לא הפעם. אמרתם ${PART === 'house' ? 'יום ' + mine : mine}, והתשובה: <b>${PART === 'house' ? 'יום רביעי' : '12678'}</b>`;
+  panel.innerHTML = `<div class="reveal">${head}</div><div class="lines" id="lines">${S.steps.map(s=>`<div>${s.t}</div>`).join('')}</div>`;
+  $('q').innerHTML = PART === 'house' ? 'למה דווקא רביעי?' : 'איפה הסתתרו הספרות?';
+}
+function ring(c, cls){
+  const d = document.createElement('div');
+  d.className = 'ring' + (cls ? ' ' + cls : '');
+  d.style.left = c.x/IW*100 + '%';
+  d.style.top = c.y/IH*100 + '%';
+  // round: the width is a share of the picture's width, the height follows it
+  d.style.width = c.r*2/IW*100 + '%';
+  d.style.aspectRatio = '1';
+  $('picIn').appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')));
+}
+function revealTick(now){
+  const i = Math.min(S.steps.length - 1, Math.floor((now - rv0)/STEP_MS));
+  while(shown < i){
+    shown++;
+    document.querySelectorAll('#picIn .ring.on').forEach(r=>r.classList.add('old'));
+    const st = S.steps[shown];
+    ring(st);
+    (st.also || []).forEach(a=>ring(a));
+    const L = $('lines').children;
+    [...L].forEach((x, k)=>x.classList.toggle('cur', k === shown));
+    if(L[shown]) L[shown].scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  }
+  if(now - rv0 >= REVEAL_MS && phase === 'reveal'){
+    phase = 'over';
+    if(!SHOW) PINI_EMBED.done(score, {part: PART, answer: mine, hints: hintsUsed});
+  }
+}
+
+/* ---------- start ---------- */
+buildPanel();
+function go(){ if(!T0) T0 = Date.now(); tick(); }
+if(PINI_EMBED.on && Q.get('park') === '1' && !T0){ if(PINI_EMBED.goAt){ T0 = PINI_EMBED.goAt; go(); } else PINI_EMBED.onGo = ()=>{ T0 = PINI_EMBED.goAt; go(); }; }
+else go();
+</script>
+</body>
+</html>

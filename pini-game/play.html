@@ -48,6 +48,9 @@ body.explain:before{background:linear-gradient(#0f1a3aaa,#0f1a3add)}
 .ctl{top:8px;bottom:auto;left:8px;padding:5px;gap:5px}
 .ctl button{padding:7px 10px;font-size:14px}
 .ctl .info{display:none}
+/* during a test only a small ⚙️ in the bottom corner, so the time and the text stay visible (22.12.26) */
+.ctl.mini{top:auto;bottom:6px;left:6px;padding:2px;background:#0b1430aa;border-width:1px}
+.ctl.mini button{padding:5px 8px;font-size:16px}
 .recap,.score,.winners{padding-top:16px}
 .winners .podium{min-height:36vh}
 </style>
@@ -96,7 +99,7 @@ function becomeHost(){
   engine = new PiniEngine({kind: 'phone', hostTeam: me.id, videoTime: ()=>video.currentTime});
   // an old, finished game left in this browser: start a new one
   if(engine.s.phase !== 'lobby') engine.newGame();
-  ctlUpdate = PG.mountControls(engine);
+  ctlUpdate = PG.mountControls(engine, {mini: true});
 }
 setInterval(()=>{
   if(engine){
@@ -243,7 +246,7 @@ function refresh(s){
       if($('lobbyTeams').dataset.k !== list){ $('lobbyTeams').dataset.k = list; $('lobbyTeams').innerHTML = list; }
     }
     // a stage score that did not reach the game yet (the game restarted, a message was lost): send it again
-    [0, 1, 2].forEach(st=>{ const d = doneScore(s.gameId, st); if(d != null && s.teams[me.id].scores[st] == null) client.send({t: 'done', id: me.id, stage: st, score: d}); });
+    PG.STAGES.forEach((x, st)=>{ const d = doneScore(s.gameId, st); if(d != null && s.teams[me.id].scores[st] == null) client.send({t: 'done', id: me.id, stage: st, score: d}); });
   }
   stageFrame(s);
   // the example faces are for testing only (PG.demoOk)
