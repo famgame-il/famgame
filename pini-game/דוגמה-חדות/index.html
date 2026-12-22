@@ -593,7 +593,9 @@ function intro() {
   if (T0) left = Math.max(1, Math.ceil((T0 + INTRO * 1000 - Date.now()) / 1000));
   /* in the game only the host moves on (and stops, with the game's own stop): the phones show no buttons (Ayelet 16.12.26) */
   if (PINI_EMBED.on) box.querySelector('#btns').style.display = 'none';
-  const showLeft = () => { const e = box.querySelector('#left'); if (e) e.textContent = PINI_EMBED.on ? `מתחילים בעוד ${left} שניות` : held ? '⏸️ עצרנו. לוחצים "המשך" או "הבנו, ממשיכים!" כשמוכנים' : `ממשיכים לבד בעוד ${left} שניות`; };
+  /* Ayelet 22.12.26 ("how many times 'starting soon': once counting 5, then another 3"): in the game no seconds are
+     counted here - only the big 3-2-1 at the end */
+  const showLeft = () => { const e = box.querySelector('#left'); if (e) e.textContent = PINI_EMBED.on ? '' : held ? '⏸️ עצרנו. לוחצים "המשך" או "הבנו, ממשיכים!" כשמוכנים' : `ממשיכים לבד בעוד ${left} שניות`; };
   showLeft();
   const timer = setInterval(() => { if (started || held) return; left--; showLeft(); if (left <= 0) go(); }, 1000);
   box.querySelector('#hold').onclick = () => { held = !held; box.querySelector('#hold').textContent = held ? '▶️ המשך' : '⏸️ עצור'; showLeft(); };
