@@ -162,7 +162,7 @@ function render(){
   else if(s.phase === 'stage') key = s.gameId + ':' + s.step + ':' + stageView(s);
   // the score table is drawn again when a late score arrives
   else if(s.phase === 'score') key = s.gameId + ':' + s.step + ':' + JSON.stringify(Object.values(s.teams).map(t=>t.scores));
-  else key = s.gameId + ':' + s.step;
+  else key = s.gameId + ':' + s.step + (s.phase === 'end' ? ':end' : '');
   if(key !== built){ built = key; build(s, key); }
   refresh(s);
 }
@@ -205,6 +205,7 @@ function build(s, key){
         <button class="stuck" type="button" id="stuckBtn" data-step="${s.step}">😕 המשחק תקוע?</button></div>` : '';
   } else if(s.phase === 'score') m.innerHTML = PG.scoreHTML(s, me.id);
   else if(s.phase === 'winners') m.innerHTML = PG.winnersHTML(s, me.id);
+  else if(s.phase === 'end') m.innerHTML = PG.endHTML(s);
   else m.innerHTML = '';
 }
 /* Ayelet 20.12.26 "if I left by mistake I can't join the same team again": the join page lists the game's teams

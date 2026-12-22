@@ -614,6 +614,13 @@ class PiniEngine {
   /* Ayelet 16.12.26: the stage's explanation ends for all the teams together, when the host says everyone understood */
   introGo(){ if(this.s.phase === 'stage'){ this.s.introGo = this.s.step; this.s.introAt = Date.now(); this.send(); } }
   next(){ if(this.s.step < PG.FLOW.length - 1) this.go(this.s.step + 1); }
+  /* Ayelet 22.12.26: the manager ends the game - every phone and the projector show the closing screen */
+  finish(){
+    if(this.s.phase !== 'winners') return;
+    this.s.phase = 'end';
+    this.s.timer = null;
+    this.send();
+  }
   start(){ if(this.s.phase === 'lobby') this.go(1); }
   /* "stop" freezes everything: the clock, the video and the stages on the phones; "continue" goes on from the same point */
   pause(on){
@@ -731,6 +738,10 @@ PG.sayAt = say=>{
   let done = 0;
   return say.map(t=>{ const at = 0.4 + (PG.SAY_SECS - 2)*done/total; done += t.length; return [t, at.toFixed(1)]; });
 };
+/* the closing screen, after the manager pressed "end game" */
+PG.endHTML = s=>`<div class="wrap wait" style="text-align:center;padding-top:8vh"><div style="font-size:clamp(70px,12vh,140px)">🕵️</div>
+  <h1>התיק נסגר!</h1><p style="font-size:22px">מצאנו את <b style="color:var(--gold2)">${PG.esc(s.wanted.name || 'הנעדר')}</b>. תודה ששיחקתם עם פיני הבלש!</p>
+  <p style="margin-top:18px"><a href="https://getfamgame.com/" style="color:var(--gold2);font-weight:800">חזרה לאתר</a></p></div>`;
 PG.recapUpdate = s=>{
   const el = PG.elapsed(s);
   document.querySelectorAll('.pini-say .s').forEach(e=>e.classList.toggle('on', el >= +e.dataset.at));
@@ -1543,6 +1554,9 @@ PG.mountControls = (engine, o)=>{
     /* Elkana's rule (27.11.26): "start / got it / continue" wait while he talks - a press only says why.
        Skipping a video and ending a stuck stage still work */
     if((s().phase === 'lobby' || s().phase === 'recap' || s().phase === 'score') && engine.talking()) return PG.gate();
+    /* Ayelet 22.12.26 ("at the winners - an 'end game' button, there is no way out of it") */
+    if(s().phase === 'winners') return PG.ask('לסיים את המשחק? כל הטלפונים והמקרן יעברו למסך הסיום.',
+      [{t: '🏁 כן, מסיימים', c: '#1f8a4c', fn: ()=>engine.finish()}, NO]);
     const st = s(), step = st.step, ph = st.phase;
     /* in a stage's explanation (stage 3): "got it" starts the stage on all the phones together */
     if(PG.inIntro(st)) return PG.ask('בטוחים שכל הקבוצות הבינו?', [{t: '▶️ כן, ממשיכים', c: '#1f8a4c', fn: ()=>{ if(s().step === step) engine.introGo(); }},
@@ -1589,7 +1603,7 @@ PG.mountControls = (engine, o)=>{
     PG.ask('מנהל המשחק', btns);
   };
   PG.$('cNew').onclick = ()=>PG.ask('להתחיל משחק חדש? כל הקבוצות והניקוד יימחקו.', [{t: '🔄 כן, משחק חדש', c: '#c0392b', fn: ()=>engine.newGame()}, NO]);
-  const LABEL = {lobby: '✅ כולנו כאן — מתחילים!', video: '⏭️ דלג על הסרטון', recap: '👍 מעולה, הבנו', stage: '⏭️ לסיים את המבחן', score: '➜ המשך', winners: ''};
+  const LABEL = {lobby: '✅ כולנו כאן — מתחילים!', video: '⏭️ דלג על הסרטון', recap: '👍 מעולה, הבנו', stage: '⏭️ לסיים את המבחן', score: '➜ המשך', winners: '🏁 סיום משחק', end: ''};
   return function update(){
     const st = s(), go = PG.$('cGo'), p = PG.$('cPause');
     go.textContent = PG.inIntro(st) ? '👍 הבנו, ממשיכים' : LABEL[st.phase] || '';
@@ -1598,13 +1612,13 @@ PG.mountControls = (engine, o)=>{
     const wait = (st.phase === 'lobby' || st.phase === 'recap' || st.phase === 'score') && engine.talking();
     go.style.opacity = wait ? .5 : '';
     if(wait) go.textContent = '⏳ ' + go.textContent;
-    go.hidden = st.phase === 'winners';
+    go.hidden = st.phase === 'end';
     const ready = Object.values(st.teams).filter(t=>t.ready).length;
     go.disabled = st.phase === 'lobby' && !(ready > 0 && st.wanted.name && PG.wantedPhoto());
-    p.hidden = st.phase === 'lobby' || st.phase === 'winners';
+    p.hidden = st.phase === 'lobby' || st.phase === 'winners' || st.phase === 'end';
     p.textContent = st.paused ? '▶️ המשך' : '⏸️ עצור';
     p.className = st.paused ? 'go' : 'stop';
-    PG.$('cNew').hidden = PG.oneGameOnly(st) || !(st.phase === 'lobby' || st.phase === 'winners' || st.paused);
+    PG.$('cNew').hidden = PG.oneGameOnly(st) || !(st.phase === 'lobby' || st.phase === 'winners' || st.phase === 'end' || st.paused);
     // a phone in a test (not in its explanation): only the small ⚙️ button
     // (while paused the full bar is back, with its big "continue")
     const mini = !!(o && o.mini) && st.phase === 'stage' && !PG.inIntro(st) && !st.paused;

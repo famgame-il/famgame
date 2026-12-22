@@ -81,7 +81,8 @@ $('tapSound').onclick = ()=>{ video.muted = false; $('tapSound').hidden = true; 
 
 /* ---------- build each screen once; refresh its moving parts ---------- */
 function render(s){
-  const key = s.gameId + ':' + s.step;
+  // (the phase too: the closing screen comes on the same step as the winners)
+  const key = s.gameId + ':' + s.step + ':' + (s.phase === 'end' ? 'end' : '');
   if(key !== built){ built = key; build(s); }
   refresh(s);
 }
@@ -140,7 +141,8 @@ function build(s){
     m.dataset.scores = scoresKey(s);
   } else if(s.phase === 'winners'){
     m.innerHTML = PG.winnersHTML(s);
-  } else m.innerHTML = '';
+  } else if(s.phase === 'end') m.innerHTML = PG.endHTML(s);
+  else m.innerHTML = '';
 }
 const scoresKey = s=>JSON.stringify(Object.values(s.teams).map(t=>t.scores));
 /* what the stage page reads on the projector: the wanted person, the faces, the players in the crowd */
