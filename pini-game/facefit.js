@@ -100,7 +100,8 @@ function ffSimilar(s, d){
   const sm = mid(s), dm = mid(d);
   const se = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), de = Math.hypot(d[1][0] - d[0][0], d[1][1] - d[0][1]);
   const sh = Math.hypot(s[2][0] - sm[0], s[2][1] - sm[1]), dh = Math.hypot(d[2][0] - dm[0], d[2][1] - dm[1]);
-  const rx = de/se, ry = dh/sh, k = Math.sqrt(rx*ry);
+  // (a real face is narrower than a drawn head: 10% bigger, so it fills the head and no drawn cheek is left around it)
+  const rx = de/se, ry = dh/sh, k = Math.sqrt(rx*ry)*1.1;
   const kx = k*Math.min(1.08, Math.max(0.92, rx/k)), ky = k*Math.min(1.08, Math.max(0.92, ry/k));
   // the turn of the eye line, and the photo's own axes (along the eyes, and across them)
   const sa = Math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]), da = Math.atan2(d[1][1] - d[0][1], d[1][0] - d[0][0]);
@@ -154,8 +155,10 @@ function ffCompose(body, bf, face, ff){
   const fo = ff.oval.map(tp), fcx = fo.reduce((a, p)=>a + p[0], 0)/fo.length, fcy = fo.reduce((a, p)=>a + p[1], 0)/fo.length;
   mx.beginPath();
   fo.forEach((p, i)=>{
-    // narrower than the outline at the sides: hair falling on the cheeks in the photo stays out
-    const px = fcx + (p[0] - fcx)*0.84, py = fcy + (p[1] - fcy)*0.94;
+    // narrower than the outline at the sides: hair falling on the cheeks in the photo stays out.
+    // Ayelet 22.12.26 ("the wanted man still looks unnatural"): the jaw and the chin come whole (a beard
+    // was cut off and the drawn boy's bare chin showed under the photo's mustache)
+    const px = fcx + (p[0] - fcx)*0.9, py = fcy + (p[1] - fcy)*(p[1] > fcy ? 1.04 : 0.94);
     if(i) mx.lineTo(px, py); else mx.moveTo(px, py);
   });
   mx.closePath();

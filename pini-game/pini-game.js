@@ -86,7 +86,11 @@ PG.prefetch = async (s, aud)=>{
   // 4 at a time, quietly, so the video that plays now is not slowed down
   /* Ayelet 22.12.26 ("the video is stuck on the moon"): on a slow phone the files of the next stage took the line the
      video needs - so while a video plays and is not fully loaded, the files wait */
-  const vidWait = ()=>[...document.querySelectorAll('video')].some(v=>!v.paused && v.readyState < 4);
+  /* Ayelet 22.12.26 ("the second video stopped and went on, as if stuck"): "enough to play" was not enough - the
+     market files (about 90 pictures and its own video) came back in the middle and took the line. Now the files
+     wait until the playing video is loaded to its very end */
+  const loaded = v=>v.duration > 0 && v.buffered.length && v.buffered.end(v.buffered.length - 1) >= v.duration - 0.5;
+  const vidWait = ()=>[...document.querySelectorAll('video')].some(v=>!v.paused && !v.ended && !loaded(v));
   const worker = async ()=>{ while(k < files.length){ while(vidWait()) await new Promise(r=>setTimeout(r, 1500)); const f = files[k++]; try{ await (await fetch(encodeURI(f), {priority: 'low'})).blob(); }catch(e){} } };
   await Promise.all([worker(), worker(), worker(), worker()]);
 };
