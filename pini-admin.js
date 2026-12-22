@@ -108,8 +108,10 @@ function draw() {
 }
 /* Ayelet 16.12.26 ("like Elkana, from the admin I can move the game to any stage"): the projector (or the host phone) obeys at once.
    The numbers are the steps of the game (pini-game.js PG.FLOW) */
-const JUMPS = [[0, 'ההמתנה (לפני ההתחלה)'], [1, 'סרטון הפתיחה'], [2, 'הסבר מבחן 1 (בלונים)'], [3, 'מבחן 1: בלונים'], [5, 'סרטון מבחן 2'], [6, 'הסבר מבחן 2 (מצלמות)'],
-  [7, 'מבחן 2: מצלמות'], [9, 'סרטון מבחן 3'], [10, 'הסבר מבחן 3 (חדות)'], [11, 'מבחן 3: חדות'], [13, 'סרטון ההכרזה'], [14, 'המנצחים']];
+/* Ayelet 22.12.26: the step numbers of PG.FLOW (pini-game.js) - the house and the code room were added */
+const JUMPS = [[0, 'ההמתנה (לפני ההתחלה)'], [1, 'סרטון הפתיחה'], [2, 'הסבר מבחן 1 (בלונים)'], [3, 'מבחן 1: בלונים'], [5, 'סרטון מבחן 2 (שוק)'],
+  [6, 'מבחן 2: שוק'], [8, 'סרטון מבחן 3'], [9, 'הסבר מבחן 3 (חדות)'], [10, 'מבחן 3: חדות'], [12, 'סרטון הפארק'], [13, 'מבחן 4: הבית'],
+  [15, 'הסבר מבחן 5 (חדר הקוד)'], [16, 'מבחן 5: חדר הקוד'], [18, 'סרטון ההכרזה'], [19, 'המנצחים']];
 const jumpCtl = gid => `<div class="order-actions" style="margin-top:6px">🎮 להעביר את המשחק עכשיו ל: <select data-jumpsel="${esc(gid)}">${JUMPS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
   <button type="button" class="game-btn" data-jump="${esc(gid)}">➜ להעביר</button></div>`;
 document.addEventListener('click', async e => {
