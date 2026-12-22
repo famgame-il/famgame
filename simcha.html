@@ -144,12 +144,18 @@ body.buy-mode #purchase{margin-top:14px}
 /* Ayelet 19.12.26 - the old Hanukkah welcome screen is not drawn (only its "back to the game" box) */
 html.no-welcome .start-card>:not(#resumeBox),html.no-welcome .start-elkana{display:none!important}
 /* (18.12.26, Ayelet: "a font like in Pini's game") - Rubik for the lines, Frank Ruhl Libre for the title (Rubik is loaded by simcha.html) */
-.auto-learn{font-family:Rubik,Arial,sans-serif}.auto-learn .learn-title{font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:28px}
-.auto-learn{background:#fff;border:3px solid #ffb627;border-radius:20px;padding:14px 16px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.08)}
-.auto-clock{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 8px}.auto-clock span{font-size:30px}.auto-clock b{font-size:54px;line-height:1;color:#c0392b;min-width:70px;text-align:center;font-variant-numeric:tabular-nums}.auto-clock small{font-size:18px;font-weight:800}
-.auto-bar{height:10px;border-radius:999px;background:#f1e6cf;overflow:hidden;margin:0 0 12px}.auto-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb627,#ff7a3d);transition:width .25s linear}
-.auto-steps{margin:0;padding-inline-start:34px;font-size:21px;font-weight:800;line-height:1.45}.auto-steps li{margin:0 0 10px;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}.auto-steps li.in{opacity:1;transform:none}.auto-steps li::marker{color:#ff7a3d;font-weight:900}
-@media (prefers-reduced-motion:reduce){.auto-steps li{transition:none}}
+/* (22.12.26, Ayelet: "like Pini - really 1, 2, 3, very short, a background under it, the same font, no bar of seconds") -
+   Pini's recap layout in Saba's colors: an icon, a big title, the stage in a gold pill, numbered cards, a small "continues by itself" line */
+.auto-learn{font-family:Rubik,Arial,sans-serif;text-align:center;color:#fff6dc;background:radial-gradient(ellipse at 50% -10%,#6b3412 0,#2a1206 70%);border:3px solid #d9a740;border-radius:22px;padding:18px 14px 16px;margin:10px 0;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.al-ic{font-size:52px;line-height:1;animation:alBob 2s ease-in-out infinite}@keyframes alBob{50%{transform:translateY(-6px)}}
+.al-h{font-family:Rubik,Arial,sans-serif;font-weight:800;font-size:clamp(26px,7vw,40px);line-height:1.15;color:#ffd77a;margin:8px 0 0}
+.al-st{display:inline-block;margin-top:10px;padding:5px 16px;border-radius:999px;background:#d9a740;color:#2a1206;font-weight:800;font-size:clamp(16px,4.4vw,22px)}
+.auto-steps{list-style:none;padding:0;margin:18px 0 0;text-align:right}
+.auto-steps li{display:flex;align-items:center;gap:14px;margin:10px 0;padding:14px 14px;border-radius:16px;background:rgba(60,26,8,.85);border:2px solid #d9a74066;font-size:clamp(20px,5.6vw,30px);font-weight:800;line-height:1.25;opacity:0;transform:translateX(-50px);transition:opacity .5s,transform .5s}
+.auto-steps li.in{opacity:1;transform:none}
+.auto-steps li b{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:#ffd77a;color:#2a1206;display:flex;align-items:center;justify-content:center}
+.al-auto{margin:14px 0 0;font-size:16px;opacity:.8}.al-auto b{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.auto-steps li,.al-ic{transition:none;animation:none}}
 .gotit{text-align:center;margin:12px 0;padding:12px;border-radius:16px;background:#eaf6ff;border:2px solid #4facfe}.gotit p{margin:0 0 6px;font-weight:bold}.gotit.done{background:#e3f7e7;border-color:#2ec4a6;font-weight:bold;font-size:18px}
 /* Ayelet 16.11.26 - the accessibility menu button at the bottom of the page (start screen, game, footer) */
 .nagish-bottom{text-align:center;margin:18px 0 6px}.nagish-open{font:inherit;font-size:15px;font-weight:bold;background:#1F4FA8;color:#fff;border:0;border-radius:999px;padding:8px 18px;cursor:pointer}.nagish-open:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
@@ -5508,21 +5514,22 @@ function gotItHtml(c, k) {
    Saba's video -> this short numbered list (the lines come in one by one) + a 40 s clock -> at 0 the phone presses "הבנתי" by itself,
    and the server opens the stage once every group is ready (as before). Only in Saba's game (GAME_KIND 'simcha') */
 /* (18.12.26, Ayelet: "make it 30 seconds") */
-const AUTO_LEARN_SECS = 30, AUTO_LEARN_LINE_MS = 3500;
+/* (22.12.26, Ayelet: "like Pini") - 3 lines, one every 1.8 s (as in Pini's game) */
+const AUTO_LEARN_SECS = 30, AUTO_LEARN_LINE_MS = 1800;
 const AUTO_LEARN = {
-  /* (19.12.26, Ayelet: "short and clear") - 4 short lines per stage */
-  /* (20.12.26, Ayelet: "in the explanation remove the emojis") */
-  s1: ['כל אחד: שם + צילום פנים', 'כולם הצטלמו? ”העלינו ואנחנו מוכנים”', 'מנחשים: של מי העיניים?', 'בוחרים שם ← ”סיימתי”. מהר = יותר נקודות'],
-  s2: ['3 תמונות. לוחצים כדי להגדיל', 'עונים על השאלה ← ”הבא”', 'לפני האחרונה: גלגל המזל', 'נכון ומהר = יותר נקודות'],
-  s3: ['קודם: בדיקת מיקרופון', 'מקליטים תשובה בטלפון', 'הקולות משתנים…', 'מנחשים מי אמר: מקלידים שם ובוחרים']
+  /* (22.12.26, Ayelet: "really 1, 2, 3, very short") - 3 short lines per stage, no emojis */
+  s1: ['כל אחד מצטלם: שם + פנים', 'מנחשים של מי העיניים', 'מהר ונכון = יותר נקודות'],
+  s2: ['3 תמונות. לוחצים כדי להגדיל', 'עונים על השאלות ← ”הבא”', 'מהר ונכון = יותר נקודות'],
+  s3: ['מקליטים תשובה בטלפון', 'הקולות משתנים…', 'מנחשים מי אמר את זה']
 };
+const AUTO_LEARN_HEAD = { s1: ['👀', 'שלב 1 · כמה אתם מכירים בעיניים'], s2: ['🔍', 'שלב 2 · כמה אתם חדים בתמונות'], s3: ['🎙️', 'שלב 3 · כמה אתם מכירים בשמיעה'] };
 function autoLearnInner(inner, k) {
-  /* the long "what to do" list (nowBox with <ol>) goes; the rest stays (the stage title, "you joined - group N") */
-  const rest = String(inner).replace(/<div class="now-box"><strong>👉[\s\S]*?<\/ol>(?:<p[^>]*>[\s\S]*?<\/p>)?<\/div>/g, '');
-  const box = `<div class="auto-learn" data-k="${k}"><h3 class="learn-title">בואו נבין שוב מה עושים</h3>`
-    + `<div class="auto-clock" role="timer" aria-live="off"><b class="auto-left">${AUTO_LEARN_SECS}</b><small>שניות ומתחילים</small></div>`
-    + `<div class="auto-bar"><i></i></div><ol class="auto-steps">${AUTO_LEARN[k].map(s => `<li>${s}</li>`).join('')}</ol></div>`;
-  return rest.includes(LEARN_TITLE) ? rest.replace(LEARN_TITLE, box) : rest + box;
+  /* (22.12.26, Ayelet: "a mess above the explanation") - only the explanation card, like Pini's: nothing above it */
+  const [icon, stage] = AUTO_LEARN_HEAD[k] || ['👴', ''];
+  return `<div class="auto-learn" data-k="${k}"><div class="al-ic" aria-hidden="true">${icon}</div>`
+    + `<h2 class="al-h">בואו נבין שוב מהר<br>מה צריך לעשות</h2>${stage ? `<div class="al-st">${stage}</div>` : ''}`
+    + `<ol class="auto-steps">${AUTO_LEARN[k].map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol>`
+    + `<p class="al-auto" role="timer" aria-live="off">ממשיכים לבד בעוד <b class="auto-left">${AUTO_LEARN_SECS}</b> שניות</p></div>`;
 }
 function autoLearnTick() {
   const c = groupCtx; if (!c || GAME_KIND !== 'simcha') return;
@@ -5533,8 +5540,9 @@ function autoLearnTick() {
   const got = !!(c.group && c.group.gotIt && c.group.gotIt[k]);
   const left = got ? 0 : Math.max(0, Math.ceil(AUTO_LEARN_SECS - el / 1000));
   const lb = box.querySelector('.auto-left'); if (lb && lb.textContent !== String(left)) lb.textContent = left;
+  const an = box.querySelector('.al-auto'); if (an && got && an.dataset.go !== '1') { an.dataset.go = '1'; an.textContent = 'מתחילים! עוד רגע כל הקבוצות מוכנות'; }
   const bar = box.querySelector('.auto-bar i'); if (bar) bar.style.width = Math.min(100, got ? 100 : el / 10 / AUTO_LEARN_SECS) + '%';
-  box.querySelectorAll('.auto-steps li').forEach((li, i) => { if (el >= i * AUTO_LEARN_LINE_MS && !li.classList.contains('in')) li.classList.add('in'); });
+  box.querySelectorAll('.auto-steps li').forEach((li, i) => { if (el >= 600 + i * AUTO_LEARN_LINE_MS && !li.classList.contains('in')) li.classList.add('in'); });
   /* the clock ended: "הבנתי" by itself (not while Saba is still talking - his line ends first) */
   if (!got && el >= AUTO_LEARN_SECS * 1000 && !c.hostPlaying) window.groupGotIt(k);
 }
