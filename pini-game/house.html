@@ -161,7 +161,7 @@ $('pic').addEventListener('click', e=>{
 
 /* ---------- the answer ---------- */
 let mine = '', sent = false, hintsUsed = 0, score = 0, phase = 'play', wrongs = 0, locked = false;
-const WRONG_PTS = 20, TRIES = 3, tries = [];
+const WRONG_PTS = 20, TRIES = 2, tries = [];
 const panel = $('panel');
 function buildPanel(){
   if(SHOW){
@@ -233,7 +233,7 @@ function lockedOut(){
   triesNote();
   $('pad').style.opacity = '.4';
   $('msg').hidden = false;
-  $('msg').innerHTML = '🔒 <b>3 טעויות באותה ספרה - הדלת ננעלה!</b> מחכים שכל הקבוצות יסיימו, ואז הפתרון.';
+  $('msg').innerHTML = `🔒 <b>${TRIES} טעויות באותה ספרה - הדלת ננעלה!</b> מחכים שכל הקבוצות יסיימו, ואז הפתרון.`;
   if($('hintBtn')) $('hintBtn').hidden = true;
   PINI_EMBED.ans('a');
 }
