@@ -64,7 +64,7 @@ body.shown #timer{font-size:56px}
 body.shown #msg{font-size:30px}
 body.shown #look{line-height:1.2}
 </style>
-<!-- Ayelet 16.12.26: the same font as the site (Rubik) --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<!-- Ayelet 16.12.26: the same font as the site (Rubik) --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="../stage-embed.js"></script>
 </head>
 <body>
@@ -119,7 +119,9 @@ PARTS.forEach(p => { p.el = new Image(); p.el.src = SCENES[p.scene].dir + p.img;
 let W = SCENES[0].W, H = SCENES[0].H, sceneNow = 0;
 /* each detail: a ping, 2 seconds to look at it, then 20 seconds to search; between the pictures a short break */
 /* Ayelet 20.12.26: 25 seconds a close-up (was 20) */
-const PREP = 2, SECONDS = 25, SHOW = 4, CLOSE_PX = 22, BETWEEN = 3;
+/* Ayelet 22.12.26 ("the solution of a close-up - no more than 3 seconds"): in the game the answer time ends, the circle
+   shows the place for GRACE (3) seconds and the next close-up comes (SHOW 0); alone on a phone 3 seconds after the end */
+const PREP = 2, SECONDS = 25, SHOW = PINI_EMBED.on && +new URLSearchParams(location.search).get('t0') ? 0 : 3, CLOSE_PX = 22, BETWEEN = 3;
 /* Ayelet 20.12.26: a spot tapped before the time ran out may still be confirmed for up to 3 more seconds */
 const GRACE = 3;
 let revealEl = SECONDS;
@@ -556,10 +558,10 @@ function intro() {
   if (T0) {
     box.querySelector('#demo').remove();
     box.querySelector('#dc3').remove();
-    const r = box.querySelector('#drules');
-    r.style.opacity = 1;
-    r.style.transform = 'none';
-    box.firstElementChild.textContent = '🔍 זוכרים? מתחילים עוד רגע!';
+    /* Ayelet 22.12.26 ("the explanation twice is too much"): the rules were just explained with the dog - here only
+       "starting in a moment" and the countdown */
+    box.querySelector('#drules').remove();
+    box.firstElementChild.textContent = '🔍 מתחילים עוד רגע!';
   }
   /* the demo: the close-up appears after 2.5s, the circle on the tag after 5s */
   setTimeout(() => { const e = box.querySelector('#dpart'); if (e) { e.style.opacity = 1; e.style.transform = 'none'; } }, 2500);
@@ -591,7 +593,7 @@ function intro() {
   if (T0) left = Math.max(1, Math.ceil((T0 + INTRO * 1000 - Date.now()) / 1000));
   /* in the game only the host moves on (and stops, with the game's own stop): the phones show no buttons (Ayelet 16.12.26) */
   if (PINI_EMBED.on) box.querySelector('#btns').style.display = 'none';
-  const showLeft = () => { const e = box.querySelector('#left'); if (e) e.textContent = PINI_EMBED.on ? `המנהל ימשיך כשכל הקבוצות יבינו · ממשיכים לבד בעוד ${left} שניות` : held ? '⏸️ עצרנו. לוחצים "המשך" או "הבנו, ממשיכים!" כשמוכנים' : `ממשיכים לבד בעוד ${left} שניות`; };
+  const showLeft = () => { const e = box.querySelector('#left'); if (e) e.textContent = PINI_EMBED.on ? `מתחילים בעוד ${left} שניות` : held ? '⏸️ עצרנו. לוחצים "המשך" או "הבנו, ממשיכים!" כשמוכנים' : `ממשיכים לבד בעוד ${left} שניות`; };
   showLeft();
   const timer = setInterval(() => { if (started || held) return; left--; showLeft(); if (left <= 0) go(); }, 1000);
   box.querySelector('#hold').onclick = () => { held = !held; box.querySelector('#hold').textContent = held ? '▶️ המשך' : '⏸️ עצור'; showLeft(); };
