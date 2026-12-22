@@ -85,43 +85,32 @@ body.shown #look{line-height:1.2}
 /* Ayelet 15.12.26 - two big pictures, up to 10 close-ups each (the close-ups are drawn macro pictures, not crops).
    hits = every right place in that picture (natural pixels of its file); a detail that appears several times lists them all */
 const SCENES = [
-  { src: 'scene.webp', W: 2896, H: 2172, dir: 'חלקים-מצוירים/', parts: [
-    { img: '01.webp', name: 'השפיץ של כיפת הזהב בציור', hits: [{ x: 2092, y: 108, s: 72 }] },
-    { img: '02.webp', name: 'הקישוט שבראש השעון', hits: [{ x: 2560, y: 4, s: 72 }] },
-    { img: '03.webp', name: 'המרכז של מחוגי השעון', hits: [{ x: 2576, y: 246, s: 72 }] },
-    { img: '04.webp', name: 'השפיץ של מנורת הזהב', hits: [{ x: 2736, y: 496, s: 72 }] },
-    { img: '06.webp', name: 'הארובה של הרכבת', hits: [{ x: 1560, y: 1680, s: 72 }] },
-    { img: '07.webp', name: 'הציור על העציץ הכחול', hits: [{ x: 66, y: 766, s: 72 }] },
-    { img: '08.webp', name: 'המכסה של המלחייה', hits: [{ x: 1492, y: 952, s: 72 }] },
-    { img: '09.webp', name: 'השיניים של המזלג', hits: [{ x: 1376, y: 1132, s: 72 }] },
-    /* Ayelet 20.12.26: the lamp tassels close-up (10.webp) was taken out - it does not look like the lamp in the picture.
-       In its place the tip of the teapot's spout, cut from the picture itself (the same in the secular picture) */
-    { img: '13.webp', name: 'הקצה של פיית הקומקום', hits: [{ x: 1940, y: 1250, s: 70 }] },
-    { img: '12.webp', name: 'גלגל של הרכבת', hits: [{ x: 975, y: 1975, s: 80 }, { x: 1055, y: 1965, s: 80 }, { x: 1170, y: 1942, s: 80 }, { x: 1252, y: 1932, s: 80 }, { x: 1415, y: 1905, s: 80 }, { x: 1542, y: 1890, s: 80 }] }
-  ] },
-  /* the picnic (Ayelet 15.12): more close-ups are added here as they are made in Dreamina */
-  { src: 'scene2.webp', W: 2508, H: 2508, dir: 'חלקים-פיקניק/', parts: [
-    { img: 'p1.webp', name: 'הצהוב בפרח הוורוד', hits: [{ x: 2298, y: 2023, s: 130 }, { x: 2383, y: 2138, s: 130 }, { x: 2223, y: 2303, s: 130 }, { x: 0, y: 1980, s: 120 }, { x: 15, y: 2335, s: 120 }] },
-    { img: 'p2.webp', name: 'החורים בכפתור העץ', hits: [{ x: 1453, y: 2240, s: 140 }] },
-    { img: 'p3.webp', name: 'הספרה בשעון הכיס', hits: [{ x: 810, y: 1704, s: 72 }, { x: 890, y: 1784, s: 72 }] },
-    { img: 'p4.webp', name: 'הניט בסל הפיקניק', hits: [{ x: 234, y: 1274, s: 80 }] },
-    { img: 'p5.webp', name: 'הכוכב בפנס', hits: [{ x: 2326, y: 870, s: 80 }] },
-    { img: 'p6.webp', name: 'העיטור הזהוב בספר', hits: [{ x: 1082, y: 1356, s: 110 }] },
-    { img: 'p7.webp', name: 'הכפתור על המצלמה', hits: [{ x: 992, y: 1592, s: 75 }] },
-    { img: 'p8.webp', name: 'חוד העיפרון', hits: [{ x: 1500, y: 1930, s: 75 }] },
-    { img: 'p9.webp', name: 'החיפושית על העלה', hits: [{ x: 1256, y: 2100, s: 90 }] },
-    { img: 'p10.webp', name: 'העיגול על הרכבת', hits: [{ x: 2116, y: 1918, s: 80 }] },
-    { img: 'p11.webp', name: 'החוד של הסביבון', hits: [{ x: 2044, y: 2362, s: 80 }] }
+  /* Ayelet 22.12.26: the prison warden's room (same room, dark story picture) - one picture for every audience.
+     Pieces cut from the picture itself (cut_warden.py), hits in its own pixels (4096x3062: 4 quarters upscaled in Dreamina and joined, final.py); micro close-ups */
+  /* Ayelet 22.12.26: same file names as the old meal picture (scene.webp, חלקים-מצוירים/) - the filters already approved these addresses */
+  { src: 'scene.webp', W: 4096, H: 3062, dir: 'חלקים-מצוירים/', parts: [
+    { img: '01.webp', name: 'השפיץ של המגדל בציור', hits: [{ x: 3011, y: 64, s: 50 }] },
+    { img: '02.webp', name: 'הקישוט שבתחתית השעון', hits: [{ x: 3668, y: 669, s: 50 }] },
+    { img: '03.webp', name: 'המרכז של מחוגי השעון', hits: [{ x: 3681, y: 271, s: 35 }] },
+    { img: '04.webp', name: 'השפיץ של מנורת הזהב', hits: [{ x: 3906, y: 630, s: 35 }] },
+    { img: '06.webp', name: 'הארובה של הרכבת', hits: [{ x: 2192, y: 2421, s: 44 }] },
+    { img: '07.webp', name: 'חתיכה מהחישורים של גלגל הרכבת', hits: [{ x: 2177, y: 2713, s: 60 }, { x: 1987, y: 2731, s: 60 }, { x: 2076, y: 2722, s: 60 }, { x: 1759, y: 2766, s: 60 }, { x: 1624, y: 2787, s: 60 }, { x: 1461, y: 2816, s: 60 }, { x: 1346, y: 2828, s: 60 }] },
+    { img: '08.webp', name: 'הסמל על כובע הסוהר', hits: [{ x: 2771, y: 1583, s: 44 }, { x: 382, y: 1084, s: 44 }] },
+    { img: '09.webp', name: 'הפייה של הקומקום', hits: [{ x: 2883, y: 1871, s: 53 }] },
+    { img: '10.webp', name: 'הכפתור על המכסה של המלחייה', hits: [{ x: 2298, y: 1208, s: 32 }] },
+    { img: '12.webp', name: 'השיניים של המזלג', hits: [{ x: 2162, y: 1433, s: 53 }] },
+    { img: '13.webp', name: 'הפרחים על העציץ הכחול', hits: [{ x: 67, y: 1062, s: 74 }] }
   ] }
+  /* Ayelet 22.12.26 "one picture only": the picnic picture (scene2) was taken out */
 ];
 /* Ayelet 16.12.26 - a secular game (?aud=secular) gets the same meal with a mother, girls and a puppy; every close-up is in the same place */
-if (new URLSearchParams(location.search).get('aud') === 'secular') SCENES[0].src = 'scene-secular.webp';
+/* (Ayelet 22.12.26: no secular version any more - the warden's room fits everyone) */
 document.getElementById('scene').src = SCENES[0].src;
 /* Ayelet 20.12.26 "picture 2 comes empty": the second big picture is loaded already now, in the background, so it is
    ready when its turn comes (before, it began loading only then, and a slow phone showed an empty frame) */
 SCENES.forEach(sc => { sc.pre = new Image(); sc.pre.src = sc.src; });
 /* short test version (?quick=1): 2 details from the first picture and 1 from the second */
-if (PINI_EMBED.quick) { SCENES[0].parts.length = 2; SCENES[1].parts.length = 1; }
+if (PINI_EMBED.quick) { SCENES[0].parts.length = 3; }
 /* one list of all the details, each knowing its picture */
 const PARTS = [];
 SCENES.forEach((sc, k) => sc.parts.forEach(p => PARTS.push(Object.assign(p, { scene: k }))));
