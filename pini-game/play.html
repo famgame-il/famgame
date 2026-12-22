@@ -18,7 +18,7 @@ body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse
 body.explain{background:var(--navy) url('תמונות/רחוב-לילה.webp') center/cover no-repeat}
 body.explain:before{background:linear-gradient(#0f1a3aaa,#0f1a3add)}
 #main{position:fixed;inset:0;overflow-y:auto;display:flex;justify-content:center}
-.wrap{width:100%;max-width:480px;padding:16px 16px 40px}
+.wrap{width:100%;max-width:480px;padding:16px 16px 96px}
 .top{text-align:center}
 .top img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:top;border:3px solid var(--gold)}
 .top h1{font-size:32px;margin-top:4px}
@@ -45,7 +45,8 @@ body.explain:before{background:linear-gradient(#0f1a3aaa,#0f1a3add)}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 #stageBox{position:fixed;inset:0;z-index:20;background:#000}
 #stageBox iframe{width:100%;height:100%;border:0;display:block}
-.ctl{top:8px;bottom:auto;left:8px;padding:5px;gap:5px}
+/* Ayelet 22.12.26 ("the pause / continue buttons hide the score"): the manager's buttons at the bottom, not on top */
+.ctl{top:auto;bottom:8px;left:8px;padding:5px;gap:5px}
 .ctl button{padding:7px 10px;font-size:14px}
 .ctl .info{display:none}
 /* during a test only a small ⚙️ in the bottom corner, so the time and the text stay visible (22.12.26) */
@@ -338,15 +339,39 @@ function parkNext(s){
   parked.allow = 'autoplay';
   // out of sight in the stage box (the box itself stays invisible while nothing is shown - stageFrame)
   parked.setAttribute('style', 'position:absolute;inset:0;visibility:hidden;pointer-events:none');
+  parked.dataset.born = Date.now();
   parked.src = PG.STAGES[1].url + '?embed=1&park=1' + (s.quick ? '&quick=1' : '') + '&seed=' + encodeURIComponent(s.gameId + '-' + next) +
     ((PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? '&aud=secular' : '');
   $('stageBox').appendChild(parked);
 }
 /* ---------- the stage page, inside a frame ---------- */
+/* the stage page really loaded: our page (same site) with its game part. A phone's network or filter error page belongs
+   to another origin (reading it throws), and a page still waiting for the network has no PINI_EMBED yet */
+function stageOk(f){
+  try{ return !!(f.contentWindow && f.contentWindow.PINI_EMBED); }catch(e){ return false; }
+}
+/* Ayelet 22.12.26: a stage that did not load within 8 seconds is loaded again (up to 6 times), with a short note -
+   the stage pages join their stage's clock where it is (t0), so a late load loses nothing but the seconds */
+setInterval(()=>{
+  const f = iframe;
+  if(!f || f.dataset.ending || f.dataset.parked === '1' || stageOk(f)) return;
+  const n = +f.dataset.retry || 0;
+  if(Date.now() - (+f.dataset.born || 0) < 8000 || n >= 6) return;
+  f.dataset.retry = n + 1;
+  f.dataset.born = Date.now();
+  f.src = f.src.replace(/&retry=\d+/, '') + '&retry=' + (n + 1);
+  PG.gate('📶 החיבור בטלפון איטי<br><small>טוענים שוב את השלב…</small>');
+}, 2000);
 function stageFrame(s){
   const want = joined() && s.phase === 'stage' && stageView(s) === 'play';
   const k = s.gameId + ':' + s.step;
   /* the stage that was opened ahead (parkNext) starts now: it is shown and hears the stage's start */
+  /* Ayelet 22.12.26 ("black screen in the balloons", "the server's IP address could not be found" on a phone): a parked
+     stage that did not load is dropped, and a new one is opened below */
+  if(want && parked && parked.dataset.k === k && !stageOk(parked) && Date.now() - (+parked.dataset.born || 0) > 6000){
+    parked.remove();
+    parked = null;
+  }
   if(want && parked && parked.dataset.k === k && (!iframe || iframe.dataset.k !== k)){
     if(iframe) iframe.remove();
     iframe = parked;
@@ -373,6 +398,7 @@ function stageFrame(s){
     // once the stage page is loaded, tell it again whether the game is paused
     iframe.onload = ()=>{ sentPause = null; iframe.dataset.intro = ''; iframe.dataset.cuts = ''; refresh(S); };
     iframe.src = PG.STAGES[s.stage].url + '?embed=1' + (s.quick ? '&quick=1' : '') + PG.sharedArgs(s) + ((PININET.audience || new URLSearchParams(location.search).get('aud')) === 'secular' ? '&aud=secular' : '');
+    iframe.dataset.born = Date.now();
     $('stageBox').appendChild(iframe);
     sentPause = null;
   }

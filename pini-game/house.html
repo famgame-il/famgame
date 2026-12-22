@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>משחק הבלש — הבית וחדר הקוד</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <!-- Ayelet 22.12.26 - stage 4 (the captor's house: when do we break in?) and stage 5 (the code room).
      One page for both, ?part=house or ?part=code. The pictures use old approved file names (the filters already know them):
      the house = דוגמה-חדות/scene2.webp (was the picnic), the code room = דוגמה-חדות/scene-secular.webp (was the secular meal). -->
@@ -47,6 +47,12 @@ body{background:#1c0f12;font-family:Rubik,Arial,sans-serif;color:#fff;display:fl
 .slots span.bad{background:#b3283a;border-color:#ff9a9a;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .pop{position:fixed;z-index:50;font-size:40px;transform:translate(-50%,0);pointer-events:none;animation:popUp .9s ease-out forwards}
+.cheer{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1430b0;pointer-events:none;transition:opacity .5s}
+.cheer.out{opacity:0}
+.cheer .ic{font-size:110px;animation:jump .55s ease-in-out infinite alternate}
+.cheer .tx{margin-top:10px;font:900 34px Rubik,Arial,sans-serif;color:#ffd77a;text-shadow:0 3px 10px #000}
+@keyframes jump{from{transform:translateY(0) scale(1)}to{transform:translateY(-28px) scale(1.12)}}
+.pop{animation-fill-mode:both}
 @keyframes popUp{0%{opacity:0;transform:translate(-50%,10px) scale(.4)}25%{opacity:1;transform:translate(-50%,-30px) scale(1.25)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
 .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;direction:ltr}
 .pad button{padding:12px 0;font:inherit;font-size:24px;font-weight:800;border:0;border-radius:12px;background:#3b2a2a;color:#fff;box-shadow:0 3px 0 #000;cursor:pointer}
@@ -289,13 +295,37 @@ function send(){
   $('msg').innerHTML = PART === 'house' ? `התשובה שלכם נשמרה: <b>יום ${mine}</b>. מחכים שכל הקבוצות יענו, ואז הפתרון.` :
     `🔓 <b>הדלת נפתחה!</b> פיצחתם את הקוד ${mine}${wrongs ? ` (עם ${wrongs} ניחושים לא נכונים)` : ''}. מחכים שכל הקבוצות יסיימו.`;
   if($('hintBtn')) $('hintBtn').hidden = true;
+  if(PART === 'code') cheer();
+  // (the code room: 'ok' = this team really opened the door - Pini's "first to finish" line)
+  if(PART === 'code') PINI_EMBED.ans('ok');
   PINI_EMBED.ans('a');
+}
+/* the door opened: a big jumping 🔓 with "you cracked the code!" and 🎉 around it, for 3.5 seconds */
+function cheer(){
+  const c = document.createElement('div');
+  c.className = 'cheer';
+  c.innerHTML = '<div class="ic">🔓</div><div class="tx">פיצחתם את הקוד!</div>';
+  document.body.appendChild(c);
+  for(let k = 0; k < 8; k++){
+    const d = document.createElement('div');
+    d.className = 'pop';
+    d.textContent = ['🎉', '✨', '🥳', '⭐'][k % 4];
+    d.style.left = (12 + Math.random()*76) + '%';
+    d.style.top = (30 + Math.random()*40) + '%';
+    d.style.animationDelay = (k*0.18) + 's';
+    d.style.zIndex = 70;
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 2600);
+  }
+  setTimeout(()=>{ c.classList.add('out'); setTimeout(()=>c.remove(), 500); }, 3500);
 }
 PINI_EMBED.current = ()=>sent ? score : 0;
 
 /* ---------- the clock: every phone and the projector on the same second ---------- */
 const playEnd = ()=>{
-  const cut = PINI_EMBED.cuts && PINI_EMBED.cuts.a != null ? T0 + +PINI_EMBED.cuts.a : Infinity;
+  /* Ayelet 22.12.26 ("it said you cracked the code, and a second later it was gone"): when every team answered,
+     3 more seconds to enjoy it before the solution (the same on every screen) */
+  const cut = PINI_EMBED.cuts && PINI_EMBED.cuts.a != null ? T0 + +PINI_EMBED.cuts.a + 3000 : Infinity;
   return Math.min(T0 + S.secs*1000, cut);
 };
 PINI_EMBED.onCuts = ()=>{ if(phase === 'play' && PINI_EMBED.cuts.a != null && $('msg')){ $('msg').hidden = false; $('msg').innerHTML = '✅ כל הקבוצות ענו! עוד רגע הפתרון.'; } };

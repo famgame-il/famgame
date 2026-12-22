@@ -26,7 +26,7 @@ PG.STAGES = [
    lines: ['מתי האיש לא בבית יותר מחצי שעה?', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
   /* Ayelet 22.12.26: stage 5 - the code room: 5 digits drawn in the room, up to 6 minutes, a hint a minute from
      minute 2, then every digit circled on the picture */
-  {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 32,
+  {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 50,
    /* Ayelet 22.12.26: Pini leads from the house to the code room - we know when, now the code of the locked door */
    /* (Ayelet: no video - Pini's bubble says it when the house stage is over) */
    say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים: ביום רביעי, ב־10:15.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
@@ -87,7 +87,8 @@ PG.FLOW = [
   {k: 'video', file: 'סרטון/פתיחה.mp4'},
   {k: 'recap', stage: 0}, {k: 'stage', stage: 0}, {k: 'score', stage: 0},
   {k: 'video', file: 'סרטון/שלב-2.mp4'},
-  {k: 'recap', stage: 1}, {k: 'stage', stage: 1}, {k: 'score', stage: 1},
+  /* Ayelet 22.12.26: no "let's understand again" before the market - its video already explains it */
+  {k: 'stage', stage: 1}, {k: 'score', stage: 1},
   {k: 'video', file: 'סרטון/שלב-3.mp4'},
   {k: 'recap', stage: 2}, {k: 'stage', stage: 2}, {k: 'score', stage: 2},
   /* Ayelet 22.12.26: the transition video (Pini at the park, "more than half an hour") and right after it the house
@@ -102,6 +103,10 @@ PG.RECAP_SECS = 20;     // "let's understand again" waits this long, unless the 
 PG.SCORE_SECS = 30;     // the stage score waits this long, unless the projector presses "continue" (Ayelet 15/12: 25 seconds; 20/12: 30, and never while Pini talks)
 PG.WIN_SECS = 16;       // the winners reveal clock
 PG.LINE_GAP = 1.8;      // seconds between the numbered lines of the recap
+/* Ayelet 22.12.26 ("no time to read it, he talked while I read, it was a mess"): in an explanation with Pini's bubble
+   (st.say) first only the bubble while he says it, then the numbered lines, one every 3.5 seconds */
+PG.SAY_SECS = 17;
+PG.SAY_LINE_GAP = 3.5;
 PG.MAX_PLAYERS = 12;
 /* Ayelet 21.12.26 "either until the time is up, or everyone answered - then it moves on": once every team still
    playing answered the current question, it ends this many ms later (a moment to see "everyone answered") */
@@ -151,10 +156,21 @@ PG.hostStale = (s, l)=>{
   /* Ayelet 21.12.26 "the little Pini talked over the opening video": the waiting-room lines (welcome, "a team joined")
      are not said once the game started */
   if(s && s.phase !== 'lobby' && (l.moment === 'welcome' || l.moment === 'teamJoined')) return true;
+  /* a ready sentence belongs to its explanation step: after it, it is not said */
+  if(l.moment === 'say') return !!s && PG.sayStep(l) != null && (s.step | 0) > PG.sayStep(l);
   const m = /-(first|last)-(\d)$/.exec(l.id || '');
   return !!m && !(s && s.phase === 'stage' && s.stage === +m[2]);
 };
 PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
+/* Ayelet 22.12.26 ("Pini's voice started long after the text", "the text is there twice"): the ready sentence of an
+   explanation (st.say) is asked for already on the score screen before it, so its voice is ready; it is kept and said
+   only when its explanation step opens ("...-say-<step>"), as voice only - the explanation shows the words */
+PG.sayStep = l=>{ const m = /-say-(\d+)$/.exec(l.id || ''); return m ? +m[1] : null; };
+PG.askSay = (s, step)=>{
+  const f = PG.FLOW[step];
+  if(!f || f.k !== 'recap' || !PG.STAGES[f.stage].say) return;
+  PG.talk(s, 'say-' + step, 'say', PG.STAGES[f.stage].say.join(' '));
+};
 
 /* a game bought on the site (over the server) is one game: once it left the waiting room it cannot start again */
 /* Ayelet 21.12.26: the "example faces" buttons are for testing only - a real family never sees them. They show on the
@@ -246,7 +262,8 @@ PG.hostUI = o=>{
     if(Date.now() - l.came > (hs ? 300000 : 60000) || PG.hostStale(st, l)) return next();
     busy = true;
     box.querySelector('.t').textContent = l.text;
-    box.classList.add('on');
+    // (a ready sentence: its words are on the explanation already - only the voice)
+    if(l.moment !== 'say') box.classList.add('on');
     let ended = false;
     const done = (now)=>{
       if(ended) return;
@@ -272,6 +289,19 @@ PG.hostUI = o=>{
   }
   PININET.onHost(l=>{
     if(!l.text || !mine(l)) return;
+    /* a ready sentence waits for its explanation step (up to 10 minutes), and is dropped once the game passed it */
+    const k = l.moment === 'say' ? PG.sayStep(l) : null;
+    if(k != null){
+      const t0 = Date.now();
+      const wait = ()=>{
+        const st = o.state && o.state();
+        if(!st || Date.now() - t0 > 600000 || (st.step | 0) > k) return;
+        if((st.step | 0) < k) return setTimeout(wait, 400);
+        q.push(Object.assign(l, {came: Date.now()}));
+        next();
+      };
+      return wait();
+    }
     q.push(Object.assign(l, {came: Date.now()}));
     next();
   });
@@ -310,11 +340,31 @@ class PiniEngine {
     this.run();
     this.send();
   }
+  /* Ayelet 22.12.26 ("everyone finished and it still waits", "the score is at 0 and nothing happens"): a browser slows
+     the clocks of a window that is not in front (down to once a minute), so the game's clock beats from a small worker,
+     which the browser does not slow; without workers - the usual clock */
   run(){
-    this.iv = setInterval(()=>this.tick(), 250);
-    this.beat = setInterval(()=>this.send(), 2000);
+    const beat = ms=>{
+      try{
+        const url = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0), ${ms})`], {type: 'text/javascript'}));
+        const w = new Worker(url);
+        URL.revokeObjectURL(url);
+        return {w, stop: ()=>w.terminate()};
+      }catch(e){ return null; }
+    };
+    const t = beat(250), b = beat(2000);
+    if(t && b){
+      t.w.onmessage = ()=>this.tick();
+      b.w.onmessage = ()=>this.send();
+      this.iv = t;
+      this.beat = b;
+    } else {
+      const i = setInterval(()=>this.tick(), 250), j = setInterval(()=>this.send(), 2000);
+      this.iv = {stop: ()=>clearInterval(i)};
+      this.beat = {stop: ()=>clearInterval(j)};
+    }
   }
-  stop(){ clearInterval(this.iv); clearInterval(this.beat); this.ch.close(); }
+  stop(){ this.iv.stop(); this.beat.stop(); this.ch.close(); }
   takeOver(){ if(this.yielded) this.claim = true; }
   /* another device runs this game too (its state reached this one). Only one may run it: the one that is further
      on (more steps), or - at the same step - the one opened or used last. The other one stops running the game and
@@ -326,10 +376,22 @@ class PiniEngine {
     const wins = r.gameId !== s.gameId ? r.lead.at > mine.at :
       (r.step | 0) > (s.step | 0) || ((r.step | 0) === (s.step | 0) && r.lead.at > mine.at);
     if(!this.yielded && !wins) return;
+    this.rivalAt = Date.now();
     if(!this.yielded){
       this.yielded = true;
-      clearInterval(this.iv);
-      clearInterval(this.beat);
+      this.iv.stop();
+      this.beat.stop();
+      /* Ayelet 22.12.26 (the game stood still after the other device was closed): the device that runs the game sends
+         its state every 2 seconds - when nothing came from it for 15 seconds, this device runs the game again */
+      clearInterval(this.watch);
+      this.watch = setInterval(()=>{
+        if(!this.yielded) return clearInterval(this.watch);
+        if(Date.now() - this.rivalAt > 15000){
+          clearInterval(this.watch);
+          this.claim = true;
+          this.send();
+        }
+      }, 3000);
     }
     this.s = r;
     try{ localStorage.setItem('pini-state', JSON.stringify(r)); }catch(e){}
@@ -340,6 +402,19 @@ class PiniEngine {
     if(!l.text || PG.hostStale(this.s, l)) return;
     if(l.moment === 'score' || l.moment === 'scoreLast') this.pendingUntil = 0;
     const add = ms=>{ this.hostUntil = Math.max(this.hostUntil, Date.now()) + ms + 2200; };
+    /* a ready sentence that came early: its length is kept, and the game waits for it only in its own step (go) */
+    const k = l.moment === 'say' ? PG.sayStep(l) : null;
+    if(k != null){
+      this.sayMs = this.sayMs || {};
+      const keep = ms=>{ this.sayMs[k] = ms; if(this.s.step === k) add(ms); };
+      if(!l.audio) return keep(PG.lineMs(l));
+      const b = new Audio();
+      b.preload = 'metadata';
+      b.onloadedmetadata = ()=>keep(isFinite(b.duration) ? b.duration * 1000 : PG.lineMs(l));
+      b.onerror = ()=>keep(PG.lineMs(l));
+      b.src = l.audio;
+      return;
+    }
     if(!l.audio) return add(PG.lineMs(l));
     const a = new Audio();
     a.preload = 'metadata';
@@ -416,6 +491,17 @@ class PiniEngine {
     if(m.t === 'ans' && s.phase === 'stage' && m.step === s.step && m.key && !s.paused){
       const k = String(m.key).slice(0, 20);
       s.cuts = s.cuts || {};
+      /* Ayelet 22.12.26 ("in every stage, say something funny about the team that finished first"): the first team
+         that answered in this stage (2+ teams) gets Pini's line - once a stage. In the code room only a team that
+         really opened the door counts ('ok'), not one that was locked out */
+      const firstKey = s.stage === 4 ? k === 'ok' : k !== 'ok';
+      if(firstKey && !(this.firstSaid && this.firstSaid[s.gameId + ':' + s.stage]) && s.players.length >= 2 && s.teams[m.id]){
+        this.firstSaid = this.firstSaid || {};
+        this.firstSaid[s.gameId + ':' + s.stage] = true;
+        const left = s.players.filter(id=>id !== m.id && s.teams[id]);
+        PG.talk(s, 'first-' + s.stage, 'firstDone', `ענתה ראשונה: ${PG.tname(s.teams[m.id])}, אחרי ${Math.round(PG.elapsed(s))} שניות. עוד לא ענו: ${PG.facts.list(s, left)}.`);
+      }
+      if(k === 'ok') return;
       if(s.cuts[k] != null) return;
       if(!this.ans || this.ans.step !== s.step) this.ans = {step: s.step};
       (this.ans[k] = this.ans[k] || {})[m.id] = true;
@@ -478,8 +564,12 @@ class PiniEngine {
     }
     if(f.k === 'winners') s.timer = this.clock(PG.WIN_SECS);
     this.send();
-    /* Ayelet 22.12.26: Pini says the bubble of a stage's explanation (st.say) in his own voice, word for word */
-    if(f.k === 'recap' && PG.STAGES[f.stage].say) PG.talk(s, 'say-' + step, 'say', PG.STAGES[f.stage].say.join(' '));
+    /* Ayelet 22.12.26: Pini says the bubble of a stage's explanation (st.say) in his own voice, word for word - asked
+       for one step early (the score before it), so the voice is ready when the explanation opens; asked again in the
+       explanation itself (the same request - nothing new is made) for a game that jumped straight to it */
+    PG.askSay(s, step + 1);
+    PG.askSay(s, step);
+    if(this.sayMs && this.sayMs[step]){ this.hostUntil = Math.max(this.hostUntil, Date.now()) + this.sayMs[step] + 2200; }
     /* Pini: the stage results, the winners, and one line to every team's phone at the end */
     if(f.k === 'score'){
       const last = f.stage === PG.STAGES.length - 1;
@@ -597,7 +687,7 @@ PG.recapHTML = s=>{
       .pini-say .b:before{content:'';position:absolute;right:-12px;top:40%;border:12px solid transparent;border-left-color:#fff;border-right:0}</style>
     <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${st.say.map(PG.esc).join('<br>')}</div></div>
     <div class="recap-st">${st.icon} ${st.name}</div>
-    <ol class="lines">${st.lines.map((l, i)=>`<li data-i="${i + 1}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
+    <ol class="lines">${st.lines.map((l, i)=>`<li data-at="${PG.SAY_SECS + i*PG.SAY_LINE_GAP}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
     <div class="auto" id="autoNote"></div></div>`;
   return `<div class="recap"><div class="recap-ic">${st.icon}</div>
     <h1>בואו נבין שוב מהר<br>מה צריך לעשות</h1><div class="recap-st">${st.name}</div>
@@ -620,7 +710,7 @@ PG.dogDemo = ()=>`<style>.dogdemo{position:relative;display:flex;gap:18px;align-
   <div class="dogsay" id="ddSay">👆 הנה היא! הכפה מצוירת על התליון שעל הצוואר של הכלב. לוחצים בדיוק שם.</div>`;
 PG.recapUpdate = s=>{
   const el = PG.elapsed(s);
-  document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= 0.6 + (+li.dataset.i)*PG.LINE_GAP));
+  document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= (li.dataset.at != null ? +li.dataset.at : 0.6 + (+li.dataset.i)*PG.LINE_GAP)));
   // the dog example: the big picture with line 1, the close-up a moment later, the circle with line 2
   [['ddBig', 0.6], ['ddSmall', 2.4], ['ddRing', 0.6 + PG.LINE_GAP + 1.5], ['ddSay', 0.6 + PG.LINE_GAP + 1.5]].forEach(([id, t])=>{ const e = PG.$(id); if(e) e.classList.toggle('on', el >= t); });
   // Ayelet 21.12.26 "the red arrow from the small picture to the big one is gone": as in the stage's own explanation
@@ -1306,7 +1396,7 @@ PG.syncVideo = (v, s, o)=>{
 };
 
 /* "you can press only after Pini finishes" - a short note instead of moving on (like Elkana's elkGate) */
-PG.gate = ()=>{
+PG.gate = html=>{
   let t = PG.$('piniToast');
   if(!t){
     t = document.createElement('div');
@@ -1315,7 +1405,7 @@ PG.gate = ()=>{
     t.style.cssText = 'position:fixed;z-index:10000;top:18px;left:50%;transform:translateX(-50%);background:#fff8e6;color:#1d2440;border:3px solid #e8b45a;border-radius:18px;padding:10px 18px;font:800 18px Rubik,Arial,sans-serif;text-align:center;box-shadow:0 6px 18px #0008;direction:rtl;transition:opacity .3s';
     document.body.appendChild(t);
   }
-  t.innerHTML = '⏳ אפשר ללחוץ רק אחרי שפיני מסיים לדבר<br><small>עוד רגע ממשיכים 🙂</small>';
+  t.innerHTML = typeof html === 'string' ? html : '⏳ אפשר ללחוץ רק אחרי שפיני מסיים לדבר<br><small>עוד רגע ממשיכים 🙂</small>';
   t.style.opacity = 1;
   clearTimeout(t._h);
   t._h = setTimeout(()=>{ t.style.opacity = 0; }, 2800);
@@ -1361,15 +1451,49 @@ PG.ask = (q, btns)=>{
   document.body.appendChild(w);
   row.firstChild.focus();
 };
+/* Ayelet 22.12.26 ("if something is hidden, they can move the buttons"): the buttons' bar is dragged by its ⠿ (or by
+   its empty edge) anywhere on the screen; the place is kept for this device. A drag never presses a button */
+PG.dragBar = bar=>{
+  const KEY = 'pini-ctl-pos-' + (document.body.dataset.page || location.pathname.split('/').pop());
+  const place = (x, y)=>{
+    const r = bar.getBoundingClientRect();
+    x = Math.max(0, Math.min(innerWidth - r.width, x));
+    y = Math.max(0, Math.min(innerHeight - r.height, y));
+    Object.assign(bar.style, {left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto'});
+    return [x, y];
+  };
+  try{ const p = JSON.parse(localStorage.getItem(KEY) || 'null'); if(p) requestAnimationFrame(()=>place(p[0], p[1])); }catch(e){}
+  let st = null;
+  bar.addEventListener('pointerdown', e=>{
+    if(e.target.closest('button') && !e.target.closest('.grip')) return;
+    const r = bar.getBoundingClientRect();
+    st = {dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId};
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add('dragging');
+    e.preventDefault();
+  });
+  bar.addEventListener('pointermove', e=>{ if(st && e.pointerId === st.id) st.at = place(e.clientX - st.dx, e.clientY - st.dy); });
+  const end = e=>{
+    if(!st || e.pointerId !== st.id) return;
+    if(st.at) try{ localStorage.setItem(KEY, JSON.stringify(st.at)); }catch(x){}
+    st = null;
+    bar.classList.remove('dragging');
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  // a turned phone / a resized window: keep it on the screen
+  addEventListener('resize', ()=>{ if(bar.style.top) place(parseFloat(bar.style.left), parseFloat(bar.style.top)); });
+};
 /* ---------- the host's buttons: stop / continue, and one button that moves on ---------- */
 PG.mountControls = (engine, o)=>{
   const bar = document.createElement('div');
   bar.className = 'ctl';
-  bar.innerHTML = `<button class="stop" id="cPause">⏸️ עצור</button><button class="go" id="cGo"></button><button id="cBack" hidden>⏮️ חזור להתחלה</button>
+  bar.innerHTML = `<span class="grip" title="גוררים כדי להזיז">⠿</span><button class="stop" id="cPause">⏸️ עצור</button><button class="go" id="cGo"></button><button id="cBack" hidden>⏮️ חזור להתחלה</button>
     <button id="cNew" hidden>🔄 משחק חדש</button><button id="cMenu" hidden>⚙️</button><span class="info" id="cInfo"></span>`;
   (o && o.parent || document.body).appendChild(bar);
+  PG.dragBar(bar);
   // a device that stepped back for another one (PiniEngine.rival): its manager pressed a button, so it runs the game
-  bar.addEventListener('click', ()=>engine.takeOver && engine.takeOver(), true);
+  bar.addEventListener('click', e=>e.target.closest('button') && engine.takeOver && engine.takeOver(), true);
   const s = ()=>engine.s;
   /* Ayelet 16.12.26: every host button asks first ("are you sure all the teams understood? continue or stop?") */
   const NO = {t: '✖ ביטול'};
