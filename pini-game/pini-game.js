@@ -68,6 +68,8 @@ PG.STAGE_FILES = [
   aud=>['house.html', 'דוגמה-חדות/scene2.webp'],
   aud=>['house.html', 'דוגמה-חדות/scene-secular.webp']
 ];
+/* the length of every video, in seconds (the game does not wait for a stuck video much longer than this) */
+PG.VID_SECS = {'סרטון/פתיחה.mp4': 56, 'סרטון/שלב-2.mp4': 29, 'סרטון/שלב-3.mp4': 28, 'חומרים/זירה-פארק.mp4': 43, 'סרטון/הכרזה.mp4': 25};
 PG._fetched = {};
 PG.prefetch = async (s, aud)=>{
   if(!s || s.step == null || s.phase === 'stage') return;
@@ -79,7 +81,10 @@ PG.prefetch = async (s, aud)=>{
   const files = await PG.STAGE_FILES[nxt.stage](aud);
   let k = 0;
   // 4 at a time, quietly, so the video that plays now is not slowed down
-  const worker = async ()=>{ while(k < files.length){ const f = files[k++]; try{ await (await fetch(encodeURI(f), {priority: 'low'})).blob(); }catch(e){} } };
+  /* Ayelet 22.12.26 ("the video is stuck on the moon"): on a slow phone the files of the next stage took the line the
+     video needs - so while a video plays and is not fully loaded, the files wait */
+  const vidWait = ()=>[...document.querySelectorAll('video')].some(v=>!v.paused && v.readyState < 4);
+  const worker = async ()=>{ while(k < files.length){ while(vidWait()) await new Promise(r=>setTimeout(r, 1500)); const f = files[k++]; try{ await (await fetch(encodeURI(f), {priority: 'low'})).blob(); }catch(e){} } };
   await Promise.all([worker(), worker(), worker(), worker()]);
 };
 PG.FLOW = [
@@ -629,6 +634,10 @@ class PiniEngine {
       PG.talk(s, 'welcome', 'welcome', n ? `כבר הצטרפו ${n} קבוצות. מחכים לשאר הקבוצות.` : 'עוד אין קבוצות. מחכים שהקבוצות יצטרפו מהטלפונים.');
     }
     if(s.paused) return;
+    /* Ayelet 22.12.26 ("the video is stuck on the moon"): a video that never got to its end on the device that runs the
+       game (stuck, blocked) does not hold the game - 20 seconds after its length, the game moves on */
+    if(s.phase === 'video' && s.video && s.video.playing && PG.VID_SECS[s.video.file] &&
+      s.video.t + (Date.now() - s.video.at)/1000 > PG.VID_SECS[s.video.file] + 20){ this.next(); return; }
     /* never move on while Pini talks (the projector's "continue" still can) */
     const hold = this.talking();
     if(s.timer && PG.left(s) <= 0 && (s.phase === 'recap' || s.phase === 'score' || s.phase === 'stage')){ if(!hold) this.next(); return; }
@@ -1374,10 +1383,21 @@ PG.syncVideo = (v, s, o)=>{
     if(!o.host) PG.videoDrift(v, s);
     // (checked again every second, also when no new state arrives)
     v._sync = s;
-    if(!o.host && !v._syncT) v._syncT = setInterval(()=>{
+    if(!v._syncT) v._syncT = setInterval(()=>{
       const st = v._sync;
-      if(st && st.phase === 'video' && st.video && st.video.playing && !v.paused) PG.videoDrift(v, st);
+      const on = st && st.phase === 'video' && st.video && st.video.playing && !v.paused;
+      if(on && !o.host) PG.videoDrift(v, st);
       else v.playbackRate = 1;
+      /* Ayelet 22.12.26 ("stuck on the moon, it doesn't move"): a video that stood still 7 seconds while it should
+         play (the phone's line got stuck) asks for its file again from the same point, at most once in 20 seconds */
+      if(!on || v.ended){ v._lastT = null; return; }
+      if(v._lastT !== v.currentTime){ v._lastT = v.currentTime; v._movedAt = Date.now(); return; }
+      if(Date.now() - v._movedAt > 7000 && Date.now() - (v._kickAt || 0) > 20000){
+        v._kickAt = Date.now();
+        const t = v.currentTime;
+        v.load();
+        v.addEventListener('loadedmetadata', ()=>{ try{ v.currentTime = t; }catch(e){} v.play().catch(()=>{}); }, {once: true});
+      }
     }, 1000);
     if(v.paused && !v.ended){
       v.play().then(()=>{ v.dataset.blocked = ''; }).catch(()=>{

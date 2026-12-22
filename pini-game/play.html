@@ -87,19 +87,22 @@ let S = null, engine = null, ctlUpdate = null, built = '', canHost = false, ifra
    (claimHost), never just by being the first. waitHost = the team pressed "ready" while nobody manages yet: it joins by
    itself once a manager (or a projector) is there. mgrNote = a message under the manager button */
 let claimHost = false, waitHost = false, mgrNote = '';
-const client = new PiniClient(s=>{ S = s; render(); });
+let lastStateAt = Date.now();   // when the game's state last came (the manager's phone takes the game back if it stops)
+const client = new PiniClient(s=>{ S = s; lastStateAt = Date.now(); render(); });
 S = client.s;
 PG.hostUI({team: ()=>me.id, state: ()=>S});   // Pini talks live: lines to my team, and to everyone when there is no projector
 
 /* ---------- who runs the game ---------- */
 // (an engine that stepped back for another device - PiniEngine.rival - does not run the game)
 const amHost = ()=>!!engine && !engine.yielded;
-function becomeHost(){
+function becomeHost(resume){
   if(engine) return;
   localStorage.setItem('pini-phone-host', JSON.stringify({id: me.id, beat: Date.now()}));
+  if(resume) localStorage.setItem('pini-state', JSON.stringify(resume));
   engine = new PiniEngine({kind: 'phone', hostTeam: me.id, videoTime: ()=>video.currentTime});
-  // an old, finished game left in this browser: start a new one
-  if(engine.s.phase !== 'lobby') engine.newGame();
+  // an old, finished game left in this browser: start a new one (not when the manager's phone takes its game back)
+  if(!resume && engine.s.phase !== 'lobby') engine.newGame();
+  if(resume) engine.send();
   ctlUpdate = PG.mountControls(engine, {mini: true});
 }
 setInterval(()=>{
@@ -130,6 +133,14 @@ setInterval(()=>{
   if(waitHost && !joined() && S && (PG.screenAlive() || PG.phoneHost())){
     waitHost = 'soon' === waitHost ? false : 'soon';
     if(!waitHost){ mgrNote = ''; ready(); }
+  }
+  /* Ayelet 22.12.26 ("I opened the link again in a new page, the video ended and it is stuck on a black page"): the
+     manager's phone opened again (a new page, the old one closed or asleep) - nobody runs the game. When this team is
+     the game's manager and no new state came for 12 seconds, this page takes the game back from where it stood */
+  if(!engine && joined() && S && S.phase !== 'lobby' && S.hostKind === 'phone' && S.hostTeam === me.id &&
+    !PG.screenAlive() && Date.now() - lastStateAt > 12000){
+    lastStateAt = Date.now();
+    becomeHost(JSON.parse(JSON.stringify(S)));
   }
 }, 1000);
 /* who already manages the game (a message for a team that presses "I manage the game"), or '' when nobody does */
