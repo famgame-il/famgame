@@ -184,6 +184,7 @@ function buildPanel(){
     panel.innerHTML = `<div class="note" style="font-size:15px">מקישים ספרה אחרי ספרה, <b>בסדר הנכון</b>. ספרה נכונה במקום הנכון מקבלת ✅. <b>לכל ספרה יש ${TRIES} ניסיונות, וכל טעות מורידה ${WRONG_PTS} נקודות!</b></div>
       <div class="slots" id="slots">${'<span></span>'.repeat(5)}</div><div class="zoomTip" id="triesNote"></div>
       <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>
+      <button class="btn" id="codeBtn" hidden>🔑 זה הקוד!</button>
       <div class="note" id="msg" hidden></div>
       <button class="btn hint" id="hintBtn" disabled>💡 תן לי רמז</button><div class="hints" id="hints"></div>`;
     $('pad').onclick = e=>{
@@ -195,10 +196,14 @@ function buildPanel(){
         slot.textContent = b.dataset.n;
         slot.classList.add('good');
         pop(slot, '✅');
-        if(mine.length === 5) send();
+        /* Ayelet 22.12.26: all 5 in - they confirm with "this is the code" (the stage ends when every team did) */
+        if(mine.length === 5){
+          $('codeBtn').hidden = false;
+          $('pad').style.opacity = '.4';
+        }
       } else {
         wrongs++;
-        /* Ayelet 22.12.26: up to 3 tries for every digit - the 3rd mistake on the same digit locks the door */
+        /* Ayelet 22.12.26: up to 2 tries for every digit - the 2nd mistake on the same digit locks the door */
         tries[pos] = (tries[pos] || 0) + 1;
         slot.textContent = b.dataset.n;
         slot.classList.add('bad');
@@ -217,6 +222,7 @@ function buildPanel(){
     };
   }
   if($('sendBtn')) $('sendBtn').onclick = send;
+  if($('codeBtn')) $('codeBtn').onclick = send;
 }
 /* how many tries are left for the digit they are on now */
 function triesNote(){
@@ -277,6 +283,7 @@ function send(){
     $('sendBtn').textContent = '✔ נשלח!';
     $('sendBtn').disabled = true;
   }
+  if($('codeBtn')) $('codeBtn').hidden = true;
   if($('days')) [...$('days').children].forEach(x=>x.disabled = true);
   $('msg').hidden = false;
   $('msg').innerHTML = PART === 'house' ? `התשובה שלכם נשמרה: <b>יום ${mine}</b>. מחכים שכל הקבוצות יענו, ואז הפתרון.` :
