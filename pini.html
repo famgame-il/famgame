@@ -7,7 +7,7 @@
 <link rel="preload" as="image" href="pini-hero-phone.webp" media="(max-width:760px)" fetchpriority="high">
 <link rel="preload" as="image" href="pini-hero.webp" media="(min-width:761px)" fetchpriority="high">
 <title>פיני הבלש: יש לנו נעדר! ורק אתם יכולים למצוא אותו</title>
-<meta name="description" content="משחק קבוצתי לכל האירועים: יום הולדת, מסיבת רווקות, סבא וסבתא עם הנכדים, ערב גיבוש. פיני הבלש מוביל אתכם בשלושה מבחנים כדי למצוא את מי שנעלם.">
+<meta name="description" content="משחק קבוצתי לכל האירועים: יום הולדת, מסיבת רווקות, סבא וסבתא עם הנכדים, ערב גיבוש. חדר בריחה ממוחשב עם בלש AI: פיני הבלש מוביל אתכם בשלושה מבחנים ובחדר בריחה, כדי למצוא את מי שנעלם.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -90,7 +90,10 @@ b{color:var(--gold)}
 .who{display:flex;justify-content:center;gap:8px;margin-top:18px}
 .who button{font:inherit;font-weight:600;padding:8px 16px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:#f7e3c4;cursor:pointer}
 .who button.sel{background:var(--gold);color:#0b1a37}
-.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.story .tag{display:inline-block;margin:4px 0 10px;padding:6px 18px;border:2px solid var(--gold);border-radius:999px;color:#ffe2a6;font-size:20px;font-weight:700;background:#0b1a37cc}
+/* (Ayelet 23.12.26: 4 parts - two rows of two) */
+.stages{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin-top:28px}
+.stages .stage{flex:0 1 calc((100% - 24px)/2)}
 .stage{text-align:center;background:linear-gradient(180deg,#16305fdd,#0b1a37ee);border:2px solid var(--gold);border-radius:22px;padding:26px 20px 24px;box-shadow:0 10px 24px #0008,0 0 18px #e8b45a33}
 .stage .num{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2f5296,var(--navy));color:#fff3dc;font-family:Rubik,Arial,sans-serif;font-weight:700;font-size:30px;box-shadow:0 0 0 4px var(--gold),0 8px 14px #0008}
 .stage h3{font-size:30px;color:#fff3dc;margin-top:12px}
@@ -199,7 +202,8 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
   .pini h2{text-align:center}
   .pini .txt{text-align:center}
   .hats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .stages{grid-template-columns:1fr;gap:38px}
+  .stages{gap:38px}
+  .stages .stage{flex-basis:100%}
 
 }
 /* Ayelet 14.12.26 - live site: the game is in trial ("בהרצה"), a link back to all the games, the order form */
@@ -267,12 +271,15 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 <section class="intro2">
   <div class="wrap story">
     <h1 class="big"><span>יש לנו נעדר!</span>ורק אתם יכולים למצוא אותו!</h1>
+    <!-- Ayelet 23.12.26: "add the words computerized escape room, AI" -->
+    <div class="tag">🔐 חדר בריחה ממוחשב, עם בלש AI שמנחה הכל בזמן אמת</div>
     <p>משחק קבוצתי מצחיק ומותח, שבו <b>הדמות המרכזית של האירוע</b> נעלמת,<br>ופיני הבלש מגייס את כל המשתתפים לחקירה.</p>
     <h3>איך משחקים?</h3>
     <ol>
       <li>הדמות המרכזית של האירוע נעלמת.</li>
       <li>פיני הבלש מגייס את כל הקבוצות לחקירה.</li>
       <li>שלושה מבחנים: <b>מהירות, ערנות וחדות</b>.</li>
+      <li>ובסוף משחררים את הנעדר, <b>כמו בחדר בריחה</b>.</li>
       <li>הקבוצה הכי בלשית מנצחת!</li>
     </ol>
     <a class="btn" href="#buy">לפרטים ולהזמנה</a>
@@ -286,7 +293,7 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
   <div class="wrap pini">
     <div class="txt">
       <h2>פיני הבלש צריך אתכם</h2>
-      <p>יש לנו נעדר, ופיני רוצה לראות שאתם בלשים אמיתיים לפני שיוצאים לחפש את המבוקש. שלושה מבחנים, והוא מסביר הכל בעצמו.</p>
+      <p>יש לנו נעדר, ופיני רוצה לראות שאתם בלשים אמיתיים לפני שיוצאים לחפש את המבוקש. שלושה מבחנים, ואז משחררים את הנעדר כמו בחדר בריחה. והוא מסביר הכל בעצמו.</p>
       <p>כל קבוצה משחקת מהטלפון שלה. מתאים לילדים ולמבוגרים ביחד.</p>
     </div>
     <div class="vid" id="siteVid"><!-- Ayelet 20.12.26: the Pini ad instead of the old Pini video --><video src="pini-ad.mp4" controls playsinline preload="none" poster="pini-ad-poster.webp"></video><p class="soon" hidden>הסרטון של פיני בהכנה</p></div>
@@ -310,8 +317,9 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
 <!-- ===== the three tests ===== -->
 <section id="game">
   <div class="wrap">
-    <h2>שלושה מבחנים</h2>
-    <p class="lead">לפני שיוצאים לחפש, פיני בודק אם אתם באמת בלשים. כל קבוצה עוברת שלושה מבחנים:</p>
+    <!-- Ayelet 23.12.26: three tests, then the last part, like an escape room -->
+    <h2>שלושה מבחנים וחדר בריחה</h2>
+    <p class="lead">קודם פיני בודק אם אתם באמת בלשים, בשלושה מבחנים. ואז יוצאים לשחרר את הנעדר, כמו בחדר בריחה.</p>
     <div class="stages">
       <div class="stage">
         <span class="num">1</span>
@@ -321,12 +329,18 @@ section:after,.hero:after{content:"";position:absolute;inset:0;z-index:0;pointer
       <div class="stage">
         <span class="num">2</span>
         <h3>ערנות</h3>
-        <p>פיני מראה תמונות ממצלמות האבטחה בשוק, בפארק ובשדרת החנויות, מלאות באנשים. כל קבוצה סופרת כמה פעמים מי שנעלם מופיע בתמונה וכותבת את המספר. בסוף הזמן רואים על המסך את התשובה ואת התוצאות של כל הקבוצות.</p>
+        <p>פיני מביא את מצלמת האבטחה של השוק, מלא באנשים שנכנסים ויוצאים. כל קבוצה סופרת כמה פעמים מי שנעלם מופיע, וזהירות: לא כל פרצוף מוכר זה הוא! בסוף הזמן רואים על המסך את התשובה ואת התוצאות של כל הקבוצות.</p>
       </div>
       <div class="stage">
         <span class="num">3</span>
         <h3>חדות</h3>
-        <p>פיני מראה תמונה אחת גדולה, ואז מגדיל בזכוכית המגדלת פרטים קטנים מתוכה: רק הקצה של מזלג, חתיכה של כפתור, פינה של מפה. כל קבוצה צריכה לזהות מה רואים בתמונה המוגדלת. מי שהעין שלו הכי חדה, מזהה ראשון!</p>
+        <p>פיני מראה תמונה אחת גדולה, ובצד חלק קטן מתוכה, מוגדל בזכוכית המגדלת: רק הקצה של מזלג, חתיכה של כפתור, פינה של מפה. כל קבוצה צריכה למצוא איפה החלק הזה מסתתר בתמונה הגדולה וללחוץ בדיוק עליו. מי שהעין שלו הכי חדה, מוצא ראשון!</p>
+      </div>
+      <!-- (Ayelet 23.12.26: the last part stays general, so the idea is not given away) -->
+      <div class="stage">
+        <span class="num">4</span>
+        <h3>כמו בחדר בריחה</h3>
+        <p>עברתם את המבחנים? עכשיו יוצאים לשחרר את הנעדר! מחפשים רמזים, מגלים מתי אפשר להגיע לבית של החוטף, ומפצחים את הקוד של הדלת הנעולה. נתקעתם? פיני עוזר עם רמזים.</p>
       </div>
     </div>
     <p class="final">ובסוף: הכרזה על הקבוצה הכי בלשית!</p>
