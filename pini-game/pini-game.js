@@ -69,7 +69,7 @@ PG.STAGE_FILES = [
   aud=>['house.html', 'דוגמה-חדות/scene-secular.webp']
 ];
 /* the length of every video, in seconds (the game does not wait for a stuck video much longer than this) */
-PG.VID_SECS = {'סרטון/פתיחה.mp4': 56, 'סרטון/שלב-2.mp4': 29, 'סרטון/שלב-3.mp4': 28, 'חומרים/זירה-פארק.mp4': 43, 'סרטון/הכרזה.mp4': 25};
+PG.VID_SECS = {'סרטון/פתיחה.mp4': 56, 'סרטון/שלב-2.mp4': 26, 'סרטון/שלב-3.mp4': 28, 'חומרים/זירה-פארק.mp4': 43, 'סרטון/הכרזה.mp4': 25};
 /* Ayelet 22.12.26: o.hd = the full videos from a folder "מקרן" beside them (e.g. סרטון/מקרן/פתיחה.mp4). Not used: the
    projector can get stuck too, so it plays the same light videos as the phones (her choice, the same day) */
 PG.vsrc = (file, o)=>o && o.hd ? file.replace(/([^/]+)$/, 'מקרן/$1') : file;
