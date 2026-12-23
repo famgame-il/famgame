@@ -26,6 +26,18 @@ body{background:#1c0f12;font-family:Rubik,Arial,sans-serif;color:#fff;display:fl
 #pic{position:relative;overflow:auto;background:#000;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 #pic .in{position:relative;width:100%}
 #pic img{display:block;width:100%;user-select:none;-webkit-user-drag:none}
+/* Ayelet 23.12.26 ("it is not clear that on Wednesday there is enough time"): the clinic parking ticket is printed
+   sharp over the picture, so its times can be read (sizes in cqw = hundredths of the picture's width) */
+#picIn{container-type:inline-size}
+#pic .ticket{position:absolute;left:49.5%;top:79.6%;width:7.6cqw;transform:translate(-50%,-50%) rotate(19deg);background:#fbf8ef;
+  color:#1b1b1b;border-radius:.3cqw;box-shadow:0 .2cqw .6cqw #0009;padding:1cqw .4cqw 1.1cqw;text-align:center;
+  font:800 .98cqw/1.3 Rubik,Arial,sans-serif;pointer-events:none}
+#pic .ticket .h{display:block;font-size:.9cqw;color:#1f7a3a;border-bottom:.08cqw dashed #9a9a9a;padding-bottom:.2cqw;margin-bottom:.2cqw}
+#pic .ticket b{color:#b3261e}
+/* and mom's appointment note on the fridge: the same check as last time (so it takes as long) */
+#pic .ticket.appt{left:86.3%;top:28%;width:6.6cqw;transform:translate(-50%,-50%) rotate(-2deg);background:#f7d64a;
+  font-size:.78cqw;border-radius:.1cqw;padding:.45cqw .4cqw .55cqw}
+#pic .ticket.appt .h{font-size:.85cqw;color:#1b1b1b;border-bottom-color:#7a6a20}
 #pic .ring{position:absolute;border:5px solid #ffe14a;border-radius:50%;box-shadow:0 0 0 3px #000a,0 0 18px #ffe14a;transform:translate(-50%,-50%) scale(.3);opacity:0;transition:all .45s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
 #pic .ring.on{transform:translate(-50%,-50%) scale(1);opacity:1}
 #pic .ring.old{border-color:#ffffffaa;box-shadow:0 0 0 2px #0008}
@@ -114,7 +126,7 @@ const STAGE = {
       {x: 1445, y: 505, r: 75, t: 'חמישי – מועדון הטניס: המגרשים סגורים לשיפוץ עד 30.12.'},
       {x: 1048, y: 835, r: 68, t: 'שישי – שטיפה מהירה, רק 10 דקות. פחות מחצי שעה.'},
       {x: 1440, y: 262, r: 62, t: 'רביעי – תור של אמא במרפאת העיניים, בדיקה 2 מתוך 3. רואים את ימי רביעי בירוק בלוח השנה.', also: [{x: 997, y: 200, r: 52}]},
-      {x: 825, y: 752, r: 78, t: 'וכמה זמן זה לוקח? בבדיקה הקודמת, ברביעי שעבר, הוא נכנס לחניון ב־10:05 ויצא ב־13:20. יותר משלוש שעות!'},
+      {x: 825, y: 752, r: 78, t: 'וכמה זמן זה לוקח? בבדיקה הקודמת, ברביעי שעבר, הוא נכנס לחניון ב־10:05 ויצא ב־13:20. יותר משלוש שעות! ועל הפתק במקרר כתוב שכל 3 הבדיקות זהות – אז גם השבוע זה ייקח בערך שלוש שעות.'},
       {x: 686, y: 220, r: 60, t: '<b>לכן פורצים ביום רביעי, ב־10:15!</b>'}
     ]
   },
@@ -147,6 +159,8 @@ const STEP_MS = PART === 'code' ? 4500 : 4000;
 const REVEAL_MS = S.steps.length*STEP_MS + 5000;
 $('img').src = S.img;
 $('q').innerHTML = S.q;
+if(PART === 'house') $('picIn').insertAdjacentHTML('beforeend',
+  '<div class="ticket appt"><span class="h">🏥 תור של אמא</span>מרפאת עיניים<br>בדיקה 2 מתוך 3<br><b>כל 3 הבדיקות זהות</b></div>');
 
 /* ---------- tap to zoom ---------- */
 let zoomed = false;
