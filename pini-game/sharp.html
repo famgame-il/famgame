@@ -1218,8 +1218,15 @@ const GROUP_BODIES = new Set(['park3-4']);
 /* Ayelet 22.12.26 "man to man, woman to woman": the female figures are the girls set and two park girls; all the
    others are men and boys. The wanted face goes only onto a figure of the wanted person's own gender */
 const FEMALE_EXTRA = new Set(['park7-4', 'park8-10']);
-const isFemaleBody = b=>b.place === 'girls' || FEMALE_EXTRA.has(b.f);
-const genderFits = b=>isFemaleBody(b) === fem();
+/* Ayelet 23.12.26: in a traditional game (aud=secular) the women and grandmothers come back (bodies.json "off");
+   they were counted as men, so a man's face could land on a woman. Every "off" figure that is not a man is a woman */
+const isFemaleBody = b=>b.place === 'girls' || FEMALE_EXTRA.has(b.f) || (!!b.off && !MALE_BODIES.has(b.f));
+/* Ayelet 23.12.26: a man's face never goes onto a woman. A woman's face goes onto the women; in a haredi game
+   (no women in the crowd, only girls) also onto boys and teen boys - never onto a grown man.
+   The market figures (p1-p5) are all grown-ups; the grown men in the park all have beards (never used) */
+const SECULAR_CROWD = new URLSearchParams(location.search).get('aud') === 'secular';
+const isBoyBody = b=>!isFemaleBody(b) && !/^p\d+-/.test(b.f);
+const genderFits = b=>isFemaleBody(b) ? fem() : (!fem() || (!SECULAR_CROWD && isBoyBody(b)));
 function fitsMain(b){
   if(GROUP_BODIES.has(b.f)) return false;
   if(!genderFits(b)) return false;
