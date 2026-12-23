@@ -459,6 +459,11 @@ addEventListener('message', e=>{
     client.send({t: 'ans', id: me.id, step: S.step, key: String(m.key || '').slice(0, 20)});
     return;
   }
+  /* Ayelet 23.12.26: the score is known before the stage page ends - the game gets it now, for Pini's line */
+  if(m.pini === 'early' && iframe && e.source === iframe.contentWindow){
+    client.send({t: 'early', id: me.id, stage: +iframe.dataset.stage, score: Math.round(+m.score || 0)});
+    return;
+  }
   if(m.pini !== 'done' || !iframe || e.source !== iframe.contentWindow) return;
   const st = +iframe.dataset.stage, g = iframe.dataset.game;
   sessionStorage.setItem(doneKey(g, st), String(m.score));

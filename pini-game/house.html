@@ -34,6 +34,16 @@ body{background:#1c0f12;font-family:Rubik,Arial,sans-serif;color:#fff;display:fl
   font:800 .98cqw/1.3 Rubik,Arial,sans-serif;pointer-events:none}
 #pic .ticket .h{display:block;font-size:.9cqw;color:#1f7a3a;border-bottom:.08cqw dashed #9a9a9a;padding-bottom:.2cqw;margin-bottom:.2cqw}
 #pic .ticket b{color:#b3261e}
+/* Ayelet 23.12.26 ("the card looks unnatural on the table"): the drawn ticket stays, its lines are wiped in the
+   picture and printed here as ink only - no card, no shadow */
+#pic .ticket.ink{background:none;box-shadow:none;padding:0;width:3.2cqw;left:49.75%;top:81.6%;transform:translate(-50%,-50%) rotate(11deg);
+  font:700 .5cqw/1.22 Arial,sans-serif;color:#3a3a3a;letter-spacing:-.01cqw;text-align:center}
+#pic .ticket.ink .h{font-size:.5cqw;color:#3a3a3a;border:0;padding:0;margin:0}
+#pic .ticket.ink b{color:#3a3a3a}
+#pic .ticket.ink .d{color:#7d3b3f;display:block}
+/* (Ayelet: the time under its word, one centered column - side by side the 10:05 was cut at the paper's edge) */
+#pic .ticket.ink .tm{display:block;margin-top:.12cqw}
+#pic .ticket.ink .tm>span{display:block}
 /* and mom's appointment note on the fridge: the same check as last time (so it takes as long) */
 #pic .ticket.appt{left:86.3%;top:28%;width:6.6cqw;transform:translate(-50%,-50%) rotate(-2deg);background:#f7d64a;
   font-size:.78cqw;border-radius:.1cqw;padding:.45cqw .4cqw .55cqw}
@@ -87,6 +97,9 @@ body.show #pic img{height:100%;width:auto}
 body.show .panel{font-size:2.6vh}
 body.show .reveal{font-size:3.4vh}
 body.show .lines div{font-size:2.4vh}
+/* Ayelet 23.12.26: all 5 digits green - the row glows (with the keys and fireworks of keyBurst) */
+.slots.open span{animation:slotGlow .9s ease-out 2}
+@keyframes slotGlow{50%{transform:scale(1.18);box-shadow:0 0 22px #4cff8a}}
 body.show .zoomTip,body.show .days,body.show #sendBtn,body.show .pad,body.show .slots,body.show #hintBtn,body.show .hints{display:none!important}
 </style>
 </head>
@@ -116,18 +129,19 @@ const STAGE = {
   house: {
     img: 'דוגמה-חדות/scene2.webp',
     secs: QUICK ? 40 : 180,
-    q: 'מתי <b>השבוע</b> אפשר להיכנס ולשחרר את הנעדר? צריך <b>יותר מחצי שעה</b> שהחוטף לא בבית.',
-    answer: 'רביעי',
+    q: 'מתי <b>השבוע</b> אפשר להיכנס <b>בוודאות</b> ולשחרר את הנעדר? צריך <b>יותר מחצי שעה</b> שהחוטף לא בבית.',
+    /* Ayelet 23.12.26: Wednesday and Thursday swapped (picture and texts), so the answer comes near the end */
+    answer: 'חמישי',
     /* the explanation at the end: a ring on the picture and one line each */
     steps: [
       {x: 1075, y: 205, r: 34, t: 'ראשון – כבר עבר. בעיתון כתוב "יום שני, 16", וה־15 מסומן באיקס בלוח השנה.', also: [{x: 590, y: 693, r: 70}]},
       {x: 905, y: 855, r: 80, t: 'שני – באישור ההגעה לחתונה מסומן "לא מגיע".'},
       {x: 565, y: 772, r: 48, t: 'שלישי – בעיתון יש סופה, אז לא הולכים לים.'},
-      {x: 1445, y: 505, r: 75, t: 'חמישי – מועדון הטניס: המגרשים סגורים לשיפוץ עד 30.12.'},
+      {x: 1445, y: 505, r: 75, t: 'רביעי – מועדון הטניס: המגרשים סגורים לשיפוץ עד 30.12.'},
       {x: 1048, y: 835, r: 68, t: 'שישי – שטיפה מהירה, רק 10 דקות. פחות מחצי שעה.'},
-      {x: 1440, y: 262, r: 62, t: 'רביעי – תור של אמא במרפאת העיניים, בדיקה 2 מתוך 3. רואים את ימי רביעי בירוק בלוח השנה.', also: [{x: 997, y: 200, r: 52}]},
-      {x: 825, y: 752, r: 78, t: 'וכמה זמן זה לוקח? בבדיקה הקודמת, ברביעי שעבר, הוא נכנס לחניון ב־10:05 ויצא ב־13:20. יותר משלוש שעות! ועל הפתק במקרר כתוב שכל 3 הבדיקות זהות – אז גם השבוע זה ייקח בערך שלוש שעות.'},
-      {x: 686, y: 220, r: 60, t: '<b>לכן פורצים ביום רביעי, ב־10:15!</b>'}
+      {x: 1440, y: 262, r: 62, t: 'חמישי – תור של אמא במרפאת העיניים, בדיקה 2 מתוך 3. רואים את ימי חמישי בירוק בלוח השנה.', also: [{x: 972, y: 200, r: 52}]},
+      {x: 825, y: 752, r: 78, t: 'וכמה זמן זה לוקח? בבדיקה הקודמת, בחמישי שעבר, הוא נכנס לחניון ב־10:05 ויצא ב־13:20. יותר משלוש שעות! ועל הפתק במקרר כתוב שכל 3 הבדיקות זהות – אז גם השבוע זה ייקח בערך שלוש שעות.'},
+      {x: 645, y: 220, r: 60, t: '<b>לכן פורצים ביום חמישי, ב־10:15!</b>'}
     ]
   },
   code: {
@@ -160,6 +174,7 @@ const REVEAL_MS = S.steps.length*STEP_MS + 5000;
 $('img').src = S.img;
 $('q').innerHTML = S.q;
 if(PART === 'house') $('picIn').insertAdjacentHTML('beforeend',
+  '<div class="ticket ink"><span class="h">חניון המרפאה</span><span class="d">חמישי 12.12</span><span class="tm"><span>כניסה<br><b>10:05</b></span><span>יציאה<br><b>13:20</b></span></span></div>' +
   '<div class="ticket appt"><span class="h">🏥 תור של אמא</span>מרפאת עיניים<br>בדיקה 2 מתוך 3<br><b>כל 3 הבדיקות זהות</b></div>');
 
 /* ---------- tap to zoom ---------- */
@@ -204,7 +219,6 @@ function buildPanel(){
     panel.innerHTML = `<div class="note" style="font-size:15px">מקישים ספרה אחרי ספרה, <b>בסדר הנכון</b>. ספרה נכונה במקום הנכון מקבלת ✅. <b>לכל ספרה יש ${TRIES} ניסיונות, וכל טעות מורידה ${WRONG_PTS} נקודות!</b></div>
       <div class="slots" id="slots">${'<span></span>'.repeat(5)}</div><div class="zoomTip" id="triesNote"></div>
       <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>
-      <button class="btn" id="codeBtn" hidden>🔑 זה הקוד!</button>
       <div class="note" id="msg" hidden></div>
       <button class="btn hint" id="hintBtn" disabled>💡 תן לי רמז</button><div class="hints" id="hints"></div>`;
     $('pad').onclick = e=>{
@@ -218,7 +232,9 @@ function buildPanel(){
         pop(slot, '✅');
         /* Ayelet 22.12.26: all 5 in - they confirm with "this is the code" (the stage ends when every team did) */
         if(mine.length === 5){
-          $('codeBtn').hidden = false;
+          /* Ayelet 23.12.26 ("why a button? all 5 green - it bursts in fireworks and keys"): the code is sent by itself */
+          keyBurst($('slots'));
+          send();
           $('pad').style.opacity = '.4';
         }
       } else {
@@ -242,7 +258,24 @@ function buildPanel(){
     };
   }
   if($('sendBtn')) $('sendBtn').onclick = send;
-  if($('codeBtn')) $('codeBtn').onclick = send;
+}
+/* the door opens: keys and fireworks fly out of the 5 green digits */
+function keyBurst(from){
+  const r = from.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const icons = ['🔑', '🎆', '🗝️', '✨', '🎇', '🔑'];
+  for(let i = 0; i < 34; i++){
+    const e = document.createElement('div'), a = Math.random()*Math.PI*2, d = 120 + Math.random()*260;
+    e.textContent = icons[i % icons.length];
+    e.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;z-index:9999;pointer-events:none;font-size:${26 + Math.random()*26}px;` +
+      `transform:translate(-50%,-50%);transition:transform 1.4s cubic-bezier(.15,.7,.3,1),opacity 1.4s ease-in`;
+    document.body.appendChild(e);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      e.style.transform = `translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) rotate(${Math.random()*720 - 360}deg) scale(1.3)`;
+      e.style.opacity = '0';
+    }));
+    setTimeout(()=>e.remove(), 1600);
+  }
+  from.classList.add('open');
 }
 /* how many tries are left for the digit they are on now */
 function triesNote(){
@@ -365,17 +398,20 @@ function startReveal(now){
   rv0 = playEnd();
   // an answer that was never sent scores nothing
   if(!sent) score = 0;
+  // (Ayelet 23.12.26: the score is known now - the game gets it at once, so Pini's line is ready for the scores)
+  if(!SHOW && PINI_EMBED.early) PINI_EMBED.early(score);
   if(zoomed) $('pic').click();
   $('zoomTip').hidden = true;
   $('t').textContent = '🔎';
   $('bar').style.transform = 'scaleX(0)';
   const right = sent && mine === S.answer;
-  const head = SHOW ? `התשובה: <b>${PART === 'house' ? 'יום רביעי, 10:15' : 'הקוד 12678'}</b>` :
-    !sent ? `לא שלחתם תשובה. התשובה: <b>${PART === 'house' ? 'יום רביעי' : '12678'}</b>` :
-    right ? `<span class="ok">✔ נכון!</span> ${PART === 'house' ? 'יום רביעי' : 'הקוד 12678'}<span class="pts">+${score}</span>` :
-    `😅 לא הפעם. אמרתם ${PART === 'house' ? 'יום ' + mine : mine}, והתשובה: <b>${PART === 'house' ? 'יום רביעי' : '12678'}</b>`;
+  const day = 'יום ' + STAGE.house.answer;
+  const head = SHOW ? `התשובה: <b>${PART === 'house' ? day + ', 10:15' : 'הקוד 12678'}</b>` :
+    !sent ? `לא שלחתם תשובה. התשובה: <b>${PART === 'house' ? day : '12678'}</b>` :
+    right ? `<span class="ok">✔ נכון!</span> ${PART === 'house' ? day : 'הקוד 12678'}<span class="pts">+${score}</span>` :
+    `😅 לא הפעם. אמרתם ${PART === 'house' ? 'יום ' + mine : mine}, והתשובה: <b>${PART === 'house' ? day : '12678'}</b>`;
   panel.innerHTML = `<div class="reveal">${head}</div><div class="lines" id="lines">${S.steps.map(s=>`<div>${s.t}</div>`).join('')}</div>`;
-  $('q').innerHTML = PART === 'house' ? 'למה דווקא רביעי?' : 'איפה הסתתרו הספרות?';
+  $('q').innerHTML = PART === 'house' ? 'למה דווקא ' + STAGE.house.answer + '?' : 'איפה הסתתרו הספרות?';
 }
 function ring(c, cls){
   const d = document.createElement('div');

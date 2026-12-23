@@ -14,6 +14,13 @@
     E.sent = true;
     if(E.on && parent !== window) parent.postMessage({pini: 'done', score: Math.round(score) || 0, info: info || null}, '*');
   };
+  /* Ayelet 23.12.26 ("Pini's line must come right when the scores show"): the score is known before the stage page
+     ends (its reveal still runs) - E.early(score) tells the game now, so Pini's line is made during the reveal */
+  E.early = function(score){
+    if(E.sent || E.earlySent) return;
+    E.earlySent = true;
+    if(E.on && parent !== window) parent.postMessage({pini: 'early', score: Math.round(score) || 0}, '*');
+  };
   /* Ayelet 21.12.26 "when everyone answered, move on": E.ans(key) = this team answered question key;
      E.cuts[key] = when that question ends for everyone (ms from the stage start), E.onCuts() is called when it changes */
   E.cuts = {};

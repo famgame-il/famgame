@@ -23,13 +23,13 @@ PG.STAGES = [
   /* Ayelet 22.12.26: stage 4 - the captor's house, "when do we break in?" (right after the transition video, no
      explanation step): up to 3 minutes, 6 day buttons, then the solution (about 40 seconds) */
   {name: 'מבחן הבית', short: 'בית', icon: '🏠', url: 'house.html', urlArgs: '&part=house', cap: 230, capQuick: 80,
-   lines: ['מתי השבוע אפשר לשחרר את הנעדר? כשהחוטף לא בבית יותר מחצי שעה.', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
+   lines: ['מתי השבוע אפשר בוודאות לשחרר את הנעדר? כשהחוטף לא בבית יותר מחצי שעה.', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
   /* Ayelet 22.12.26: stage 5 - the code room: 5 digits drawn in the room, up to 6 minutes, a hint a minute from
      minute 2, then every digit circled on the picture */
   {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 50,
    /* Ayelet 22.12.26: Pini leads from the house to the code room - we know when, now the code of the locked door */
    /* (Ayelet: no video - Pini's bubble says it when the house stage is over) */
-   say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים: ביום רביעי, ב־10:15.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
+   say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים: ביום חמישי, ב־10:15.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
      'השגתי תמונה של החדר שלו. בואו נפצח את הקוד, כדי שנדע לפרוץ!'],
    lines: ['הקוד הוא 5 ספרות, מצוירות בחדר בצורה של מספר. לא סופרים חפצים (למשל 5 תפוחים זה לא 5)!',
      'שימו לב: צריך להקיש את הספרות בסדר הנכון! גם הסדר מסתתר בחדר.',
@@ -150,6 +150,7 @@ PG.phoneHost = ()=>{ try{ const h = JSON.parse(localStorage.getItem('pini-phone-
 /* ---------- Ayelet 15.12.26: Pini talks live, like Elkana (server pini.js) ----------
    The engine asks for a line at each moment, with the facts in plain Hebrew. Only over the server (a ?g= link). */
 PG.tname = t=>(t && t.name) || 'קבוצה בלי שם';
+PG.pick = a=>a[Math.floor(Math.random()*a.length)];
 PG.facts = {
   list: (s, ids)=>ids.map(id=>PG.tname(s.teams[id])).join(', '),
   stageRows: s=>Object.values(s.teams).filter(t=>t.ready).sort((a, b)=>(b.scores[s.stage] || 0) - (a.scores[s.stage] || 0))
@@ -162,14 +163,24 @@ PG.talk = (s, key, moment, facts, to)=>{
   /* Ayelet 22.12.26: 'say' = a ready sentence, sent as is (Pini says exactly these words) */
   PININET.hostReq(s.gameId + '-' + key, moment, s.stage || 0, moment === 'say' ? facts : `הנעדר: ${s.wanted.name || 'בן משפחה'}. ${facts}`, to || 'all');
 };
+/* the score line of a stage (asked early, when the scores are known, or when the score screen opens - the same key,
+   so it is made once); kept until the score screen ("-at-<step>"). Ayelet 23.12.26: about the first and the last only */
+PG.scoreTalk = (s, stage, rows)=>{
+  const at = PG.FLOW.findIndex(f=>f.k === 'score' && f.stage === stage);
+  const last = stage === PG.STAGES.length - 1;
+  PG.talk(s, 'score-' + stage + (at >= 0 ? '-at-' + at : ''), last ? 'scoreLast' : 'score', `התוצאות של המבחן, מהראשונה לאחרונה: ${rows}.`);
+};
+/* a line kept for a later step: "...-say-<step>" (an explanation's ready sentence) or "...-at-<step>" (a score line) */
+PG.holdStep = l=>{ const m = /-(?:say|at)-(\d+)$/.exec(l.id || ''); return m ? +m[1] : null; };
 PG.finSeq = l=>{ const m = /-fin(\d+)-/.exec(l.id || ''); return m ? +m[1] : 0; };
 /* Elkana's rule (Ayelet 15.12.26): a jab about a stage that arrived after the game moved on is not said at all */
 PG.hostStale = (s, l)=>{
   /* Ayelet 21.12.26 "the little Pini talked over the opening video": the waiting-room lines (welcome, "a team joined")
      are not said once the game started */
-  if(s && s.phase !== 'lobby' && (l.moment === 'welcome' || l.moment === 'teamJoined')) return true;
+  if(s && s.phase !== 'lobby' && (l.moment === 'welcome' || l.moment === 'teamJoined' || /-join-/.test(l.id || ''))) return true;
   /* a ready sentence belongs to its explanation step: after it, it is not said */
-  if(l.moment === 'say') return !!s && PG.sayStep(l) != null && (s.step | 0) > PG.sayStep(l);
+  const hk = PG.holdStep(l);
+  if(hk != null) return !!s && (s.step | 0) > hk;
   const m = /-(first|last)-(\d)$/.exec(l.id || '');
   return !!m && !(s && s.phase === 'stage' && s.stage === +m[2]);
 };
@@ -278,7 +289,8 @@ PG.hostUI = o=>{
     busy = true;
     box.querySelector('.t').textContent = l.text;
     // (a ready sentence: its words are on the explanation already - only the voice)
-    if(l.moment !== 'say') box.classList.add('on');
+    // (23.12.26: a ready sentence that is not an explanation's - "the first team is here", "everyone here?" - shows its bubble)
+    if(l.moment !== 'say' || PG.holdStep(l) == null) box.classList.add('on');
     let ended = false;
     const done = (now)=>{
       if(ended) return;
@@ -304,8 +316,9 @@ PG.hostUI = o=>{
   }
   PININET.onHost(l=>{
     if(!l.text || !mine(l)) return;
-    /* a ready sentence waits for its explanation step (up to 10 minutes), and is dropped once the game passed it */
-    const k = l.moment === 'say' ? PG.sayStep(l) : null;
+    /* a ready sentence waits for its explanation step (up to 10 minutes), and is dropped once the game passed it
+       (23.12.26: a score line asked early waits for its score screen the same way) */
+    const k = PG.holdStep(l);
     if(k != null){
       const t0 = Date.now();
       const wait = ()=>{
@@ -412,16 +425,26 @@ class PiniEngine {
     try{ localStorage.setItem('pini-state', JSON.stringify(r)); }catch(e){}
     if(this.o.onState) this.o.onState(r);
   }
+  /* Ayelet 23.12.26: an explanation with Pini's voice - the boxes come after the voice, and the explanation's clock
+     grows if it must, so every box is seen (8 seconds after the last one) */
+  sayRecap(ms){
+    const s = this.s, st = PG.STAGES[s.stage];
+    if(!st || !st.say || !s.timer) return;
+    s.sayLen = Math.round(ms/100)/10;
+    const need = (PG.sayBase(s) + (st.lines.length - 1)*PG.SAY_LINE_GAP + 8)*1000;
+    if(need > s.timer.total){ const d = need - s.timer.total; s.timer.total += d; s.timer.left += d; }
+    this.send();
+  }
   /* a line of Pini arrived: the game waits until it was said (its voice length, one line after the other, + the bubble closing) */
   heard(l){
     if(!l.text || PG.hostStale(this.s, l)) return;
     if(l.moment === 'score' || l.moment === 'scoreLast') this.pendingUntil = 0;
     const add = ms=>{ this.hostUntil = Math.max(this.hostUntil, Date.now()) + ms + 2200; };
     /* a ready sentence that came early: its length is kept, and the game waits for it only in its own step (go) */
-    const k = l.moment === 'say' ? PG.sayStep(l) : null;
+    const k = PG.holdStep(l);
     if(k != null){
       this.sayMs = this.sayMs || {};
-      const keep = ms=>{ this.sayMs[k] = ms; if(this.s.step === k) add(ms); };
+      const keep = ms=>{ this.sayMs[k] = ms; if(this.s.step === k){ add(ms); if(this.s.phase === 'recap') this.sayRecap(ms); } };
       if(!l.audio) return keep(PG.lineMs(l));
       const b = new Audio();
       b.preload = 'metadata';
@@ -483,7 +506,16 @@ class PiniEngine {
       s.teams[m.team.id] = Object.assign(old || {scores: [null, null, null], joinedAt: Date.now()}, m.team, {ready: true});
       if(!old){
         const ids = Object.keys(s.teams).filter(id=>s.teams[id].ready);
-        PG.talk(s, 'join-' + m.team.id, 'teamJoined', `הקבוצה שהצטרפה עכשיו: ${PG.tname(m.team)} (${m.team.players || '?'} בלשים). ${ids.length === 1 ? 'זו הקבוצה הראשונה.' : `עכשיו יש ${ids.length} קבוצות: ${PG.facts.list(s, ids)}.`}${s.phase === 'lobby' ? '' : ' היא הצטרפה באמצע המשחק.'}`);
+        /* Ayelet 23.12.26 ("whoever joins first - suddenly everybody hears: oh, they already joined! who else?"): the
+           first team gets a ready sentence (only the voice is made - a few seconds, no AI wait) */
+        if(s.phase === 'lobby') this.lastJoin = Date.now();
+        // (Ayelet 23.12.26: only the first 3 teams of the waiting room get a line - with 7 teams it was too much)
+        if(ids.length > 3 && s.phase === 'lobby'){}
+        else if(ids.length === 1 && s.phase === 'lobby'){
+          const nm = PG.tname(m.team);
+          PG.talk(s, 'join-' + m.team.id, 'say', PG.pick([`וואו, ${nm} כבר פה! הבלשים הראשונים בחקירה. מי עוד מצטרף?`,
+            `${nm} הגיעו ראשונים! ככה זה בלשים אמיתיים. נו, מי הבא?`, `הנה ${nm}, ראשונים בזירה! שאר הקבוצות, אתם עוד בדרך?`]));
+        }else PG.talk(s, 'join-' + m.team.id, 'teamJoined', `הקבוצה שהצטרפה עכשיו: ${PG.tname(m.team)} (${m.team.players || '?'} בלשים). ${ids.length === 1 ? 'זו הקבוצה הראשונה.' : `עכשיו יש ${ids.length} קבוצות: ${PG.facts.list(s, ids)}.`}${s.phase === 'lobby' ? '' : ' היא הצטרפה באמצע המשחק.'}`);
       }
       return this.send();
     }
@@ -503,6 +535,22 @@ class PiniEngine {
     /* Ayelet 21.12.26: a team answered question m.key of this stage. When every team still playing answered it, the
        question ends for everyone PG.CUT_MS later. s.cuts[key] = when, in ms from the stage start on the stage's own
        clock (the clock that stops while paused), so every phone and the projector end it at the same second */
+    /* Ayelet 23.12.26 ("the lines must come right when the scores show"): a team's score before its stage page ended
+       (the house reveal still runs). When every team playing has one, Pini's score line is asked for now - it is
+       kept and said when the score screen opens (key "...-at-<score step>") */
+    if(m.t === 'early' && s.phase === 'stage' && s.stage === +m.stage && s.teams[m.id]){
+      const st = s.stage;
+      this.early = this.early || {};
+      const e = this.early[s.gameId + ':' + st] = this.early[s.gameId + ':' + st] || {};
+      e[m.id] = Math.round(+m.score || 0);
+      const sc = id=>s.teams[id].scores[st] != null ? s.teams[id].scores[st] : e[id];
+      const playing = s.players.filter(id=>s.teams[id]);
+      if(playing.length && playing.every(id=>sc(id) != null)){
+        const rows = playing.slice().sort((a, b)=>sc(b) - sc(a)).map(id=>`${PG.tname(s.teams[id])} ${sc(id)}`).join(', ');
+        PG.scoreTalk(s, st, rows);
+      }
+      return;
+    }
     if(m.t === 'ans' && s.phase === 'stage' && m.step === s.step && m.key && !s.paused){
       const k = String(m.key).slice(0, 20);
       s.cuts = s.cuts || {};
@@ -510,7 +558,8 @@ class PiniEngine {
          that answered in this stage (2+ teams) gets Pini's line - once a stage. In the code room only a team that
          really opened the door counts ('ok'), not one that was locked out */
       const firstKey = s.stage === 4 ? k === 'ok' : k !== 'ok';
-      if(firstKey && !(this.firstSaid && this.firstSaid[s.gameId + ':' + s.stage]) && s.players.length >= 2 && s.teams[m.id]){
+      /* (Off since 23.12.26 - Ayelet: "every team finishes at the same moment, no 'waiting for the others'") */
+      if(PG.FIRST_LAST_LINES && firstKey && !(this.firstSaid && this.firstSaid[s.gameId + ':' + s.stage]) && s.players.length >= 2 && s.teams[m.id]){
         this.firstSaid = this.firstSaid || {};
         this.firstSaid[s.gameId + ':' + s.stage] = true;
         const left = s.players.filter(id=>id !== m.id && s.teams[id]);
@@ -585,16 +634,18 @@ class PiniEngine {
     PG.askSay(s, step + 1);
     PG.askSay(s, step);
     if(this.sayMs && this.sayMs[step]){ this.hostUntil = Math.max(this.hostUntil, Date.now()) + this.sayMs[step] + 2200; }
+    s.sayLen = null;
+    if(f.k === 'recap' && this.sayMs && this.sayMs[step]) this.sayRecap(this.sayMs[step]);
     /* Pini: the stage results, the winners, and one line to every team's phone at the end */
     if(f.k === 'score'){
       const last = f.stage === PG.STAGES.length - 1;
-      // the score waits for Pini's line (at most 25 seconds), like Elkana's results
-      this.pendingUntil = Date.now() + 25000;   // (a ceiling for waiting on Pini's line; the score itself stays at least its own time)
+      // the score waits for Pini's line (at most 25 seconds), like Elkana's results - unless it is already here (early)
+      this.pendingUntil = this.sayMs && this.sayMs[step] ? 0 : Date.now() + 25000;
       /* Ayelet 21.12.26 "he says nobody found anything, but we did": when the stage ends, the phones send their scores
          a moment later - Pini waits for every team's score (at most 6 seconds) before he tells the results */
       const say = ()=>{
         if(this.s.step !== step) return;
-        PG.talk(s, 'score-' + f.stage, last ? 'scoreLast' : 'score', `התוצאות של המבחן: ${PG.facts.stageRows(s)}.${last ? '' : ` הניקוד הכולל עד עכשיו: ${PG.facts.totals(s)}.`}`);
+        PG.scoreTalk(s, f.stage, PG.facts.stageRows(s));
       };
       const t0 = Date.now();
       const wait = ()=>{
@@ -649,6 +700,15 @@ class PiniEngine {
       this.welcomed = s.gameId;
       const n = Object.values(s.teams).filter(t=>t.ready).length;
       PG.talk(s, 'welcome', 'welcome', n ? `כבר הצטרפו ${n} קבוצות. מחכים לשאר הקבוצות.` : 'עוד אין קבוצות. מחכים שהקבוצות יצטרפו מהטלפונים.');
+    }
+    /* Ayelet 23.12.26 ("there can be 7 teams - too much"): Pini speaks on the first 3 teams only, then is quiet; when no
+       team joined for 20 seconds he says once: everyone here? the projector (or the managing team) presses "we're all here" */
+    if(s.phase === 'lobby' && this.lastJoin && Date.now() - this.lastJoin > 20000 && this.allHereSaid !== s.gameId){
+      this.allHereSaid = s.gameId;
+      const ht = this.o.kind === 'phone' && s.hostTeam && s.teams[s.hostTeam] ? PG.tname(s.teams[s.hostTeam]) : '';
+      PG.talk(s, 'join-allhere', 'say', ht ?
+        `כולם כאן? אז ${ht}, אתם מנהלים את החקירה: לחצו בטלפון על "כולנו כאן, מתחילים!", ויוצאים לדרך.` :
+        'כולם כאן? אז לוחצים במקרן על "כולנו כאן, מתחילים!", ויוצאים לדרך.');
     }
     if(s.paused) return;
     /* Ayelet 22.12.26 ("the video is stuck on the moon"): a video that never got to its end on the device that runs the
@@ -714,7 +774,7 @@ PG.recapHTML = s=>{
     <style>.pini-say .s{display:block;opacity:0;transform:translateY(10px);transition:.5s}.pini-say .s.on{opacity:1;transform:none}</style>
     <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${PG.sayAt(st.say).map(([t, at])=>`<span class="s" data-at="${at}">${PG.esc(t)}</span>`).join('')}</div></div>
     <div class="recap-st">${st.icon} ${st.name}</div>
-    <ol class="lines">${st.lines.map((l, i)=>`<li data-at="${PG.SAY_SECS + i*PG.SAY_LINE_GAP}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
+    <ol class="lines">${st.lines.map((l, i)=>`<li data-say="${i}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
     <div class="auto" id="autoNote"></div></div>`;
   return `<div class="recap"><div class="recap-ic">${st.icon}</div>
     <h1>בואו נבין שוב מהר<br>מה צריך לעשות</h1><div class="recap-st">${st.name}</div>
@@ -737,6 +797,9 @@ PG.dogDemo = ()=>`<style>.dogdemo{position:relative;display:flex;gap:18px;align-
   <div class="dogsay" id="ddSay">👆 הנה היא! הכפה מצוירת על התליון שעל הצוואר של הכלב. לוחצים בדיוק שם.</div>`;
 /* Ayelet 22.12.26 ("the whole explanation comes in box by box"): Pini's sentences appear one after the other while he
    says them - each one when he gets to it (by its share of the words, over the first SAY_SECS-2 seconds) */
+/* Ayelet 23.12.26 ("first Pini talks to the end, then the boxes come one after the other - it's a lot of text"): the
+   numbered boxes start only after his voice ended (s.sayLen = its length in seconds, set by the engine) */
+PG.sayBase = s=>s && s.sayLen ? Math.max(PG.SAY_SECS, s.sayLen + 2.5) : PG.SAY_SECS;
 PG.sayAt = say=>{
   const total = say.reduce((n, t)=>n + t.length, 0) || 1;
   let done = 0;
@@ -749,7 +812,8 @@ PG.endHTML = s=>`<div class="wrap wait" style="text-align:center;padding-top:8vh
 PG.recapUpdate = s=>{
   const el = PG.elapsed(s);
   document.querySelectorAll('.pini-say .s').forEach(e=>e.classList.toggle('on', el >= +e.dataset.at));
-  document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= (li.dataset.at != null ? +li.dataset.at : 0.6 + (+li.dataset.i)*PG.LINE_GAP)));
+  document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= (li.dataset.say != null ?
+    PG.sayBase(s) + (+li.dataset.say)*PG.SAY_LINE_GAP : 0.6 + (+li.dataset.i)*PG.LINE_GAP)));
   // the dog example: the big picture with line 1, the close-up a moment later, the circle with line 2
   [['ddBig', 0.6], ['ddSmall', 2.4], ['ddRing', 0.6 + PG.LINE_GAP + 1.5], ['ddSay', 0.6 + PG.LINE_GAP + 1.5]].forEach(([id, t])=>{ const e = PG.$(id); if(e) e.classList.toggle('on', el >= t); });
   // Ayelet 21.12.26 "the red arrow from the small picture to the big one is gone": as in the stage's own explanation
@@ -929,7 +993,7 @@ PG.truth = ()=>{
     <h3>🎈 ${PG.STAGES[0].name}</h3>${a ? `<p>פוצצתם <b>${a.good}</b> בלונים של ${name} ✔️<br>פוצצתם <b>${a.bad}</b> בלונים של אחרים ❌<br>פספסתם <b>${a.miss}</b> בלונים של ${name} 🎈</p>` : none}
     <h3>👁️ ${PG.STAGES[1].name}</h3>${b && b.results ? b.results.map(r=>`<p>${PG.esc(r.place)}: ${name} הופיע/ה <b>${r.truth}</b> פעמים · אמרתם ${r.guess} ${r.guess === r.truth ? '🎯' : ''} (+${r.pts})</p>`).join('') : none}
     <h3>🔍 ${PG.STAGES[2].name}</h3>${c && c.parts ? `<div class="tparts">${c.parts.map((p, i)=>`<div class="tp"><canvas data-i="${i}" width="150" height="150"></canvas><span>${p.ok ? '✅' : '❌'} ${PG.esc(p.name)}</span></div>`).join('')}</div>` : none}
-    <h3>🏠 ${PG.STAGES[3].name}</h3>${h ? `<p>פורצים ביום <b>רביעי</b>, ב־10:15 · אמרתם ${h.answer ? 'יום ' + PG.esc(h.answer) : 'כלום'} ${h.answer === 'רביעי' ? '🎯' : ''}</p>` : none}
+    <h3>🏠 ${PG.STAGES[3].name}</h3>${h ? `<p>פורצים ביום <b>חמישי</b>, ב־10:15 · אמרתם ${h.answer ? 'יום ' + PG.esc(h.answer) : 'כלום'} ${h.answer === 'חמישי' ? '🎯' : ''}</p>` : none}
     <h3>🔐 ${PG.STAGES[4].name}</h3>${k ? `<p>הקוד: <b>12678</b> · הקלדתם ${k.answer ? PG.esc(k.answer) : 'כלום'} ${k.answer === '12678' ? '🎯' : ''} · רמזים: ${k.hints | 0}</p>` : none}
   </div>`;
   /* every close-up: the place in the big picture where it really was */

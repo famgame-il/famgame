@@ -2152,6 +2152,14 @@ async function startRound(){
   autoStop();
   G = {round: R, running: false};
   ac();
+  /* Ayelet 23.12.26 ("3 2 1 and then the magnifier, not only 1 and the magnifier"): on the shared clock the 3-2-1
+     starts now, while the sounds and the crowd still load under it - before, the loading ate the first numbers */
+  if(SEED){
+    const cv = $('cv');
+    cv.width = cv.height = 1;
+    show('play');
+    COUNTDOWN = countdownTo(roundAt(R) + COUNT*1000);
+  }
   // wait for the recordings, but never more than 3 seconds (then the synthesized fallback plays)
   await Promise.race([loadAmbience(), new Promise(r=>setTimeout(r, 3000))]);
   await ready;
@@ -2254,8 +2262,40 @@ function buildCrowdNow(r, p, L, W, H){
   if(SEED) people.forEach((q, k)=>{ q.rng = seeded(SEED + ':' + r + ':' + k); });
   return {people, truth, passers, W, H, packed: CROWD_PACKED, hard: HARD, backOnly: BACK_ONLY};
 }
+/* the 3-2-1-magnifier on the shared clock, ending at go (ms, Date.now time). Each number shows at its own second,
+   so every phone shows the same number; it resolves when the magnifier is over */
+let COUNTDOWN = null;
+function countdownTo(go){
+  const el = $('count'), steps = ['3','2','1','🔍'], start = go - steps.length*750;
+  el.classList.add('on');
+  return new Promise(res=>{
+    let shown = -1;
+    const tick = ()=>{
+      const i = Math.floor((Date.now() - start)/750);
+      if(i >= steps.length){ res(); return; }
+      if(i !== shown && i >= 0){ shown = i; el.innerHTML = `<span>${steps[i]}</span>`; sndBeep(i === 3); }
+      setTimeout(tick, 40);
+    };
+    tick();
+  });
+}
 /* the round's picture is ready: the countdown, then the round (on the shared clock when there is one) */
-function roundGo(p){
+async function roundGo(p){
+  if(SEED && COUNTDOWN){
+    startAmbience(p.key);
+    const vid = IMGS[p.key + 'Vid'];
+    if(vid){ vid.currentTime = 0; vid.play().catch(()=>{}); }
+    await COUNTDOWN;
+    COUNTDOWN = null;
+    $('count').classList.remove('on');
+    // the round runs from the same second on every phone (a phone still loading joins where the others are)
+    const late = Math.max(0, Date.now() - roundAt(R) - COUNT*1000);
+    G.fill0 = G.t0 = performance.now() - late;
+    G.running = true;
+    $('tip').textContent = `🔍 מגדילים עם שתי אצבעות (או הקשה כפולה). אנשים ממשיכים להגיע, תסתכלו מי נכנס! סופרים את ${S.name}!`;
+    requestAnimationFrame(loop);
+    return;
+  }
   // hide the picture during the countdown so nobody gets a head start
   const cv = $('cv'); cv.width = cv.height = 1;
   startAmbience(p.key);
