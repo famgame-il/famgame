@@ -66,6 +66,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radi
 PININET.ready.then(()=>{
 const $ = PG.$, video = $('video');
 PG.attachPoster(video);   // the missing person's photo on the poster in the opening video
+PG.attachRescue(video);   // the missing person freed, at the start of the announcement video
 setInterval(()=>localStorage.setItem('pini-screen-beat', String(Date.now())), 1000);
 localStorage.setItem('pini-screen-beat', String(Date.now()));
 let built = '', ctlUpdate = ()=>{};

@@ -74,6 +74,7 @@ body.explain:before{background:linear-gradient(#0f1a3aaa,#0f1a3add)}
 PININET.ready.then(()=>{
 const $ = PG.$, video = $('video');
 PG.attachPoster(video);   // the missing person's photo on the poster in the opening video
+PG.attachRescue(video);   // the missing person freed, at the start of the announcement video
 let me = null;
 try{ me = JSON.parse(sessionStorage.getItem('pini-me') || 'null'); }catch(e){}
 if(!me) me = {id: 't' + Math.random().toString(36).slice(2, 9), gameId: null};

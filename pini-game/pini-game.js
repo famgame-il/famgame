@@ -72,7 +72,7 @@ PG.STAGE_FILES = [
   aud=>['house.html', 'דוגמה-חדות/scene-secular.webp']
 ];
 /* the length of every video, in seconds (the game does not wait for a stuck video much longer than this) */
-PG.VID_SECS = {'סרטון/פתיחה.mp4': 56, 'סרטון/שלב-2.mp4': 26, 'סרטון/שלב-3.mp4': 28, 'חומרים/זירה-פארק.mp4': 43, 'סרטון/הכרזה.mp4': 25};
+PG.VID_SECS = {'סרטון/פתיחה.mp4': 56, 'סרטון/שלב-2.mp4': 26, 'סרטון/שלב-3.mp4': 28, 'חומרים/זירה-פארק.mp4': 43, 'סרטון/הכרזה.mp4': 40};
 /* Ayelet 22.12.26: o.hd = the full videos from a folder "מקרן" beside them (e.g. סרטון/מקרן/פתיחה.mp4). Not used: the
    projector can get stuck too, so it plays the same light videos as the phones (her choice, the same day) */
 PG.vsrc = (file, o)=>o && o.hd ? file.replace(/([^/]+)$/, 'מקרן/$1') : file;
@@ -1459,6 +1459,165 @@ PG.attachPoster = v=>{
     if(img.dataset.src !== ph){ img.dataset.src = ph; img.style.backgroundImage = ph ? 'url(' + JSON.stringify(ph) + ')' : ''; }
     const s = window.__piniState, n = (s && s.wanted && s.wanted.name) || '';
     if(nm.textContent !== n) nm.textContent = n;
+  };
+  tick();
+};
+/* Ayelet 24.12.26 ("the door is broken open and the missing person is freed"): the announcement video now opens with
+   14.5 s of the code room's locked door forced open (a Dreamina clip, cut upright around its golden frame), then the
+   announcement itself; one soundtrack all along. Laid over it, by the video's own time on every screen: the line "the
+   door opened" on black, the missing person's photo inside the frame - under the chains, where the clip shows the
+   frame's back wall (dark = the door, bright = chains and sparks stay from the clip) - then "<name> freed!", glow and
+   fireworks, the camera flying into the picture, and a short golden light into Pini with the envelope.
+   Places are in video pixels (720x1280); the frame was tracked in the clip (1344x768, cut at x 456, 432 wide) */
+PG.RESCUE = {file: 'הכרזה.mp4', door: 2.2, rate: .8, clipEnd: 5.18, photoFrom: 2.4, freed: 10.25, dive: 13.2, ann: 14.5,
+  track: [[2.4, 336, 180, .89], [2.9, 336, 181, .89], [3.2, 336, 180, .905], [3.5, 336, 180, .915], [3.8, 336, 180, .93],
+    [4.1, 336, 179, .945], [4.4, 336, 179, .965], [4.7, 336, 178, .98], [5.0, 336, 178, .995], [5.2, 336, 178, 1]],
+  inner: {x0: -132, x1: 136, y0: -188, y1: 192}, cutX: 456, k: 720/432};
+/* the frame's picture area in video pixels at clip time tc */
+PG.rescueRect = tc=>{
+  const R = PG.RESCUE, T = R.track;
+  let p = T[T.length - 1];
+  if(tc <= T[0][0]) p = T[0];
+  else for(let i = 1; i < T.length; i++) if(tc <= T[i][0]){
+    const a = T[i - 1], b = T[i], f = (tc - a[0])/(b[0] - a[0]);
+    p = [tc, a[1] + (b[1] - a[1])*f, a[2] + (b[2] - a[2])*f, a[3] + (b[3] - a[3])*f];
+    break;
+  }
+  const [, cx, cy, s] = p, I = R.inner;
+  return {x: (cx*2 + I.x0*s - R.cutX)*R.k, y: (cy*2 + I.y0*s)*R.k, w: (I.x1 - I.x0)*s*R.k, h: (I.y1 - I.y0)*s*R.k};
+};
+PG.attachRescue = v=>{
+  const box = v.parentElement, R = PG.RESCUE;
+  if(!document.getElementById('rescueCss')){
+    const st = document.createElement('style');
+    st.id = 'rescueCss';
+    st.textContent = `.rsc{position:absolute;pointer-events:none;display:none}
+.rsc canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.rsc .rOpen,.rsc .rTitle{position:absolute;left:0;right:0;text-align:center;font-weight:900;color:#ffd77a;text-shadow:0 0 30px #e0a940,0 4px 0 #6b4a14;white-space:nowrap;transition:opacity .5s}
+.rsc .rGlow{position:absolute;box-shadow:0 0 90px 24px #ffd77a99;border-radius:4px;transition:opacity 1.2s}
+.rsc .rStamp{position:absolute;left:50%;top:50%;padding:.15em .5em;border:.14em solid #e23b3b;border-radius:.3em;color:#ff3a3a;background:#ffffffe0;font-weight:900;white-space:nowrap;transition:transform .3s cubic-bezier(.2,1.7,.5,1),opacity .15s}
+.rsc .rTitle{transition:transform .5s cubic-bezier(.2,1.5,.5,1),opacity .4s}
+.rscGold{position:absolute;inset:0;background:#ffe7a6;pointer-events:none;opacity:0;display:none}`;
+    document.head.append(st);
+  }
+  const lay = document.createElement('div'), cv = document.createElement('canvas'), fx = document.createElement('canvas');
+  const open = document.createElement('div'), glow = document.createElement('div'), stamp = document.createElement('div');
+  const title = document.createElement('div'), gold = document.createElement('div');
+  lay.className = 'rsc';
+  open.className = 'rOpen';
+  open.textContent = '🔓 הצלחנו! הדלת נפתחה!';
+  glow.className = 'rGlow';
+  stamp.className = 'rStamp';
+  title.className = 'rTitle';
+  gold.className = 'rscGold';
+  glow.append(stamp);
+  lay.append(cv, glow, fx, open, title);
+  box.append(lay, gold);
+  /* the photo layer works at half the video's size (light on phones): 360x640 */
+  const CW = 360, CH = 640, Q = CW/720;
+  cv.width = CW;
+  cv.height = CH;
+  const cx = cv.getContext('2d', {willReadFrequently: true}), off = document.createElement('canvas'), ox = off.getContext('2d', {willReadFrequently: true});
+  const ss = (a, b, l)=>{ const k = Math.min(1, Math.max(0, (l - a)/(b - a))); return k*k*(3 - 2*k); };
+  const MASK = new Float32Array(256).map((_, l)=>ss(26, 46, l)*(1 - ss(150, 190, l)));
+  const photo = new Image();
+  let P = null, pKey = '', drawn = '', parts = [], lastFx = 0, bursts = 0;
+  const GOLD = ['#ffd77a', '#fff3c4', '#e0a940', '#ffffff'], PARTY = ['#ffd77a', '#ff7b7b', '#5ec8ff', '#7dffb0', '#ffffff', '#e0a940'];
+  const burst = (x, y, n, cols, sp)=>{ for(let i = 0; i < n; i++){ const a = Math.random()*6.283, s = sp*(.4 + Math.random()); parts.push({x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 1, c: cols[i % cols.length], r: 2 + Math.random()*3}); } };
+  /* the photo inside the frame, from the frame of the video shown now */
+  const paint = vt=>{
+    const ph = PG.wantedPhoto();
+    if(photo.dataset.src !== ph){ photo.dataset.src = ph; if(ph) photo.src = ph; P = null; pKey = ''; drawn = ''; }
+    const tc = Math.min(R.clipEnd, (vt - R.door)*R.rate);
+    if(tc < R.photoFrom || vt > R.ann || !ph || !photo.complete || !photo.naturalWidth){ if(drawn){ cx.clearRect(0, 0, CW, CH); drawn = ''; } return; }
+    const key = tc >= R.clipEnd ? 'end' + ph.length : '';
+    if(key && drawn === key) return;
+    const F = PG.rescueRect(tc), r = {x: Math.round(F.x*Q), y: Math.round(F.y*Q), w: Math.round(F.w*Q), h: Math.round(F.h*Q)};
+    if(pKey !== r.w + 'x' + r.h){
+      pKey = r.w + 'x' + r.h;
+      off.width = r.w;
+      off.height = r.h;
+      const k = Math.max(r.w/photo.naturalWidth, r.h/photo.naturalHeight), pw = photo.naturalWidth*k, phh = photo.naturalHeight*k;
+      ox.drawImage(photo, (r.w - pw)/2, (r.h - phh)/3, pw, phh);
+      P = ox.getImageData(0, 0, r.w, r.h).data;
+    }
+    cx.clearRect(0, 0, CW, CH);
+    cx.drawImage(v, F.x, F.y, F.w, F.h, r.x, r.y, r.w, r.h);
+    const img = cx.getImageData(r.x, r.y, r.w, r.h), V = img.data;
+    for(let i = 0; i < V.length; i += 4){
+      const m = MASK[(77*V[i] + 151*V[i + 1] + 28*V[i + 2]) >> 8];
+      V[i] += (P[i] - V[i])*m;
+      V[i + 1] += (P[i + 1] - V[i + 1])*m;
+      V[i + 2] += (P[i + 2] - V[i + 2])*m;
+    }
+    cx.putImageData(img, r.x, r.y);
+    drawn = key || 'moving';
+  };
+  const onFrame = ()=>{ if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(onFrame); if(lay.style.display === 'block') paint(v.currentTime); };
+  if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(onFrame);
+  const tick = ()=>{
+    requestAnimationFrame(tick);
+    const vt = v.currentTime;
+    const on = !box.hidden && v.videoWidth && decodeURIComponent(v.currentSrc || '').includes(R.file) && vt < R.ann + 1.2;
+    lay.style.display = on ? 'block' : 'none';
+    gold.style.display = on ? 'block' : 'none';
+    if(!on){ v.style.transform = ''; parts = []; bursts = 0; return; }
+    if(!v.requestVideoFrameCallback) paint(vt);
+    /* where the picture really is inside the video element (it keeps its proportions); the element's own layout box,
+       not its rectangle on the screen (that one grows while the camera flies in) */
+    const er = {left: v.offsetLeft, top: v.offsetTop, width: v.offsetWidth, height: v.offsetHeight}, br = {left: 0, top: 0};
+    const k = Math.min(er.width/v.videoWidth, er.height/v.videoHeight), sx = (v.videoWidth/720)*k;
+    const x0 = er.left - br.left + (er.width - v.videoWidth*k)/2, y0 = er.top - br.top + (er.height - v.videoHeight*k)/2;
+    Object.assign(lay.style, {left: x0 + 'px', top: y0 + 'px', width: 720*sx + 'px', height: 1280*sx + 'px'});
+    const F = PG.rescueRect(9);
+    Object.assign(glow.style, {left: F.x*sx + 'px', top: F.y*sx + 'px', width: F.w*sx + 'px', height: F.h*sx + 'px'});
+    /* the words */
+    const s = window.__piniState, w = s && s.wanted || {}, word = w.gender === 'f' ? 'שוחררה!' : 'שוחרר!';
+    stamp.textContent = word;
+    title.textContent = w.name ? w.name + ' ' + word : word;
+    open.style.cssText = `top:${560*sx}px;font-size:${52*sx}px;opacity:${vt < R.door - .4 ? 1 : 0}`;
+    const freed = vt >= R.freed && vt < R.dive;
+    stamp.style.fontSize = 46*sx + 'px';
+    stamp.style.opacity = freed ? 1 : 0;
+    stamp.style.transform = `translate(-50%,-50%) rotate(-14deg) scale(${freed ? 1 : 5})`;
+    glow.style.opacity = vt >= R.freed && vt < R.ann ? 1 : 0;
+    title.style.cssText = `top:${1000*sx}px;font-size:${Math.min(84, 640/Math.max(4, title.textContent.length)*1.6)*sx}px;opacity:${freed ? 1 : 0};transform:scale(${freed ? 1 : 2.4})`;
+    /* a little shake when the lock gives way and when freed */
+    const sh = (t0, len, amp)=>vt >= t0 && vt < t0 + len ? amp*(1 - (vt - t0)/len)*Math.sin(vt*90) : 0;
+    const dx = sh(3.7, .5, 12*sx) + sh(R.freed, 1, 14*sx);
+    /* the camera flies into the picture, then the golden light, then Pini */
+    let z = 1;
+    if(vt >= R.dive && vt < R.ann){ const p = (vt - R.dive)/(R.ann - R.dive); z = 1 + (Math.max(720/F.w, 1280/F.h)*1.15 - 1)*p*p; }
+    const ox0 = x0 + (F.x + F.w/2)*sx, oy0 = y0 + (F.y + F.h/2)*sx;
+    v.style.transformOrigin = `${ox0 - er.left}px ${oy0 - er.top}px`;
+    v.style.transform = z !== 1 || dx ? `translateX(${dx}px) scale(${z})` : '';
+    lay.style.transformOrigin = `${(F.x + F.w/2)*sx}px ${(F.y + F.h/2)*sx}px`;
+    lay.style.transform = v.style.transform;
+    gold.style.opacity = vt < R.ann - .45 ? 0 : vt < R.ann ? (vt - (R.ann - .45))/.45 : Math.max(0, 1 - (vt - R.ann)/1);
+    /* fireworks, by the video's time */
+    if(fx.width !== Math.round(720*sx)){ fx.width = Math.round(720*sx); fx.height = Math.round(1280*sx); }
+    const fc = fx.getContext('2d');
+    if(!v.paused && vt >= R.freed && vt < R.dive){
+      const want = Math.min(6, 1 + Math.floor((vt - R.freed)/.65));
+      while(bursts < want){
+        if(bursts === 0) burst((F.x + F.w/2)*sx, (F.y + F.h/2)*sx, 140, GOLD, 9*sx/0.6);
+        else burst(fx.width*(.15 + Math.random()*.7), fx.height*(.12 + Math.random()*.3), 90, PARTY, 7*sx/0.6);
+        bursts++;
+      }
+    }
+    if(vt < R.freed) bursts = 0;
+    const now = performance.now(), step = Math.min(3, (now - (lastFx || now))/16.7);
+    lastFx = now;
+    fc.clearRect(0, 0, fx.width, fx.height);
+    parts = parts.filter(p=>p.life > 0);
+    parts.forEach(p=>{
+      if(!v.paused){ p.x += p.vx*step; p.y += p.vy*step; p.vy += .09*step; p.vx *= .985; p.life -= .011*step; }
+      fc.globalAlpha = Math.max(0, p.life);
+      fc.fillStyle = p.c;
+      fc.beginPath();
+      fc.arc(p.x, p.y, p.r, 0, 7);
+      fc.fill();
+    });
   };
   tick();
 };
