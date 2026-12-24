@@ -60,6 +60,7 @@ function mount() {
     #piniAdmin .pi-tab{border:1px solid #c9cfe0;background:#fff;border-radius:20px;padding:4px 12px;margin:2px;cursor:pointer;font:inherit}
     #piniAdmin .pi-tab.on{background:#1f2a4a;color:#fff;border-color:#1f2a4a}
   </style>
+  <div class="info"><h3>🔴 המשחקים של היום, בזמן אמת</h3><div id="piLive" class="smallnote">טוענים…</div></div>
   <div class="info"><h3>🕵️ פיני הבלש: הזמנות</h3>
     <p class="smallnote">📄 כל ההזמנות כאן מגיעות מהדף <a href="pini.html" target="_blank" rel="noopener" dir="ltr">getfamgame.com/pini.html</a>. המשחק <b>בהרצה</b>. מיד אחרי ההזמנה הלקוח רואה את פרטי התשלום (ביט / פייבוקס, מההגדרות של חנוכה). חוזרים אליו בוואטסאפ (הכפתור הירוק), וכשהתשלום מגיע לוחצים "✅ התשלום התקבל".</p>
     <div id="piSum" class="smallnote"></div><div id="piTabs"></div><div id="piList"><p class="smallnote">טוענים הזמנות…</p></div>
@@ -92,6 +93,7 @@ function listen() {
     orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     draw();
     checkPhotos();
+    watchLive();
   }, err => { console.warn(err); const l = document.getElementById('piList'); if (l) l.innerHTML = '<p class="warn">לא הצלחנו לטעון את הזמנות פיני. רענני את הדף. אם זה חוזר, כנראה כללי האבטחה החדשים עוד לא פורסמו.</p>'; });
 }
 function draw() {
@@ -255,11 +257,74 @@ async function loadTests() {
     const snap = await getDocs(query(collection(db, 'piniGames'), where('orderId', '==', 'test')));
     const list = snap.docs.map(d => ({ gameId: d.id, ...d.data() })).filter(o => o.accessUntil && o.accessUntil.toMillis() > Date.now())
       .sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0));
+    testGames = list.filter(o => o.gameDate === today());
+    watchLive();
     el.innerHTML = list.length ? list.map(o => `<div class="pi-row paid"><b>🧪 משחק בדיקה · ${dateHe(o.gameDate)} · הנעדר: ${esc(o.missingName || '')}</b> <span class="smallnote">(נוצר ${when(o.createdAt)})</span>
       <div class="pi-grid"><span>📺 מקרן: <a href="${esc(screenUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(screenUrl(o))}</a></span><span>📱 טלפונים: <a href="${esc(playUrl(o))}" target="_blank" rel="noopener" dir="ltr">${esc(playUrl(o))}</a></span></div>${jumpCtl(o.gameId)}</div>`).join('')
       : 'אין כרגע משחק בדיקה פתוח.';
   } catch (e) { console.warn('pini tests', e); el.textContent = 'לא הצלחנו לטעון את משחקי הבדיקה.'; }
 }
+
+/* ---------- Ayelet 24.12.26 ("like Hanukkah: today's games live, and move them to stages") ----------
+   every game of today (paid orders + open test games): where it is now, the teams, is the projector there,
+   and a "next stage" button (the same cmd/* the jump list writes) */
+let testGames = [];
+const live = {};   // gameId -> {state, screen, host, unsub: [..]}
+const PHASE = { lobby: '⏳ מחכים בהמתנה (לפני ההתחלה)', video: '🎬 סרטון', recap: '📖 הסבר', stage: '🎮 משחקים', score: '🏅 תוצאות', winners: '🏆 המנצחים', end: '🏁 המשחק נגמר' };
+const STAGE_NAMES = ['בלונים', 'שוק', 'חדות', 'הבית', 'חדר הקוד'];
+const todayGames = () => [
+  ...orders.filter(o => o.gameId && o.status === 'paid' && o.gameDate === today()).map(o => ({ gameId: o.gameId, title: o.buyerName, o })),
+  ...testGames.map(t => ({ gameId: t.gameId, title: '🧪 משחק בדיקה · ' + (t.missingName || ''), o: null }))];
+function watchLive() {
+  const ids = new Set(todayGames().map(g => g.gameId));
+  Object.keys(live).forEach(id => { if (!ids.has(id)) { live[id].unsub.forEach(u => u()); delete live[id]; } });
+  ids.forEach(id => {
+    if (live[id]) return;
+    const L = live[id] = { state: null, screen: null, host: null, unsub: [] };
+    const on = (name, f) => L.unsub.push(onSnapshot(doc(db, 'piniGames', id, 'live', name), d => { f(d.exists() ? d.data() : null); drawLive(); }, e => console.warn('pini live', e)));
+    on('state', d => { try { L.state = d && d.s ? JSON.parse(d.s) : null; L.stateAt = d && d.at && d.at.toMillis ? d.at.toMillis() : 0; } catch (e) { L.state = null; } });
+    on('screen', d => { L.screen = d && d.at && d.at.toMillis ? d.at.toMillis() : 0; });
+    on('phonehost', d => { L.host = d && d.id && d.at && d.at.toMillis ? d.at.toMillis() : 0; });
+  });
+  drawLive();
+}
+const ago = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'עכשיו' : `לפני ${m} דק׳`; };
+function whereNow(s) {
+  if (!s) return '⚪ עוד לא התחיל (אף אחד לא פתח את המשחק)';
+  const st = s.stage != null && s.phase !== 'lobby' && s.phase !== 'winners' && s.phase !== 'end' ? ` · מבחן ${Number(s.stage) + 1}: ${STAGE_NAMES[s.stage] || ''}` : '';
+  let left = '';
+  if (s.timer && s.phase === 'stage') { const ms = s.paused ? s.timer.left : s.timer.left - (Date.now() - s.timer.at); if (ms > 0) left = ` · נשארו בערך ${Math.ceil(ms / 60000)} דק׳`; }
+  return (PHASE[s.phase] || s.phase) + st + left + (s.paused ? ' · ⏸️ עצור' : '');
+}
+function nextJump(s) { const step = s ? Number(s.step) || 0 : 0; return JUMPS.find(([v]) => v > step); }
+function drawLive() {
+  const el = document.getElementById('piLive'); if (!el) return;
+  const games = todayGames();
+  if (!games.length) { el.innerHTML = 'אין היום משחקים (משחק של היום מופיע כאן כשההזמנה שולמה ונוצר לה משחק).'; return; }
+  el.innerHTML = games.map(g => {
+    const L = live[g.gameId] || {}, s = L.state, fresh = t => t && Date.now() - t < 20000;
+    const teams = s && s.teams ? Object.values(s.teams) : [];
+    const nx = nextJump(s);
+    const dev = fresh(L.screen) ? '📺 המקרן פתוח עכשיו ✅' : L.screen ? `📺 המקרן נראה לאחרונה ${ago(L.screen)}` : '📺 המקרן עוד לא נפתח';
+    const ph = fresh(L.host) ? ' · 📱 טלפון מנהל את המשחק ✅' : '';
+    return `<div class="pi-row paid"><div class="pi-head"><b>${esc(g.title)}</b>${g.o && g.o.missingName ? `<span>🕵️ הנעדר: ${esc(g.o.missingName)}</span>` : ''}${hasPhoto[g.gameId] === false ? '<b style="color:#c0392b">📷 אין תמונה של הנעדר</b>' : ''}</div>
+      <div style="font-size:18px;margin-top:6px"><b>${whereNow(s)}</b>${L.stateAt ? ` <span class="smallnote">(עדכון אחרון ${ago(L.stateAt)})</span>` : ''}</div>
+      <div class="smallnote" style="margin-top:4px">${dev}${ph}</div>
+      ${teams.length ? `<div class="smallnote" style="margin-top:4px">👥 ${teams.length} קבוצות: ${teams.map(t => `<b>${esc(t.name || '?')}</b> (${PG_total(t)} נק׳${t.ready ? '' : ', לא מוכנה'})`).join(' · ')}</div>` : ''}
+      <div class="order-actions" style="margin-top:6px">${nx && s && s.phase !== 'end' ? `<button type="button" class="game-btn" data-next="${esc(g.gameId)}" data-step="${nx[0]}" data-t="${esc(nx[1])}">⏭️ לשלב הבא: ${esc(nx[1])}</button>` : ''}
+        <a class="game-btn" style="text-decoration:none" target="_blank" rel="noopener" href="${GAME_BASE}screen.html?g=${esc(g.gameId)}">📺 המקרן</a></div>
+      ${jumpCtl(g.gameId)}</div>`;
+  }).join('');
+}
+const PG_total = t => (t.scores || []).reduce((a, b) => a + (Number(b) || 0), 0);
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-next]'); if (!b) return;
+  if (!confirm(`להעביר את המשחק עכשיו ל"${b.dataset.t}"? כל המסכים יעברו לשם.`)) return;
+  b.disabled = true;
+  try { await setDoc(doc(collection(db, 'piniGames', b.dataset.next, 'cmd')), { step: Number(b.dataset.step), at: serverTimestamp() }); b.textContent = '✔ הועבר'; }
+  catch (err) { console.warn(err); alert('לא הצלחנו להעביר. בדקי את האינטרנט ונסי שוב.'); b.disabled = false; }
+});
+setInterval(drawLive, 20000);
 
 /* ---------- the price list (settings/piniPricing; until it is saved the page uses the Hanukkah price list) ---------- */
 async function loadPrice() {
