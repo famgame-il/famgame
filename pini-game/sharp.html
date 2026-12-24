@@ -462,7 +462,15 @@ function fem(){return S.occ==='bride' || S.gender==='f';}
 function g(m,f){return fem()?f:m;}
 const rnd = (a,b)=>a + Math.floor(Math.random()*(b - a + 1));
 const pick = a=>a[Math.floor(Math.random()*a.length)];
-function loadImg(src){ return new Promise(r=>{ const im = new Image(); im.onload = ()=>r(im); im.onerror = ()=>r(null); im.src = src; }); }
+/* (Ayelet 24.12.26: a picture that failed is tried twice more, 1.5 seconds apart, before giving up) */
+function loadImg(src, n = 0){
+  return new Promise(r=>{
+    const im = new Image();
+    im.onload = ()=>r(im);
+    im.onerror = ()=>n < 2 && !/^(data|blob):/.test(src) ? setTimeout(()=>loadImg(src, n + 1).then(r), 1500) : r(null);
+    im.src = n ? src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now() : src;
+  });
+}
 const IMGS = {};
 /* background videos: muted and looping (phones allow that without a tap); never wait more than 6 seconds for one */
 function loadVideo(p){

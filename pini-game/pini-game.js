@@ -922,7 +922,13 @@ PG.showPic = async (cv, outId, name, title)=>{
   if(sh) sh.onclick = ()=>navigator.share({files: [f2], title}).catch(()=>{});
   out.scrollIntoView({behavior: 'smooth', block: 'center'});
 };
-PG.loadImg = src=>new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
+/* (Ayelet 24.12.26: a picture that failed is tried twice more, 1.5 seconds apart) */
+PG.loadImg = (src, n = 0)=>new Promise((res, rej)=>{
+  const i = new Image();
+  i.onload = ()=>res(i);
+  i.onerror = e=>n < 2 && !/^(data|blob):/.test(src) ? setTimeout(()=>PG.loadImg(src, n + 1).then(res, rej), 1500) : rej(e);
+  i.src = n ? src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now() : src;
+});
 /* Ayelet 15.12.26 ("like Elkana's certificate - here with Pini and the envelope"): the team's certificate as a picture to share -
    the place, the team's faces, the points of every stage, and Pini holding the golden envelope */
 PG.certImage = async ()=>{
@@ -1742,3 +1748,39 @@ PG.mountControls = (engine, o)=>{
     if(mini) PG.$('cInfo').textContent = 'ניתן להזזה בלחיצה וגרירה';
   };
 };
+/* Ayelet 24.12.26 ("a picture that did not load - a 'try to load again' button instead of refreshing the page, so
+   people are not scared"): a picture that fails is tried again by itself once; if it still fails, a small calm
+   banner with one button loads the missing pictures again (the page and the game stay as they are) */
+(function(){
+  if(window.__piniImgRetry) return;
+  window.__piniImgRetry = true;
+  const failed = new Set(), tried = new WeakSet();
+  const bust = s=>s.replace(/([?&])r=\d+/, '$1').replace(/[?&]$/, '') + (s.includes('?') ? '&' : '?') + 'r=' + Date.now();
+  let bar = null;
+  const hide = ()=>{ if(bar && !failed.size) bar.hidden = true; };
+  const show = ()=>{
+    if(!bar){
+      bar = document.createElement('div');
+      bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;display:flex;gap:10px;align-items:center;'
+        + 'background:#16305f;color:#fff3dc;border:2px solid #e8b45a;border-radius:16px;padding:8px 12px;font:700 16px Rubik,Arial,sans-serif;'
+        + 'direction:rtl;box-shadow:0 6px 20px #0008;max-width:94vw';
+      bar.innerHTML = '<span>🖼️ תמונה אחת לא נטענה</span><button type="button" style="font:inherit;padding:6px 14px;border-radius:12px;'
+        + 'border:0;background:#e8b45a;color:#0b1a37;cursor:pointer">🔄 ננסה לטעון שוב</button>';
+      bar.querySelector('button').onclick = ()=>{ failed.forEach(im=>{ im.src = bust(im.src); }); };
+      document.body.appendChild(bar);
+    }
+    bar.hidden = false;
+  };
+  window.addEventListener('error', e=>{
+    const im = e.target;
+    if(!im || im.tagName !== 'IMG' || !im.src || im.src.startsWith('data:') || im.src.startsWith('blob:')) return;
+    if(!tried.has(im)){ tried.add(im); setTimeout(()=>{ im.src = bust(im.src); }, 1500); return; }
+    failed.add(im);
+    show();
+  }, true);
+  window.addEventListener('load', e=>{
+    const im = e.target;
+    if(im && im.tagName === 'IMG' && failed.delete(im)) hide();
+  }, true);
+})();

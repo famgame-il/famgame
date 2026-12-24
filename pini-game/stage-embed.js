@@ -6,6 +6,42 @@
    - PINI_EMBED.current = () => score: what to report if the game ends the stage early
    - PINI_EMBED.introGo: called when the host says every team understood the explanation (introPending if it came early)
    - pause: the projector's "stop" freezes the whole page (clock, timers, animations, sounds) and "continue" goes on from the same point */
+/* Ayelet 24.12.26 ("a picture that did not load - a 'try to load again' button instead of refreshing the page, so
+   people are not scared"): a picture that fails is tried again by itself once; if it still fails, a small calm
+   banner with one button loads the missing pictures again (the page and the game stay as they are) */
+(function(){
+  if(window.__piniImgRetry) return;
+  window.__piniImgRetry = true;
+  const failed = new Set(), tried = new WeakSet();
+  const bust = s=>s.replace(/([?&])r=\d+/, '$1').replace(/[?&]$/, '') + (s.includes('?') ? '&' : '?') + 'r=' + Date.now();
+  let bar = null;
+  const hide = ()=>{ if(bar && !failed.size) bar.hidden = true; };
+  const show = ()=>{
+    if(!bar){
+      bar = document.createElement('div');
+      bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;display:flex;gap:10px;align-items:center;'
+        + 'background:#16305f;color:#fff3dc;border:2px solid #e8b45a;border-radius:16px;padding:8px 12px;font:700 16px Rubik,Arial,sans-serif;'
+        + 'direction:rtl;box-shadow:0 6px 20px #0008;max-width:94vw';
+      bar.innerHTML = '<span>🖼️ תמונה אחת לא נטענה</span><button type="button" style="font:inherit;padding:6px 14px;border-radius:12px;'
+        + 'border:0;background:#e8b45a;color:#0b1a37;cursor:pointer">🔄 ננסה לטעון שוב</button>';
+      bar.querySelector('button').onclick = ()=>{ failed.forEach(im=>{ im.src = bust(im.src); }); };
+      document.body.appendChild(bar);
+    }
+    bar.hidden = false;
+  };
+  window.addEventListener('error', e=>{
+    const im = e.target;
+    if(!im || im.tagName !== 'IMG' || !im.src || im.src.startsWith('data:') || im.src.startsWith('blob:')) return;
+    if(!tried.has(im)){ tried.add(im); setTimeout(()=>{ im.src = bust(im.src); }, 1500); return; }
+    failed.add(im);
+    show();
+  }, true);
+  window.addEventListener('load', e=>{
+    const im = e.target;
+    if(im && im.tagName === 'IMG' && failed.delete(im)) hide();
+  }, true);
+})();
 (function(){
   const q = new URLSearchParams(location.search);
   const E = window.PINI_EMBED = {on: q.get('embed') === '1', quick: q.get('quick') === '1', current: null, sent: false};
