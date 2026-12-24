@@ -224,6 +224,15 @@ async function onClick(e) {
       if (!/^20\d\d-\d\d-\d\d$/.test(d.trim())) { alert('התאריך צריך להיות כמו 2026-12-24'); b.disabled = false; return; }
       if (o.gameId) await updateDoc(doc(db, 'piniGames', o.gameId), { gameDate: d.trim(), ...accessFor(d.trim(), shiftOf(o)) });
       await updateDoc(ref, { gameDate: d.trim() });
+    } else if (act === 'people') {
+      /* Ayelet 24.12.26 ("like Hanukkah: change the number of participants"): the order and the game (the game turns away a
+         team that goes over it); the price is not changed here - she settles it with the customer */
+      const a = prompt(`כמה משתתפים במשחק של ${o.buyerName}? (עכשיו: ${o.participants || '?'})`, String(o.participants || '')); if (a === null) { b.disabled = false; return; }
+      const n = Math.round(Number(String(a).replace(/[^\d]/g, '')));
+      if (!(n >= 1 && n <= 500)) { alert('צריך לכתוב מספר, למשל 25'); b.disabled = false; return; }
+      if (o.gameId) await updateDoc(doc(db, 'piniGames', o.gameId), { participants: n });
+      await updateDoc(ref, { participants: n });
+      alert(`✅ עודכן ל־${n} משתתפים. המחיר לא השתנה: לפי המחירון זה ${priceFor(n)} ₪ (שולם ${Number(o.amountPaid) || 0} ₪).`);
     } else if (act === 'note') {
       const t = prompt('הערה שרק את רואה (למשל: "דיברנו, משלמים ביום ראשון"):', o.adminNote || ''); if (t === null) { b.disabled = false; return; }
       await updateDoc(ref, { adminNote: t.trim().slice(0, 500) });
@@ -301,18 +310,30 @@ function drawLive() {
   const el = document.getElementById('piLive'); if (!el) return;
   const games = todayGames();
   if (!games.length) { el.innerHTML = 'אין היום משחקים (משחק של היום מופיע כאן כשההזמנה שולמה ונוצר לה משחק).'; return; }
-  el.innerHTML = games.map(g => {
+  /* like Hanukkah: running games first, then not started yet, then ended */
+  const rank = g => { const s = (live[g.gameId] || {}).state; return !s || s.phase === 'lobby' ? 1 : s.phase === 'end' || s.phase === 'winners' ? 2 : 0; };
+  games.sort((a, b) => rank(a) - rank(b));
+  const running = games.filter(g => rank(g) === 0).length;
+  const top = `<div style="font-size:17px;padding:6px 12px;margin-bottom:8px;background:#e8f7ee;border:2px solid #2e9d57;border-radius:12px">${running ? `🟢 ${running === 1 ? 'משחק אחד רץ עכשיו' : running + ' משחקים רצים עכשיו'}` : '⏳ אף משחק עוד לא התחיל'} · ${games.length === 1 ? 'משחק אחד היום' : games.length + ' משחקים היום'}</div>`;
+  el.innerHTML = top + games.map(g => {
     const L = live[g.gameId] || {}, s = L.state, fresh = t => t && Date.now() - t < 20000;
     const teams = s && s.teams ? Object.values(s.teams) : [];
-    const nx = nextJump(s);
+    const people = teams.reduce((n, t) => n + (Number(t.players) || 0), 0);
+    const nx = nextJump(s), o = g.o;
+    const btn = (act, t) => o ? `<button type="button" class="game-btn" data-pi="${act}" data-id="${esc(o.id)}">${t}</button>` : '';
+    const p = o ? String(o.phone || '').replace(/\D/g, '') : '', to = p.startsWith('0') ? '972' + p.slice(1) : p;
+    const help = p ? `<a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(`שלום ${o.buyerName}, כאן פיני הבלש 🕵️ רצינו לבדוק שהכול מסתדר במשחק. צריכים עזרה במשהו?`)}">💬 "צריכים עזרה?"</a>` : '';
+    const tel = p ? `<a class="game-btn" style="text-decoration:none" href="tel:${esc(p)}" dir="ltr">📞 ${esc(phoneHe(o.phone))}</a>` : '';
     const dev = fresh(L.screen) ? '📺 המקרן פתוח עכשיו ✅' : L.screen ? `📺 המקרן נראה לאחרונה ${ago(L.screen)}` : '📺 המקרן עוד לא נפתח';
     const ph = fresh(L.host) ? ' · 📱 טלפון מנהל את המשחק ✅' : '';
-    return `<div class="pi-row paid"><div class="pi-head"><b>${esc(g.title)}</b>${g.o && g.o.missingName ? `<span>🕵️ הנעדר: ${esc(g.o.missingName)}</span>` : ''}${hasPhoto[g.gameId] === false ? '<b style="color:#c0392b">📷 אין תמונה של הנעדר</b>' : ''}</div>
+    return `<div class="pi-row paid"><div class="pi-head"><b>${esc(g.title)}</b>${o ? `<span>👥 ${esc(o.participants || '?')} נרכשו${people ? `, ${people} במשחק` : ''}</span>` : ''}${o && o.missingName ? `<span>🕵️ הנעדר: ${esc(o.missingName)}</span>` : ''}${hasPhoto[g.gameId] === false ? '<b style="color:#c0392b">📷 אין תמונה של הנעדר</b>' : ''}</div>
       <div style="font-size:18px;margin-top:6px"><b>${whereNow(s)}</b>${L.stateAt ? ` <span class="smallnote">(עדכון אחרון ${ago(L.stateAt)})</span>` : ''}</div>
       <div class="smallnote" style="margin-top:4px">${dev}${ph}</div>
-      ${teams.length ? `<div class="smallnote" style="margin-top:4px">👥 ${teams.length} קבוצות: ${teams.map(t => `<b>${esc(t.name || '?')}</b> (${PG_total(t)} נק׳${t.ready ? '' : ', לא מוכנה'})`).join(' · ')}</div>` : ''}
+      ${teams.length ? `<div class="smallnote" style="margin-top:4px">👥 ${teams.length} קבוצות: ${teams.map(t => `<b>${esc(t.name || '?')}</b> (${t.players ? Number(t.players) + ' משתתפים, ' : ''}${PG_total(t)} נק׳${t.ready ? '' : ', לא מוכנה'})`).join(' · ')}</div>` : ''}
       <div class="order-actions" style="margin-top:6px">${nx && s && s.phase !== 'end' ? `<button type="button" class="game-btn" data-next="${esc(g.gameId)}" data-step="${nx[0]}" data-t="${esc(nx[1])}">⏭️ לשלב הבא: ${esc(nx[1])}</button>` : ''}
-        <a class="game-btn" style="text-decoration:none" target="_blank" rel="noopener" href="${GAME_BASE}screen.html?g=${esc(g.gameId)}">📺 המקרן</a></div>
+        ${tel}${help}${btn('people', '👥 שינוי מספר משתתפים')}${btn('date', '📅 שינוי תאריך')}${btn('note', o && o.adminNote ? '📝 עריכת ההערה שלי' : '📝 הערה שלי')}</div>
+      ${o && o.adminNote ? `<div class="pi-note">📝 ההערה שלי: ${esc(o.adminNote)}</div>` : ''}
+      <div class="smallnote" style="margin-top:4px">📺 מקרן: <a href="${GAME_BASE}screen.html?g=${esc(g.gameId)}" target="_blank" rel="noopener" dir="ltr">${GAME_BASE}screen.html?g=${esc(g.gameId)}</a> · 📱 טלפונים: <a href="${GAME_BASE}play.html?g=${esc(g.gameId)}" target="_blank" rel="noopener" dir="ltr">${GAME_BASE}play.html?g=${esc(g.gameId)}</a></div>
       ${jumpCtl(g.gameId)}</div>`;
   }).join('');
 }
