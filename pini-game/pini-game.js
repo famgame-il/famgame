@@ -26,7 +26,7 @@ PG.STAGES = [
    lines: ['מתי השבוע אפשר בוודאות לשחרר את הנעדר? כשהחוטף לא בבית יותר מחצי שעה.', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
   /* Ayelet 22.12.26: stage 5 - the code room: 5 digits drawn in the room, up to 6 minutes, a hint a minute from
      minute 2, then every digit circled on the picture */
-  {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 49,
+  {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 54,
    /* Ayelet 22.12.26: Pini leads from the house to the code room - we know when, now the code of the locked door */
    /* (Ayelet: no video - Pini's bubble says it when the house stage is over) */
    say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
@@ -435,8 +435,8 @@ class PiniEngine {
     const s = this.s, st = PG.STAGES[s.stage];
     if(!st || !st.say || !s.timer) return;
     s.sayLen = Math.round(ms/100)/10;
-    /* Ayelet 24.12.26: after the last box - 10 seconds, not more (the clock grows or shrinks to it) */
-    const need = (PG.sayBase(s) + (st.lines.length - 1)*PG.SAY_LINE_GAP + PG.SAY_FIRST_EXTRA + 10)*1000;
+    /* Ayelet 24.12.26: after the last box - 15 seconds, not more (the clock grows or shrinks to it) */
+    const need = (PG.sayBase(s) + (st.lines.length - 1)*PG.SAY_LINE_GAP + PG.SAY_FIRST_EXTRA + 15)*1000;
     const d = need - s.timer.total;
     s.timer.total += d;
     s.timer.left = Math.max(1000, s.timer.left + d);
