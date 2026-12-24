@@ -129,6 +129,7 @@ function row(o) {
   const acts = [];
   if (o.phone) acts.push(`<a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff;font-weight:bold" target="_blank" rel="noopener" href="${waLink(o)}">💬 וואטסאפ ללקוח</a>`);
   if (o.status === 'pending') acts.push(btn('paid', '✅ התשלום התקבל'));
+  if (o.status === 'paid' && o.gameDate && o.gameDate < today()) acts.push(howWasIt(o));
   if (o.status === 'paid' && !o.gameId) acts.push(btn('game', '🎮 יצירת משחק'));
   if (o.gameId) acts.push(`<a class="game-btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(screenUrl(o))}">📺 לפתוח את המקרן</a>`);
   /* no photo of the missing person close to the event: a reminder she sends herself */
@@ -322,7 +323,8 @@ function drawLive() {
     const nx = nextJump(s), o = g.o;
     const btn = (act, t) => o ? `<button type="button" class="game-btn" data-pi="${act}" data-id="${esc(o.id)}">${t}</button>` : '';
     const p = o ? String(o.phone || '').replace(/\D/g, '') : '', to = p.startsWith('0') ? '972' + p.slice(1) : p;
-    const help = p ? `<a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(`שלום ${o.buyerName}, כאן פיני הבלש 🕵️ רצינו לבדוק שהכול מסתדר במשחק. צריכים עזרה במשהו?`)}">💬 "צריכים עזרה?"</a>` : '';
+    const over = s && (s.phase === 'winners' || s.phase === 'end');
+    const help = !p ? '' : over ? howWasIt(o) : `<a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(`שלום ${o.buyerName}, כאן פיני הבלש 🕵️ רצינו לבדוק שהכול מסתדר במשחק. צריכים עזרה במשהו?`)}">💬 "צריכים עזרה?"</a>`;
     const tel = p ? `<a class="game-btn" style="text-decoration:none" href="tel:${esc(p)}" dir="ltr">📞 ${esc(phoneHe(o.phone))}</a>` : '';
     const dev = fresh(L.screen) ? '📺 המקרן פתוח עכשיו ✅' : L.screen ? `📺 המקרן נראה לאחרונה ${ago(L.screen)}` : '📺 המקרן עוד לא נפתח';
     const ph = fresh(L.host) ? ' · 📱 טלפון מנהל את המשחק ✅' : '';
@@ -336,6 +338,13 @@ function drawLive() {
       <div class="smallnote" style="margin-top:4px">📺 מקרן: <a href="${GAME_BASE}screen.html?g=${esc(g.gameId)}" target="_blank" rel="noopener" dir="ltr">${GAME_BASE}screen.html?g=${esc(g.gameId)}</a> · 📱 טלפונים: <a href="${GAME_BASE}play.html?g=${esc(g.gameId)}" target="_blank" rel="noopener" dir="ltr">${GAME_BASE}play.html?g=${esc(g.gameId)}</a></div>
       ${jumpCtl(g.gameId)}</div>`;
   }).join('');
+}
+/* Ayelet 24.12.26 ("after they played - a button 'tell us how it was', like Hanukkah") */
+function howWasIt(o) {
+  const p = String(o.phone || '').replace(/\D/g, ''); if (!p) return '';
+  const to = p.startsWith('0') ? '972' + p.slice(1) : p;
+  const t = `שלום ${o.buyerName}, תודה ששיחקתם בפיני הבלש! 🕵️🎉\nנשמח מאוד לשמוע איך היה 🙂\nמה הכי אהבתם? היה משהו שלא הסתדר, או משהו שאפשר לשפר?\n\nאפשר פשוט לענות כאן בהודעה (גם הקלטה קולית 🎙️).\nתודה רבה! 😊`;
+  return `<a class="game-btn" style="text-decoration:none;background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(t)}">💬 וואטסאפ ללקוח: "איך היה?"</a>`;
 }
 const PG_total = t => (t.scores || []).reduce((a, b) => a + (Number(b) || 0), 0);
 document.addEventListener('click', async e => {
