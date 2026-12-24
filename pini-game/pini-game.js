@@ -26,12 +26,15 @@ PG.STAGES = [
    lines: ['מתי השבוע אפשר בוודאות לשחרר את הנעדר? כשהחוטף לא בבית יותר מחצי שעה.', 'בוחרים יום ושולחים.', 'מהר ונכון = יותר נקודות!']},
   /* Ayelet 22.12.26: stage 5 - the code room: 5 digits drawn in the room, up to 6 minutes, a hint a minute from
      minute 2, then every digit circled on the picture */
-  {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 50,
+  {name: 'חדר הקוד', short: 'קוד', icon: '🔐', url: 'house.html', urlArgs: '&part=code', cap: 470, capQuick: 110, recap: 49,
    /* Ayelet 22.12.26: Pini leads from the house to the code room - we know when, now the code of the locked door */
    /* (Ayelet: no video - Pini's bubble says it when the house stage is over) */
-   say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים: ביום חמישי, ב־10:15.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
-     'השגתי תמונה של החדר שלו. בואו נפצח את הקוד, כדי שנדע לפרוץ!'],
-   lines: ['הקוד הוא 5 ספרות, מצוירות בחדר בצורה של מספר. לא סופרים חפצים (למשל 5 תפוחים זה לא 5)!',
+   say: ['מעולה! עכשיו אנחנו יודעים מתי פורצים.', 'נשאר לגלות רק דבר אחד: את הקוד של הדלת הנעולה, שמאחוריה הנעדר.',
+     /* Ayelet 24.12.26: the kidnapper is a bit crazy and forgets everything, so he hid clues to the code in his own room */
+     'השגתי תמונה של החדר של החוטף. הוא קצת משוגע ושוכח הכל, אז הוא החביא בכל החדר רמזים לקוד, בשביל עצמו.',
+     'בואו נמצא את הרמזים ונפצח את הקוד!'],
+   /* Ayelet 24.12.26: examples of what counts - a book open on page 5, a sign with 6 */
+   lines: ['הקוד הוא 5 ספרות שכתובות בחדר כמספר: למשל ספר פתוח בעמוד 5 זה 5, ושלט עם המספר 6 זה 6. אבל לא סופרים חפצים: 5 תפוחים זה לא 5!',
      'שימו לב: צריך להקיש את הספרות בסדר הנכון! גם הסדר מסתתר בחדר.',
      'מקישים ספרה אחרי ספרה. נכון = ✅. לכל ספרה 2 ניסיונות, וכל טעות מורידה נקודות.',
      'מדקה 2 אפשר לבקש רמז. כל רמז מוריד קצת נקודות.']}
@@ -118,7 +121,8 @@ PG.LINE_GAP = 1.8;      // seconds between the numbered lines of the recap
 /* Ayelet 22.12.26 ("no time to read it, he talked while I read, it was a mess"): in an explanation with Pini's bubble
    (st.say) first only the bubble while he says it, then the numbered lines, one every 3.5 seconds */
 PG.SAY_SECS = 17;
-PG.SAY_LINE_GAP = 3.5;
+PG.SAY_LINE_GAP = 6.5; // Ayelet 24.12.26: one and a half seconds more for every box (twice)
+PG.SAY_FIRST_EXTRA = 1.5; // Ayelet 24.12.26: and 1.5 more after box 1 (it has a lot of text)
 PG.MAX_PLAYERS = 12;
 /* Ayelet 21.12.26 "either until the time is up, or everyone answered - then it moves on": once every team still
    playing answered the current question, it ends this many ms later (a moment to see "everyone answered") */
@@ -431,8 +435,11 @@ class PiniEngine {
     const s = this.s, st = PG.STAGES[s.stage];
     if(!st || !st.say || !s.timer) return;
     s.sayLen = Math.round(ms/100)/10;
-    const need = (PG.sayBase(s) + (st.lines.length - 1)*PG.SAY_LINE_GAP + 8)*1000;
-    if(need > s.timer.total){ const d = need - s.timer.total; s.timer.total += d; s.timer.left += d; }
+    /* Ayelet 24.12.26: after the last box - 10 seconds, not more (the clock grows or shrinks to it) */
+    const need = (PG.sayBase(s) + (st.lines.length - 1)*PG.SAY_LINE_GAP + PG.SAY_FIRST_EXTRA + 10)*1000;
+    const d = need - s.timer.total;
+    s.timer.total += d;
+    s.timer.left = Math.max(1000, s.timer.left + d);
     this.send();
   }
   /* a line of Pini arrived: the game waits until it was said (its voice length, one line after the other, + the bubble closing) */
@@ -771,7 +778,8 @@ PG.recapHTML = s=>{
       .pini-say img{width:clamp(80px,16vh,170px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid #e8b45a;flex:none}
       .pini-say .b{position:relative;background:#fff;color:#2e1a12;border-radius:20px;padding:12px 16px;font-size:clamp(17px,3vh,34px);font-weight:700;line-height:1.45;text-align:right}
       .pini-say .b:before{content:'';position:absolute;right:-12px;top:40%;border:12px solid transparent;border-left-color:#fff;border-right:0}</style>
-    <style>.pini-say .s{display:block;opacity:0;transform:translateY(10px);transition:.5s}.pini-say .s.on{opacity:1;transform:none}</style>
+    <style>.pini-say .s{display:block;opacity:0;transform:translateY(10px);transition:.5s}.pini-say .s.on{opacity:1;transform:none}
+      .pini-say{transition:opacity .6s}.pini-say.fade{opacity:0}.pini-say.gone{display:none}</style>
     <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${PG.sayAt(st.say).map(([t, at])=>`<span class="s" data-at="${at}">${PG.esc(t)}</span>`).join('')}</div></div>
     <div class="recap-st">${st.icon} ${st.name}</div>
     <ol class="lines">${st.lines.map((l, i)=>`<li data-say="${i}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
@@ -811,9 +819,22 @@ PG.endHTML = s=>`<div class="wrap wait" style="text-align:center;padding-top:8vh
   <p style="margin-top:18px"><a href="https://getfamgame.com/" style="color:var(--gold2);font-weight:800">חזרה לאתר</a></p></div>`;
 PG.recapUpdate = s=>{
   const el = PG.elapsed(s);
-  document.querySelectorAll('.pini-say .s').forEach(e=>e.classList.toggle('on', el >= +e.dataset.at));
-  document.querySelectorAll('.lines li').forEach(li=>li.classList.toggle('on', el >= (li.dataset.say != null ?
-    PG.sayBase(s) + (+li.dataset.say)*PG.SAY_LINE_GAP : 0.6 + (+li.dataset.i)*PG.LINE_GAP)));
+  /* Ayelet 24.12.26: the sentences follow the real length of his voice; when he is done, Pini and his bubble go away,
+     and the boxes come in from the top */
+  const stretch = s && s.sayLen ? s.sayLen/(PG.SAY_SECS - 2) : 1, base = PG.sayBase(s);
+  document.querySelectorAll('.pini-say .s').forEach(e=>e.classList.toggle('on', el >= +e.dataset.at*stretch));
+  document.querySelectorAll('.pini-say').forEach(e=>{ e.classList.toggle('fade', el >= base - 1); e.classList.toggle('gone', el >= base - 0.4); });
+  /* Ayelet 24.12.26: every box after Pini's talk comes with a chime (on the projector; on the phones only when
+     there is no projector) */
+  const chime = !(s && s.hostKind === 'screen' && /play\.html/.test(location.pathname));
+  document.querySelectorAll('.lines li').forEach(li=>{
+    // (Ayelet 24.12.26: box 1 has a lot of text - box 2, and so the ones after it, come 1.5 seconds later)
+    const at = li.dataset.say != null ? base + (+li.dataset.say)*PG.SAY_LINE_GAP + (+li.dataset.say >= 1 ? PG.SAY_FIRST_EXTRA : 0)
+      : 0.6 + (+li.dataset.i)*PG.LINE_GAP;
+    const on = el >= at;
+    if(on && !li.classList.contains('on') && li.dataset.say != null && chime && el - at < 1.5) PG.sndBox();
+    li.classList.toggle('on', on);
+  });
   // the dog example: the big picture with line 1, the close-up a moment later, the circle with line 2
   [['ddBig', 0.6], ['ddSmall', 2.4], ['ddRing', 0.6 + PG.LINE_GAP + 1.5], ['ddSay', 0.6 + PG.LINE_GAP + 1.5]].forEach(([id, t])=>{ const e = PG.$(id); if(e) e.classList.toggle('on', el >= t); });
   // Ayelet 21.12.26 "the red arrow from the small picture to the big one is gone": as in the stage's own explanation
@@ -1302,6 +1323,23 @@ PG.sndDrumRoll = secs=>{
   try{
     const a = PG.audio(), t0 = a.currentTime;
     for(let x = 0; x < secs; x += 0.055) PG.hit(t0 + x, 0.25 + 0.75*(x/secs), 220, 0.09);
+  }catch(e){}
+};
+/* Ayelet 24.12.26: a soft two-note chime when an explanation box comes in */
+PG.sndBox = ()=>{
+  try{
+    const a = PG.audio(), t0 = a.currentTime;
+    [[880, 0], [1320, 0.09]].forEach(([f, dt])=>{
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + dt + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.45);
+      o.connect(g).connect(a.destination);
+      o.start(t0 + dt);
+      o.stop(t0 + dt + 0.5);
+    });
   }catch(e){}
 };
 PG.sndCymbal = ()=>{ try{ const a = PG.audio(); PG.hit(a.currentTime, 1.4, 6500, 2.2); PG.hit(a.currentTime, 1.2, 120, 0.5); }catch(e){} };
