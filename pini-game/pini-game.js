@@ -36,7 +36,8 @@ PG.STAGES = [
    /* Ayelet 24.12.26: examples of what counts - a book open on page 5, a sign with 6 */
    lines: ['הקוד הוא 5 ספרות שכתובות בחדר כמספר: למשל ספר פתוח בעמוד 5 זה 5, ושלט עם המספר 6 זה 6. אבל לא סופרים חפצים: 5 תפוחים זה לא 5!',
      'שימו לב: צריך להקיש את הספרות בסדר הנכון! גם הסדר מסתתר בחדר.',
-     'מקישים ספרה אחרי ספרה. נכון = ✅. לכל ספרה 2 ניסיונות, וכל טעות מורידה נקודות.',
+     /* Ayelet 31.12.26: a digit missed twice is locked, and they go on to the next one */
+     'מקישים ספרה אחרי ספרה. נכון = ✅. לכל ספרה 2 ניסיונות, וכל טעות מורידה נקודות. ספרה שלא הצלחתם ננעלת, וממשיכים לבאה.',
      'מדקה 2 אפשר לבקש רמז. כל רמז מוריד קצת נקודות.']}
 ];
 /* Ayelet 20.12.26 "one picture for everyone": stage 2 gets the same seed and the stage's start time on every phone and on
@@ -445,8 +446,12 @@ class PiniEngine {
   /* a line of Pini arrived: the game waits until it was said (its voice length, one line after the other, + the bubble closing) */
   heard(l){
     if(!l.text || PG.hostStale(this.s, l)) return;
+    /* Ayelet 31.12.26 ("he must finish talking before it moves on"): until the voice's length is known (a moment),
+       the game already waits a few seconds, so a score clock at 0 does not jump ahead in that gap */
+    const hk = PG.holdStep(l);
+    if(hk == null || hk === this.s.step) this.provUntil = Date.now() + 4000;
     if(l.moment === 'score' || l.moment === 'scoreLast') this.pendingUntil = 0;
-    const add = ms=>{ this.hostUntil = Math.max(this.hostUntil, Date.now()) + ms + 2200; };
+    const add =ms=>{ this.hostUntil = Math.max(this.hostUntil, Date.now()) + ms + 2200; };
     /* a ready sentence that came early: its length is kept, and the game waits for it only in its own step (go) */
     const k = PG.holdStep(l);
     if(k != null){
@@ -467,7 +472,7 @@ class PiniEngine {
     a.onerror = ()=>add(PG.lineMs(l));
     a.src = l.audio;
   }
-  talking(){ return Date.now() < Math.max(this.hostUntil + 1500, this.pendingUntil); }
+  talking(){ return Date.now() < Math.max(this.hostUntil + 1500, this.pendingUntil, this.provUntil || 0); }
   send(){
     // a device that stepped back sends nothing (a video that ended there, a timer...), until its manager pressed one
     // of its buttons or the admin page moved the game (takeOver): then it runs the game again, from where it is now
@@ -724,6 +729,13 @@ class PiniEngine {
       s.video.t + (Date.now() - s.video.at)/1000 > PG.VID_SECS[s.video.file] + 20){ this.next(); return; }
     /* never move on while Pini talks (the projector's "continue" still can) */
     const hold = this.talking();
+    /* Ayelet 31.12.26 ("many teams - the seconds reach 0 while Pini still talks"): on the score screen the clock
+       never shows the last 5 seconds while he talks - it waits at 5, and counts down only after he finished */
+    if(hold && s.phase === 'score' && s.timer && PG.left(s) < 5000){
+      s.timer.left = 6000;
+      s.timer.at = Date.now();
+      this.send();
+    }
     if(s.timer && PG.left(s) <= 0 && (s.phase === 'recap' || s.phase === 'score' || s.phase === 'stage')){ if(!hold) this.next(); return; }
     if(s.phase === 'stage'){
       // every team finished: a short breath, then the score

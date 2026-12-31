@@ -99,7 +99,7 @@ function build(s){
             <div class="row2"><button class="btn" id="wPhoto">📷 לצלם / לבחור תמונה</button><button class="btn ghost" id="wDemo" ${PG.demoOk(s) ? '' : 'hidden'}>פרצוף לדוגמה</button></div>
             <p id="wMiss" style="margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#7a1f2b;font-weight:700" hidden>📷 אין עדיין תמונה של הנעדר. צריך לצלם אותו כדי להתחיל את המשחק.</p>
             <p id="wErr" style="margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#7a1f2b;font-weight:700" hidden></p>
-            <p class="hint">📷 איך מצלמים את הנעדר: פנים ישר למצלמה, הטלפון בגובה העיניים, בלי משקפיים, בלי שיער או ידיים על הפנים, פה סגור ורגיל, ובאור טוב. כמה שיותר נקי. רק מי שמנהל את המשחק (המקרן) מעלה אותה.</p>
+            <p class="hint">📷 תמונה כמו לפספורט: פנים ישר למצלמה, בלי כובע ובלי משקפיים, באור טוב. רק מי שמנהל את המשחק (המקרן) מעלה אותה.</p>
             <label class="quick"><input type="checkbox" id="quick" ${s.quick ? 'checked' : ''}> 🧪 גרסת בדיקה קצרה (מבחנים מקוצרים)</label></div></div>
         <div class="card"><h3>📱 כל קבוצה נכנסת מהטלפון שלה</h3><div class="url" id="playUrl">${PG.esc(new URL(PININET.link('play.html'), location.href).href)}</div>
           <p class="hint">שם הקבוצה, כמה משתתפים, מצטלמים, ולוחצים "מוכנים". כשכל הקבוצות כאן לוחצים "✅ כולנו כאן — מתחילים!", והמשחק מתחיל לכולם יחד.</p>

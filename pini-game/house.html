@@ -66,6 +66,7 @@ body{background:#1c0f12;font-family:Rubik,Arial,sans-serif;color:#fff;display:fl
 .slots{display:flex;gap:8px;justify-content:center;direction:ltr}
 .slots span{width:46px;height:58px;border-radius:10px;background:#0006;border:3px solid #ffc34b88;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;transition:background .2s}
 .slots span.good{background:#1f8a4c;border-color:#7dffb0}
+.slots span.lock{background:#4a3b22;border-color:#ffc34b;font-size:26px}
 .slots span.bad{background:#b3283a;border-color:#ff9a9a;animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .pop{position:fixed;z-index:50;font-size:40px;transform:translate(-50%,0);pointer-events:none;animation:popUp .9s ease-out forwards}
@@ -216,7 +217,7 @@ function buildPanel(){
   } else {
     /* Ayelet 22.12.26: every digit is checked at once - right place = ✅ pops and it stays; wrong = ❌ and points go
        down, so pressing at random does not pay */
-    panel.innerHTML = `<div class="note" style="font-size:15px">מקישים ספרה אחרי ספרה, <b>בסדר הנכון</b>. ספרה נכונה במקום הנכון מקבלת ✅. <b>לכל ספרה יש ${TRIES} ניסיונות, וכל טעות מורידה ${WRONG_PTS} נקודות!</b></div>
+    panel.innerHTML = `<div class="note" style="font-size:15px">מקישים ספרה אחרי ספרה, <b>בסדר הנכון</b>. ספרה נכונה במקום הנכון מקבלת ✅. <b>לכל ספרה יש ${TRIES} ניסיונות, וכל טעות מורידה ${WRONG_PTS} נקודות!</b> ספרה שלא הצלחתם ננעלת, וממשיכים לספרה הבאה.</div>
       <div class="slots" id="slots">${'<span></span>'.repeat(5)}</div><div class="zoomTip" id="triesNote"></div>
       <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>
       <div class="note" id="msg" hidden></div>
@@ -231,6 +232,7 @@ function buildPanel(){
         slot.classList.add('good');
         pop(slot, '✅');
         /* Ayelet 22.12.26: all 5 in - they confirm with "this is the code" (the stage ends when every team did) */
+        if(mine.length === 5 && mine.includes('X')){ lockedOut(); return; }
         if(mine.length === 5){
           /* Ayelet 23.12.26 ("why a button? all 5 green - it bursts in fireworks and keys"): the code is sent by itself */
           keyBurst($('slots'));
@@ -239,12 +241,19 @@ function buildPanel(){
         }
       } else {
         wrongs++;
-        /* Ayelet 22.12.26: up to 2 tries for every digit - the 2nd mistake on the same digit locks the door */
+        /* Ayelet 22.12.26: up to 2 tries for every digit. Ayelet 31.12.26 ("one digit took me out of the game"): the
+           2nd mistake locks only that digit (🔒) - they go on to guess the next ones; the door opens only with all 5 */
         tries[pos] = (tries[pos] || 0) + 1;
         slot.textContent = b.dataset.n;
         slot.classList.add('bad');
         pop(slot, '❌');
-        if(tries[pos] >= TRIES){ lockedOut(); return; }
+        if(tries[pos] >= TRIES){
+          mine += 'X';
+          setTimeout(()=>{ slot.textContent = '🔒'; slot.classList.remove('bad'); slot.classList.add('lock'); }, 700);
+          if(mine.length === 5){ lockedOut(); return; }
+          triesNote();
+          return;
+        }
         setTimeout(()=>{ slot.classList.remove('bad'); if(slot.textContent === b.dataset.n && !slot.classList.contains('good')) slot.textContent = ''; }, 700);
       }
       triesNote();
@@ -284,15 +293,17 @@ function triesNote(){
   const left = TRIES - (tries[mine.length] || 0);
   n.innerHTML = `ספרה ${mine.length + 1}: נשארו <b>${left}</b> ${left === 1 ? 'ניסיון אחרון!' : 'ניסיונות'}`;
 }
-/* the 3rd mistake on one digit: the door stays locked, no points */
+/* all 5 places are done but some digit was locked: the door stays closed - 10 points for every right digit
+   (less than opening the door, which is at least 50) */
 function lockedOut(){
   sent = true;
   locked = true;
-  score = 0;
+  const good = [...mine].filter(c=>c !== 'X').length;
+  score = good*10;
   triesNote();
   $('pad').style.opacity = '.4';
   $('msg').hidden = false;
-  $('msg').innerHTML = `🔒 <b>${TRIES} טעויות באותה ספרה - הדלת ננעלה!</b> הפתרון יופיע כשהזמן ייגמר או כשכולם יסיימו.`;
+  $('msg').innerHTML = `🔒 <b>כמעט! הדלת לא נפתחה.</b> ${good ? `מצאתם ${good} ספרות מתוך 5 (+${score} נקודות).` : ''} הפתרון יופיע כשהזמן ייגמר או כשכולם יסיימו.`;
   if($('hintBtn')) $('hintBtn').hidden = true;
   PINI_EMBED.ans('a');
 }
@@ -409,7 +420,7 @@ function startReveal(now){
   const head = SHOW ? `התשובה: <b>${PART === 'house' ? day + ', 10:15' : 'הקוד 12678'}</b>` :
     !sent ? `לא שלחתם תשובה. התשובה: <b>${PART === 'house' ? day : '12678'}</b>` :
     right ? `<span class="ok">✔ נכון!</span> ${PART === 'house' ? day : 'הקוד 12678'}<span class="pts">+${score}</span>` :
-    `😅 לא הפעם. אמרתם ${PART === 'house' ? 'יום ' + mine : mine}, והתשובה: <b>${PART === 'house' ? day : '12678'}</b>`;
+    `😅 לא הפעם. אמרתם ${PART === 'house' ? 'יום ' + mine : mine.replace(/X/g, '🔒')}, והתשובה: <b>${PART === 'house' ? day : '12678'}</b>`;
   panel.innerHTML = `<div class="reveal">${head}</div><div class="lines" id="lines">${S.steps.map(s=>`<div>${s.t}</div>`).join('')}</div>`;
   $('q').innerHTML = PART === 'house' ? 'למה דווקא ' + STAGE.house.answer + '?' : 'איפה הסתתרו הספרות?';
 }
