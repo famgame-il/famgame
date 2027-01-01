@@ -194,12 +194,14 @@ PG.lineMs = l=>Math.min(9000, 2500 + String(l.text || '').length * 60);
    explanation (st.say) is asked for already on the score screen before it, so its voice is ready; it is kept and said
    only when its explanation step opens ("...-say-<step>"), as voice only - the explanation shows the words */
 PG.sayStep = l=>{ const m = /-say-(\d+)$/.exec(l.id || ''); return m ? +m[1] : null; };
+/* Ayelet 01.01.27 ("he said 'הנעדר' about Gali"): a ready sentence follows the missing person's gender */
+PG.sayOf = (st, s)=>st.say.map(t=>s && s.wanted && s.wanted.gender === 'f' ? t.replace(/הנעדר(?!ת)/g, 'הנעדרת') : t);
 PG.askSay = (s, step)=>{
   const f = PG.FLOW[step];
   if(!f || f.k !== 'recap' || !PG.STAGES[f.stage].say) return;
   /* Ayelet 22.12.26 ("he does not say 10:15 right in Hebrew"): the voice gets the hour in words - only the voice,
      the bubble on the screen keeps the digits */
-  const spoken = PG.STAGES[f.stage].say.join(' ').replace(/ב[־-]?10:15/g, 'בעשר ורבע');
+  const spoken = PG.sayOf(PG.STAGES[f.stage], s).join(' ').replace(/ב[־-]?10:15/g, 'בעשר ורבע');
   PG.talk(s, 'say-' + step, 'say', spoken);
 };
 
@@ -521,8 +523,10 @@ class PiniEngine {
         /* Ayelet 23.12.26 ("whoever joins first - suddenly everybody hears: oh, they already joined! who else?"): the
            first team gets a ready sentence (only the voice is made - a few seconds, no AI wait) */
         if(s.phase === 'lobby') this.lastJoin = Date.now();
-        // (Ayelet 23.12.26: only the first 3 teams of the waiting room get a line - with 7 teams it was too much)
-        if(ids.length > 3 && s.phase === 'lobby'){}
+        /* (Ayelet 23.12.26: not every team of a big game gets a line - with 7 teams it was too much.
+           Ayelet 01.01.27: the first 6 teams (about 15 players) each get a hello; after that he only waits, and once
+           it is quiet says "press 'כולנו כאן'") */
+        if(ids.length > 6 && s.phase === 'lobby'){}
         else if(ids.length === 1 && s.phase === 'lobby'){
           const nm = PG.tname(m.team);
           PG.talk(s, 'join-' + m.team.id, 'say', PG.pick([`וואו, ${nm} כבר פה! הבלשים הראשונים בחקירה. מי עוד מצטרף?`,
@@ -715,10 +719,15 @@ class PiniEngine {
     }
     /* Ayelet 23.12.26 ("there can be 7 teams - too much"): Pini speaks on the first 3 teams only, then is quiet; when no
        team joined for 20 seconds he says once: everyone here? the projector (or the managing team) presses "we're all here" */
-    if(s.phase === 'lobby' && this.lastJoin && Date.now() - this.lastJoin > 20000 && this.allHereSaid !== s.gameId){
-      this.allHereSaid = s.gameId;
+    /* Ayelet 01.01.27 ("they had 2 teams when he said it, then 4 more came"): said again after new teams came and
+       20 quiet seconds passed - up to 3 times a game (a new key each time, so the voice is made again) */
+    const nTeams = Object.values(s.teams).filter(t=>t.ready).length;
+    if(this.allHereGame !== s.gameId){ this.allHereGame = s.gameId; this.allHereN = 0; this.allHereTimes = 0; }
+    if(s.phase === 'lobby' && this.lastJoin && Date.now() - this.lastJoin > 20000 && nTeams > this.allHereN && this.allHereTimes < 3){
+      this.allHereN = nTeams;
+      this.allHereTimes++;
       const ht = this.o.kind === 'phone' && s.hostTeam && s.teams[s.hostTeam] ? PG.tname(s.teams[s.hostTeam]) : '';
-      PG.talk(s, 'join-allhere', 'say', ht ?
+      PG.talk(s, 'join-allhere' + (this.allHereTimes > 1 ? '-' + this.allHereTimes : ''), 'say', ht ?
         `כולם כאן? אז ${ht}, אתם מנהלים את החקירה: לחצו בטלפון על "כולנו כאן, מתחילים!", ויוצאים לדרך.` :
         'כולם כאן? אז לוחצים במקרן על "כולנו כאן, מתחילים!", ויוצאים לדרך.');
     }
@@ -792,7 +801,7 @@ PG.recapHTML = s=>{
       .pini-say .b:before{content:'';position:absolute;right:-12px;top:40%;border:12px solid transparent;border-left-color:#fff;border-right:0}</style>
     <style>.pini-say .s{display:block;opacity:0;transform:translateY(10px);transition:.5s}.pini-say .s.on{opacity:1;transform:none}
       .pini-say{transition:opacity .6s}.pini-say.fade{opacity:0}.pini-say.gone{display:none}</style>
-    <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${PG.sayAt(st.say).map(([t, at])=>`<span class="s" data-at="${at}">${PG.esc(t)}</span>`).join('')}</div></div>
+    <div class="pini-say"><img src="תמונות/פיני-מבוגר/פנים.jpg" alt="פיני"><div class="b">${PG.sayAt(PG.sayOf(st, s)).map(([t, at])=>`<span class="s" data-at="${at}">${PG.esc(t)}</span>`).join('')}</div></div>
     <div class="recap-st">${st.icon} ${st.name}</div>
     <ol class="lines">${st.lines.map((l, i)=>`<li data-say="${i}"><b>${i + 1}</b><span>${PG.esc(l)}</span></li>`).join('')}</ol>
     <div class="auto" id="autoNote"></div></div>`;
@@ -1680,7 +1689,21 @@ PG.syncVideo = (v, s, o)=>{
     v.muted = !o.sound;
     v.onended = ()=>o.onEnded && o.onEnded(file);
     // a video that cannot load must not stop the game
-    v.onerror = ()=>setTimeout(()=>o.onEnded && o.onEnded(file), 1500);
+    /* Ayelet 01.01.27 ("the market video stopped after 11 seconds"): a video that broke in the middle (the line
+       dropped for a moment) is asked for again from the same point, twice, before the game moves on */
+    v._errs = 0;
+    v.onerror = ()=>{
+      const t = v.currentTime || 0;
+      if(t > 0 && v._errs < 2){
+        v._errs++;
+        setTimeout(()=>{
+          v.load();
+          v.addEventListener('loadedmetadata', ()=>{ try{ v.currentTime = t; }catch(e){} v.play().catch(()=>{}); }, {once: true});
+        }, 800);
+        return;
+      }
+      setTimeout(()=>o.onEnded && o.onEnded(file), 1500);
+    };
   }
   const target = s.video.t + (s.video.playing ? (Date.now() - s.video.at)/1000 : 0);
   /* the same video started again ("back to the start") or was stopped/continued: every device, the host too, goes to its point */
