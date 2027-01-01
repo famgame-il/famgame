@@ -37,8 +37,10 @@ const hasPhoto = {};
 function checkPhotos() {
   orders.filter(o => o.gameId && o.status === 'paid' && o.gameDate >= today() && o.gameDate <= addDays(today(), 3) && !(o.gameId in hasPhoto)).forEach(o => {
     hasPhoto[o.gameId] = null;
-    getDoc(doc(db, 'piniGames', o.gameId, 'live', 'wanted')).then(s => { hasPhoto[o.gameId] = !!(s.exists() && s.data().p); draw(); })
-      .catch(e => { console.warn(e); delete hasPhoto[o.gameId]; });
+    /* 01.01.27 ("the admin said no photo, but they had uploaded it"): listened to, so a photo uploaded while the
+       page is open shows at once */
+    onSnapshot(doc(db, 'piniGames', o.gameId, 'live', 'wanted'), s => { hasPhoto[o.gameId] = !!(s.exists() && s.data().p); draw(); },
+      e => { console.warn(e); delete hasPhoto[o.gameId]; });
   });
 }
 const norm = s => String(s || '').trim().toUpperCase();
